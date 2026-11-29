@@ -11,7 +11,16 @@ Practice problems are in [05_Query_Practice.md](05_Query_Practice.md).
 **How to revise with this document**
 - First pass: run every query against a local PostgreSQL or MySQL (Docker: `docker run -e POSTGRES_PASSWORD=pw -p 5432:5432 postgres`).
 - Revision passes: read only the **Interview Questions**.
-- Priority: ⭐ must-know · ⭐⭐ commonly asked · ⭐⭐⭐ senior / deep dive
+
+**Interview frequency rating** (on every topic, subtopic and interview question, relative to each other)
+
+| Rating | Meaning |
+|---|---|
+| ⭐⭐⭐ | Asked very often. Know it cold. |
+| ⭐⭐ | Asked often, especially in senior rounds. |
+| ⭐ | Asked sometimes, usually as a follow-up. |
+| (no star) | Rarely asked. Read once for depth. |
+
 
 > Versions: notes reflect **PostgreSQL up to 18** and **MySQL 8.0 / 8.4 LTS** (MySQL 8.0 reached end of life in April 2026; 8.4 is the current LTS). Version-specific features are tagged.
 
@@ -31,10 +40,10 @@ employees(id, name, department, salary, manager_id)   -- for hierarchy examples
 ## Table of Contents
 
 **Part 1: SQL Language**
-[1. SQL Basics](#1-sql-basics) · [2. Joins](#2-joins) · [3. Aggregation](#3-aggregation) · [4. Subqueries and Set Operations](#4-subqueries-and-set-operations) · [5. CTEs and Window Functions](#5-ctes-and-window-functions) · [6. Views, Procedures and Triggers](#6-views-procedures-and-triggers) · [7. Upserts](#7-upserts)
+[1. SQL Basics ⭐⭐⭐](#1-sql-basics-) · [2. Joins ⭐⭐⭐](#2-joins-) · [3. Aggregation ⭐⭐⭐](#3-aggregation-) · [4. Subqueries and Set Operations ⭐⭐](#4-subqueries-and-set-operations-) · [5. CTEs and Window Functions ⭐⭐⭐](#5-ctes-and-window-functions-) · [6. Views, Procedures and Triggers ⭐⭐](#6-views-procedures-and-triggers-) · [7. Upserts ⭐](#7-upserts-)
 
 **Part 2: MySQL vs PostgreSQL**
-[8. Architecture](#8-architecture) · [9. Storage and Clustered Index](#9-storage-and-clustered-index) · [10. Index Types](#10-index-types) · [11. Reading EXPLAIN](#11-reading-explain) · [12. Transactions and Locking](#12-transactions-and-locking) · [13. MVCC Implementation](#13-mvcc-implementation) · [14. Logs and Recovery](#14-logs-and-recovery) · [15. Replication and Scaling](#15-replication-and-scaling) · [16. JSON and Full-Text Search](#16-json-and-full-text-search) · [17. Engine-Specific Features](#17-engine-specific-features) · [18. Operations](#18-operations) · [19. MySQL vs PostgreSQL Summary](#19-mysql-vs-postgresql-summary)
+[8. Architecture ⭐](#8-architecture-) · [9. Storage and Clustered Index ⭐](#9-storage-and-clustered-index-) · [10. Index Types ⭐](#10-index-types-) · [11. Reading EXPLAIN ⭐⭐](#11-reading-explain-) · [12. Transactions and Locking ⭐⭐](#12-transactions-and-locking-) · [13. MVCC Implementation ⭐](#13-mvcc-implementation-) · [14. Logs and Recovery ⭐](#14-logs-and-recovery-) · [15. Replication and Scaling ⭐](#15-replication-and-scaling-) · [16. JSON and Full-Text Search ⭐](#16-json-and-full-text-search-) · [17. Engine-Specific Features](#17-engine-specific-features) · [18. Operations ⭐⭐](#18-operations-) · [19. MySQL vs PostgreSQL Summary ⭐⭐](#19-mysql-vs-postgresql-summary-)
 
 ---
 
@@ -42,13 +51,11 @@ employees(id, name, department, salary, manager_id)   -- for hierarchy examples
 
 ---
 
-## 1. SQL Basics
-
-**Priority:** ⭐ must-know
+## 1. SQL Basics ⭐⭐⭐
 
 **What it is:** SQL (Structured Query Language) is the declarative language for relational databases: you describe *what* data you want, and the optimizer decides *how* to get it.
 
-### 1.1 Command categories
+### 1.1 Command categories ⭐
 
 | Category | Purpose | Commands |
 |---|---|---|
@@ -60,7 +67,7 @@ employees(id, name, department, salary, manager_id)   -- for hierarchy examples
 
 Note: in MySQL (and Oracle), DDL statements cause an **implicit commit**, so you can't roll back a `CREATE TABLE` inside a transaction. PostgreSQL supports **transactional DDL**: you can `BEGIN; ALTER TABLE ...; ROLLBACK;`, which makes migrations safer.
 
-### 1.2 Logical order of execution ⭐
+### 1.2 Logical order of execution ⭐⭐⭐
 
 You write SQL in one order, but it's evaluated in another:
 
@@ -93,7 +100,7 @@ SELECT user_id, SUM(total) AS spent FROM orders GROUP BY user_id ORDER BY spent 
 ```
 (MySQL and PostgreSQL also allow aliases in `GROUP BY` as an extension.)
 
-### 1.3 Filtering
+### 1.3 Filtering ⭐⭐
 
 ```sql
 SELECT * FROM products
@@ -106,7 +113,7 @@ WHERE category IN ('Mobiles', 'Laptops')          -- list membership
 - `LIKE`: `%` = any number of characters, `_` = exactly one. PostgreSQL also has `ILIKE` (case-insensitive). MySQL's default collations are already case-insensitive.
 - `BETWEEN` with timestamps is a trap: `BETWEEN '2026-11-01' AND '2026-11-30'` misses everything on Nov 30 after midnight. Use `>= '2026-11-01' AND < '2026-12-01'`.
 
-### 1.4 NULL handling ⭐
+### 1.4 NULL handling ⭐⭐⭐
 
 `NULL` means "unknown / missing". SQL uses **three-valued logic**: TRUE, FALSE, UNKNOWN.
 
@@ -158,7 +165,7 @@ SELECT total / NULLIF(quantity, 0) FROM ...
 - `UNIQUE` columns allow multiple NULLs in both (PostgreSQL 15+ offers `UNIQUE NULLS NOT DISTINCT` to allow only one).
 - Null-safe equality: `a IS NOT DISTINCT FROM b` (standard, PostgreSQL; MySQL 8.0 doesn't support it) or `a <=> b` (MySQL).
 
-### 1.5 DELETE vs TRUNCATE vs DROP ⭐
+### 1.5 DELETE vs TRUNCATE vs DROP ⭐⭐⭐
 
 | | `DELETE` | `TRUNCATE` | `DROP` |
 |---|---|---|---|
@@ -173,26 +180,24 @@ SELECT total / NULLIF(quantity, 0) FROM ...
 
 ### Interview Questions
 
-**Q1. What's the order of execution of a SQL query?** ⭐
+**Q1. What's the order of execution of a SQL query?** ⭐⭐⭐
 FROM/JOIN → WHERE → GROUP BY → HAVING → SELECT → DISTINCT → ORDER BY → LIMIT. That's why you can't use a SELECT alias or an aggregate in WHERE, but you can use an alias in ORDER BY. (This is the *logical* order; the optimizer may physically execute steps differently as long as the result is the same.)
 
-**Q2. What's the difference between WHERE and HAVING?** ⭐
+**Q2. What's the difference between WHERE and HAVING?** ⭐⭐⭐
 WHERE filters individual rows **before** grouping and can't use aggregates. HAVING filters groups **after** GROUP BY and can use aggregates. Put conditions in WHERE whenever possible, since filtering early means less data to group.
 
-**Q3. Why does `NOT IN` return no rows when the subquery has a NULL?** ⭐
+**Q3. Why does `NOT IN` return no rows when the subquery has a NULL?** ⭐⭐
 `x NOT IN (a, b, NULL)` expands to `x<>a AND x<>b AND x<>NULL`. `x<>NULL` is UNKNOWN, so the whole condition can never be TRUE and every row is filtered out. Use `NOT EXISTS`, or filter NULLs inside the subquery.
 
-**Q4. DELETE vs TRUNCATE vs DROP?** ⭐
+**Q4. DELETE vs TRUNCATE vs DROP?** ⭐⭐⭐
 DELETE removes chosen rows, logs each one, fires triggers and can be rolled back. TRUNCATE removes all rows quickly by deallocating storage, resets auto-increment and skips row triggers. DROP removes the table itself. In MySQL, TRUNCATE and DROP commit implicitly; in PostgreSQL both are transactional.
 
-**Q5. What's the difference between `COUNT(*)`, `COUNT(1)` and `COUNT(column)`?** ⭐
+**Q5. What's the difference between `COUNT(*)`, `COUNT(1)` and `COUNT(column)`?** ⭐⭐⭐
 `COUNT(*)` and `COUNT(1)` both count all rows and perform the same in modern databases. `COUNT(column)` counts only rows where that column is not NULL. `COUNT(DISTINCT column)` counts distinct non-NULL values.
 
 ---
 
-## 2. Joins
-
-**Priority:** ⭐ must-know
+## 2. Joins ⭐⭐⭐
 
 **What it is:** Combining rows from two or more tables based on a related column.
 
@@ -206,7 +211,7 @@ id | name                 id  | user_id | total
                           104 | 9       | 100    ← user 9 doesn't exist (bad data)
 ```
 
-### 2.1 Join types
+### 2.1 Join types ⭐⭐⭐
 
 ```sql
 -- INNER JOIN: only matching rows on both sides
@@ -244,7 +249,7 @@ SELECT u.name, o.id FROM users u RIGHT JOIN orders o ON o.user_id = u.id
 WHERE u.id IS NULL;
 ```
 
-### 2.2 Self join
+### 2.2 Self join ⭐⭐
 
 Joining a table to itself, typically for hierarchies or comparing rows:
 ```sql
@@ -255,7 +260,7 @@ JOIN employees m ON e.manager_id = m.id
 WHERE e.salary > m.salary;
 ```
 
-### 2.3 Semi-join and anti-join
+### 2.3 Semi-join and anti-join ⭐
 
 Not SQL keywords, but patterns optimizers recognise:
 ```sql
@@ -268,7 +273,7 @@ SELECT * FROM users u WHERE NOT EXISTS (SELECT 1 FROM orders o WHERE o.user_id =
 SELECT u.* FROM users u LEFT JOIN orders o ON o.user_id = u.id WHERE o.id IS NULL;
 ```
 
-### 2.4 Common join mistakes ⭐
+### 2.4 Common join mistakes ⭐⭐
 
 **Filtering a LEFT JOIN in WHERE turns it into an INNER JOIN:**
 ```sql
@@ -302,13 +307,13 @@ LEFT JOIN (SELECT user_id, COUNT(*) AS address_count FROM addresses GROUP BY use
 
 ### Interview Questions
 
-**Q1. Explain the different types of joins.** ⭐
+**Q1. Explain the different types of joins.** ⭐⭐⭐
 INNER returns only matching rows. LEFT returns all left rows plus matches (NULLs where none). RIGHT is the mirror. FULL OUTER returns all rows from both sides. CROSS returns the Cartesian product. A SELF join joins a table to itself, e.g. employees to their managers.
 
-**Q2. How do you find rows in table A that have no match in table B?** ⭐
+**Q2. How do you find rows in table A that have no match in table B?** ⭐⭐⭐
 `NOT EXISTS` (preferred, NULL-safe), or `LEFT JOIN B ... WHERE B.id IS NULL`. Avoid `NOT IN` if the subquery column can be NULL.
 
-**Q3. What happens if you put a condition on the right table of a LEFT JOIN in the WHERE clause?** ⭐
+**Q3. What happens if you put a condition on the right table of a LEFT JOIN in the WHERE clause?** ⭐⭐
 Rows without a match have NULLs in the right table's columns, so the WHERE condition is UNKNOWN and those rows are dropped; the LEFT JOIN behaves like an INNER JOIN. Put the condition in the ON clause instead.
 
 **Q4. Why did my SUM double after adding a JOIN?** ⭐⭐
@@ -319,11 +324,9 @@ Joining another one-to-many table multiplied the rows (each order repeated per a
 
 ---
 
-## 3. Aggregation
+## 3. Aggregation ⭐⭐⭐
 
-**Priority:** ⭐ must-know
-
-### 3.1 GROUP BY and HAVING
+### 3.1 GROUP BY and HAVING ⭐⭐⭐
 
 ```sql
 -- Revenue and order count per user, only for users who spent more than 10,000
@@ -343,7 +346,7 @@ ORDER BY revenue DESC;
 - PostgreSQL enforces this (but allows non-grouped columns if you grouped by the table's primary key, since they're functionally dependent).
 - MySQL enforces it when `ONLY_FULL_GROUP_BY` is in `sql_mode` (the default since 5.7). Older setups without it returned an arbitrary value, a source of subtle bugs.
 
-### 3.2 Conditional aggregation ⭐
+### 3.2 Conditional aggregation ⭐⭐
 
 Count different things in one pass using `CASE` (or PostgreSQL's `FILTER`):
 ```sql
@@ -361,7 +364,7 @@ SELECT COUNT(*) FILTER (WHERE status = 'DELIVERED') AS delivered FROM orders;
 ```
 Note the `100.0`: in integer division `1 / 3 = 0`. Multiply by a decimal first.
 
-### 3.3 ROLLUP, CUBE, GROUPING SETS ⭐⭐
+### 3.3 ROLLUP, CUBE, GROUPING SETS
 
 Subtotals and grand totals in one query:
 ```sql
@@ -380,22 +383,20 @@ GROUP BY ROLLUP (category, DATE_TRUNC('month', o.created_at));
 
 ### Interview Questions
 
-**Q1. Can you SELECT a column that isn't in GROUP BY?** ⭐
+**Q1. Can you SELECT a column that isn't in GROUP BY?** ⭐⭐
 Not in standard SQL, unless it's inside an aggregate or functionally dependent on the grouped columns (e.g. grouped by primary key). PostgreSQL enforces this; MySQL does with `ONLY_FULL_GROUP_BY` (default). Without that mode, older MySQL returned an arbitrary row's value, which caused bugs.
 
-**Q2. How do you count rows matching different conditions in one query?** ⭐
+**Q2. How do you count rows matching different conditions in one query?** ⭐⭐
 Conditional aggregation: `SUM(CASE WHEN condition THEN 1 ELSE 0 END)` or `COUNT(CASE WHEN condition THEN 1 END)` per condition; PostgreSQL also has `COUNT(*) FILTER (WHERE condition)`. One table scan instead of several queries.
 
-**Q3. What's the difference between ROLLUP and CUBE?** ⭐⭐
+**Q3. What's the difference between ROLLUP and CUBE?**
 ROLLUP produces hierarchical subtotals following the column order (category → category+month → grand total). CUBE produces subtotals for every combination of the columns. GROUPING SETS lets you list exactly which groupings you want.
 
 ---
 
-## 4. Subqueries and Set Operations
+## 4. Subqueries and Set Operations ⭐⭐
 
-**Priority:** ⭐ must-know
-
-### 4.1 Subquery types
+### 4.1 Subquery types ⭐
 
 ```sql
 -- Scalar subquery: returns one value
@@ -413,7 +414,7 @@ FROM (SELECT user_id, COUNT(*) AS order_count FROM orders GROUP BY user_id) t;
 SELECT * FROM products WHERE id IN (SELECT product_id FROM order_items WHERE quantity > 10);
 ```
 
-### 4.2 Correlated vs non-correlated ⭐
+### 4.2 Correlated vs non-correlated ⭐⭐
 
 **Non-correlated:** runs independently, conceptually once.
 ```sql
@@ -433,7 +434,7 @@ SELECT * FROM (
 ) t WHERE price > cat_avg;
 ```
 
-### 4.3 EXISTS vs IN ⭐
+### 4.3 EXISTS vs IN ⭐⭐
 
 | | `IN` | `EXISTS` |
 |---|---|---|
@@ -444,7 +445,7 @@ SELECT * FROM (
 
 In modern PostgreSQL and MySQL 8, the optimizer usually turns both `IN (subquery)` and `EXISTS` into the same semi-join plan, so performance is often identical. The real difference that matters is **`NOT IN` vs `NOT EXISTS` with NULLs**.
 
-### 4.4 Set operations
+### 4.4 Set operations ⭐⭐
 
 ```sql
 -- UNION: combine and remove duplicates (needs a sort or hash → slower)
@@ -465,22 +466,20 @@ Rules: same number of columns, compatible types; column names come from the firs
 
 ### Interview Questions
 
-**Q1. What's a correlated subquery?** ⭐
+**Q1. What's a correlated subquery?** ⭐⭐
 A subquery that references columns of the outer query, so logically it's evaluated once per outer row (e.g. "products priced above *their* category's average"). It can be slow on large tables if the optimizer doesn't decorrelate it; rewriting with a JOIN on a pre-aggregated subquery or a window function usually helps.
 
-**Q2. EXISTS or IN: which is faster?** ⭐
+**Q2. EXISTS or IN: which is faster?** ⭐⭐
 In modern optimizers they usually produce the same semi-join plan. EXISTS stops at the first match and is natural for correlated checks; IN is natural for literal lists. The important difference is negation: `NOT IN` returns nothing if the subquery yields a NULL, while `NOT EXISTS` behaves as expected.
 
-**Q3. UNION vs UNION ALL?** ⭐
+**Q3. UNION vs UNION ALL?** ⭐⭐⭐
 UNION removes duplicates, which requires sorting or hashing the combined result. UNION ALL keeps everything and is faster. Use UNION ALL unless you specifically need deduplication.
 
 ---
 
-## 5. CTEs and Window Functions
+## 5. CTEs and Window Functions ⭐⭐⭐
 
-**Priority:** ⭐ must-know (window functions are asked in most SQL rounds)
-
-### 5.1 Common Table Expressions (CTEs)
+### 5.1 Common Table Expressions (CTEs) ⭐⭐
 
 A named temporary result defined with `WITH`, used to make complex queries readable step by step.
 
@@ -499,7 +498,7 @@ SELECT * FROM ranked WHERE rnk <= 3;      -- top 3 spenders each month
 
 Performance note: PostgreSQL before 12 always **materialized** CTEs (computed them separately, acting as an optimization fence). Since PostgreSQL 12, simple CTEs used once are inlined; force behaviour with `MATERIALIZED` / `NOT MATERIALIZED`. MySQL supports CTEs from 8.0.
 
-### 5.2 Recursive CTEs ⭐⭐
+### 5.2 Recursive CTEs ⭐
 
 For hierarchies (org charts, category trees, comment threads) and generating sequences.
 
@@ -535,7 +534,7 @@ SELECT d FROM days;
 -- PostgreSQL shortcut: SELECT generate_series('2026-11-01'::date, '2026-11-30', '1 day');
 ```
 
-### 5.3 Window functions ⭐
+### 5.3 Window functions ⭐⭐⭐
 
 **What:** compute a value for each row using a "window" of related rows, **without collapsing rows** like `GROUP BY` does.
 
@@ -608,7 +607,7 @@ SELECT id, user_id, total,
 FROM orders;
 ```
 
-### 5.4 Window frames ⭐⭐
+### 5.4 Window frames ⭐
 
 The **frame** decides which rows in the partition the function looks at for the current row.
 
@@ -628,31 +627,29 @@ RANGE BETWEEN INTERVAL '7 days' PRECEDING AND CURRENT ROW  -- last 7 *days* by v
 
 ### Interview Questions
 
-**Q1. Difference between ROW_NUMBER, RANK and DENSE_RANK?** ⭐
+**Q1. Difference between ROW_NUMBER, RANK and DENSE_RANK?** ⭐⭐⭐
 All number rows in order within a partition. ROW_NUMBER gives unique numbers even for ties. RANK gives ties the same number and then skips (1, 2, 2, 4). DENSE_RANK gives ties the same number without gaps (1, 2, 2, 3). Use DENSE_RANK for "Nth highest distinct value", ROW_NUMBER for "exactly one row per group".
 
-**Q2. What's the difference between GROUP BY and window functions?** ⭐
+**Q2. What's the difference between GROUP BY and window functions?** ⭐⭐
 GROUP BY collapses rows into one row per group. Window functions compute aggregates or rankings across related rows but keep every row, so you can show each order next to its user's total or running sum.
 
-**Q3. How do you get the top 3 products by revenue in each category?** ⭐
+**Q3. How do you get the top 3 products by revenue in each category?** ⭐⭐⭐
 Compute revenue per product, rank with `DENSE_RANK() OVER (PARTITION BY category ORDER BY revenue DESC)` (or ROW_NUMBER for exactly 3), and filter `rank <= 3` in an outer query or CTE, since window functions can't be used directly in WHERE.
 
-**Q4. What's the difference between ROWS and RANGE in a window frame?** ⭐⭐
+**Q4. What's the difference between ROWS and RANGE in a window frame?** ⭐
 ROWS counts physical rows relative to the current row. RANGE works on the ORDER BY values and includes all peer rows with the same value. The default frame with ORDER BY is RANGE UNBOUNDED PRECEDING to CURRENT ROW, which surprises people with duplicate ordering values and with LAST_VALUE.
 
-**Q5. When would you use a recursive CTE?** ⭐⭐
+**Q5. When would you use a recursive CTE?** ⭐
 For hierarchical or graph data of unknown depth: org charts, category trees, threaded comments, bill of materials, or finding all reachable nodes. Also for generating sequences (dates, numbers). Always guard against cycles and runaway recursion.
 
-**Q6. Do CTEs improve performance?**
+**Q6. Do CTEs improve performance?** ⭐
 Not by themselves; they mainly improve readability. Depending on the database and version they're either inlined (same as a subquery) or materialized once (which helps when reused, but can block optimizations like pushing filters inside). PostgreSQL 12+ lets you choose with `MATERIALIZED` / `NOT MATERIALIZED`.
 
 ---
 
-## 6. Views, Procedures and Triggers
+## 6. Views, Procedures and Triggers ⭐⭐
 
-**Priority:** ⭐⭐ commonly asked
-
-### 6.1 Views
+### 6.1 Views ⭐
 
 A **view** is a saved query that behaves like a virtual table. It stores no data; querying it runs the underlying query.
 ```sql
@@ -668,7 +665,7 @@ SELECT * FROM active_customers WHERE order_count > 5;
 
 **Updatable views:** simple views on one table without aggregates/DISTINCT/GROUP BY can accept `INSERT/UPDATE/DELETE`. `WITH CHECK OPTION` prevents writes through the view that the view itself couldn't see.
 
-### 6.2 Materialized views
+### 6.2 Materialized views ⭐⭐
 
 Stores the query **result** physically, so reads are fast, but the data is a snapshot until refreshed.
 ```sql
@@ -683,7 +680,7 @@ Real life: a dashboard showing daily revenue for 3 years. Computing it live scan
 
 **MySQL has no materialized views.** Emulate with a summary table refreshed by a scheduled event, a cron job, or triggers.
 
-### 6.3 Stored procedures vs functions
+### 6.3 Stored procedures vs functions ⭐⭐
 
 | | Function | Stored procedure |
 |---|---|---|
@@ -703,7 +700,7 @@ SELECT id, order_total(id) FROM orders;
 **Pros of logic in the database:** fewer network round trips, logic close to data, enforced for every client.
 **Cons (why many teams avoid heavy use):** harder to version, test, debug and deploy; business logic split between app and database; ties you to one vendor; scales with the database (the hardest component to scale) instead of app servers.
 
-### 6.4 Triggers
+### 6.4 Triggers ⭐
 
 Code that runs automatically `BEFORE` or `AFTER` an `INSERT`, `UPDATE` or `DELETE`.
 ```sql
@@ -724,20 +721,18 @@ FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 
 ### Interview Questions
 
-**Q1. View vs materialized view?** ⭐⭐
+**Q1. View vs materialized view?** ⭐⭐⭐
 A view stores only the query and runs it on every access, so it's always current but no faster than the query. A materialized view stores the result, so reads are fast, but data is stale until refreshed. Use materialized views for expensive aggregations that can tolerate some staleness, like dashboards. PostgreSQL supports them natively; in MySQL you build summary tables yourself.
 
 **Q2. Stored procedure vs function?** ⭐⭐
 A function returns a value and can be used within SQL expressions; it usually can't manage transactions. A procedure is invoked with CALL, can return multiple results and can commit/rollback inside. Both reduce round trips but put logic in the database, which is harder to test, version and scale.
 
-**Q3. When would you use a trigger, and when not?** ⭐⭐
+**Q3. When would you use a trigger, and when not?** ⭐
 Use it for small, data-centric rules that must apply no matter which client writes: audit trails, `updated_at`, denormalized counters. Avoid it for business workflows, external calls or anything complex, because it's invisible to application developers, hard to debug and slows bulk operations.
 
 ---
 
-## 7. Upserts
-
-**Priority:** ⭐⭐ commonly asked
+## 7. Upserts ⭐
 
 **What it is:** Insert a row, or update it if it already exists, in **one atomic statement**.
 
@@ -807,11 +802,9 @@ A pseudo-table holding the row that was proposed for insertion, so the update ca
 
 ---
 
-## 8. Architecture
+## 8. Architecture ⭐
 
-**Priority:** ⭐⭐ commonly asked
-
-### 8.1 MySQL
+### 8.1 MySQL ⭐
 
 ```
            Clients
@@ -842,7 +835,7 @@ Interview answer: **always use InnoDB**. MyISAM only survives in old systems; My
 
 **Thread per connection:** lighter than PostgreSQL's process per connection, so MySQL copes with more connections natively. A thread pool exists in MySQL Enterprise, Percona Server and MariaDB.
 
-### 8.2 PostgreSQL
+### 8.2 PostgreSQL ⭐
 
 ```
            Clients
@@ -868,22 +861,20 @@ PostgreSQL 18 (2025) added **asynchronous I/O** for reads (sequential scans, bit
 
 ### Interview Questions
 
-**Q1. Why is InnoDB preferred over MyISAM?** ⭐⭐
+**Q1. Why is InnoDB preferred over MyISAM?** ⭐
 InnoDB supports ACID transactions, row-level locking, MVCC, foreign keys and crash recovery through its redo log. MyISAM has none of these: it locks the whole table on every write, which kills concurrency, and tables can corrupt after a crash. MyISAM's only historical advantages (full-text search, fast `COUNT(*)`) are gone or irrelevant now.
 
-**Q2. Why does PostgreSQL need a connection pooler like PgBouncer?** ⭐⭐
+**Q2. Why does PostgreSQL need a connection pooler like PgBouncer?** ⭐
 Each connection is a separate OS process with its own memory, and forking one is relatively slow. Hundreds or thousands of connections from many app instances waste memory and add contention. PgBouncer in transaction mode multiplexes many client connections onto a small number of server connections.
 
-**Q3. How does MySQL's architecture differ from PostgreSQL's?** ⭐⭐
+**Q3. How does MySQL's architecture differ from PostgreSQL's?** ⭐
 MySQL separates the SQL layer from pluggable storage engines (InnoDB by default) and uses a thread per connection. PostgreSQL has a single integrated storage engine, uses a process per connection, and is designed for extensibility (custom types, index methods, extensions).
 
 ---
 
-## 9. Storage and Clustered Index
+## 9. Storage and Clustered Index ⭐
 
-**Priority:** ⭐⭐ commonly asked (the single most important internal difference)
-
-### 9.1 MySQL InnoDB: the table *is* the primary key index
+### 9.1 MySQL InnoDB: the table *is* the primary key index ⭐
 
 ```
 Primary key B+ tree (clustered index)
@@ -913,7 +904,7 @@ WHERE email = 'asha@x.com'
 
 **Page size:** 16KB by default.
 
-### 9.2 PostgreSQL: heap + separate indexes
+### 9.2 PostgreSQL: heap + separate indexes ⭐
 
 ```
 Heap (table file): rows in no particular order, addressed by ctid = (page, slot)
@@ -929,9 +920,9 @@ Email index:        [asha@x.com → (1,1)] ...       ← every index stores the 
 - `CLUSTER table USING index` physically reorders the table once, but the order isn't maintained afterwards.
 - **Page size:** 8KB.
 
-**TOAST** (The Oversized-Attribute Storage Technique) ⭐⭐⭐: rows must fit in a page, so values larger than about 2KB (long text, big JSONB) are compressed and/or moved to a separate TOAST table, with a pointer left in the row. Practical effect: `SELECT *` on tables with large JSON/text columns is expensive because it fetches the TOAST data; selecting only the small columns avoids that.
+**TOAST** (The Oversized-Attribute Storage Technique): rows must fit in a page, so values larger than about 2KB (long text, big JSONB) are compressed and/or moved to a separate TOAST table, with a pointer left in the row. Practical effect: `SELECT *` on tables with large JSON/text columns is expensive because it fetches the TOAST data; selecting only the small columns avoids that.
 
-### 9.3 Side-by-side
+### 9.3 Side-by-side ⭐
 
 | | MySQL InnoDB | PostgreSQL |
 |---|---|---|
@@ -946,25 +937,23 @@ Email index:        [asha@x.com → (1,1)] ...       ← every index stores the 
 
 ### Interview Questions
 
-**Q1. How does InnoDB store a table?** ⭐⭐
+**Q1. How does InnoDB store a table?** ⭐
 As a B+ tree clustered on the primary key: the leaf pages hold full rows sorted by PK. Secondary indexes store the indexed columns plus the PK value, so a secondary lookup traverses the secondary index and then the PK index. That makes PK design important: it should be short and sequentially increasing.
 
-**Q2. Why use UUID v7 instead of UUID v4 as a MySQL primary key?** ⭐⭐
+**Q2. Why use UUID v7 instead of UUID v4 as a MySQL primary key?** ⭐
 UUID v4 is random, so inserts hit random leaf pages of the clustered index: frequent page splits, half-empty pages, poor buffer pool locality, more write I/O. UUID v7 starts with a timestamp, so new keys are roughly increasing and insert at the end like auto-increment, while still being globally unique. Also store it as `BINARY(16)`.
 
-**Q3. Why can UPDATEs be more expensive in PostgreSQL than in MySQL?** ⭐⭐⭐
+**Q3. Why can UPDATEs be more expensive in PostgreSQL than in MySQL?**
 PostgreSQL's MVCC writes a whole new row version for every update. Unless the update qualifies as HOT (no indexed column changed and there's room on the same page), every index on the table needs a new entry pointing to the new version. InnoDB updates the row in place, keeps the old version in the undo log, and only touches indexes whose columns changed. This is the "write amplification" problem Uber cited when moving from PostgreSQL to MySQL in 2016.
 
-**Q4. What is TOAST?** ⭐⭐⭐
+**Q4. What is TOAST?**
 PostgreSQL's mechanism for large column values: values over roughly 2KB are compressed and/or stored out of line in a separate TOAST table, with a pointer in the main row. It keeps rows small so more fit per page, but reading those columns costs extra I/O, another reason not to `SELECT *` on tables with big text/JSON columns.
 
 ---
 
-## 10. Index Types
+## 10. Index Types ⭐
 
-**Priority:** ⭐⭐ commonly asked
-
-### 10.1 MySQL InnoDB
+### 10.1 MySQL InnoDB ⭐
 
 | Index | Use |
 |---|---|
@@ -983,7 +972,7 @@ InnoDB also has an **adaptive hash index**: it automatically builds in-memory ha
 
 **Index merge:** combining several single-column indexes for `OR`/`AND` conditions. Shows as `index_merge` in EXPLAIN. Often a sign that a composite index would be better.
 
-### 10.2 PostgreSQL
+### 10.2 PostgreSQL ⭐
 
 | Index | Supports | Real-life use |
 |---|---|---|
@@ -1025,16 +1014,16 @@ Recent B-tree improvements: **deduplication** of repeated keys (PostgreSQL 13) a
 
 ### Interview Questions
 
-**Q1. What index types does PostgreSQL offer and when would you use GIN?** ⭐⭐
+**Q1. What index types does PostgreSQL offer and when would you use GIN?** ⭐
 B-tree (default), Hash, GIN, GiST, SP-GiST and BRIN. GIN is an inverted index: it maps each element (a JSONB key/value, an array element, a word, a trigram) to the rows that contain it. Use it for JSONB containment (`@>`), array membership, full-text search and `LIKE '%term%'` with pg_trgm. GIN indexes are slower to update, so they suit read-heavy data.
 
-**Q2. What is a BRIN index?** ⭐⭐⭐
+**Q2. What is a BRIN index?**
 A Block Range Index stores only the min and max value for each range of table blocks. It's tiny and cheap to maintain, and works well when the column's values correlate with physical order, e.g. `created_at` on an append-only events table. Queries skip block ranges whose min/max can't match. Useless for randomly ordered data.
 
-**Q3. What's a partial index and when would you use it?** ⭐⭐
+**Q3. What's a partial index and when would you use it?** ⭐
 An index with a WHERE clause that covers only some rows. Use it when queries target a small subset: `WHERE status = 'PENDING'` (1% of rows) or active, non-deleted rows (`WHERE deleted_at IS NULL`). It's smaller and faster than a full index, and a partial UNIQUE index can enforce uniqueness only among active rows. (PostgreSQL supports it; MySQL doesn't.)
 
-**Q4. What are invisible indexes in MySQL?** ⭐⭐
+**Q4. What are invisible indexes in MySQL?**
 Indexes the optimizer ignores while they're still maintained. You make an index invisible to test whether removing it hurts any queries; if not, drop it, and if something gets slow, make it visible again instantly instead of rebuilding it.
 
 **Q5. Why might an index-only scan in PostgreSQL still read the table?**
@@ -1042,11 +1031,9 @@ Visibility information isn't stored in the index. PostgreSQL skips the heap only
 
 ---
 
-## 11. Reading EXPLAIN
+## 11. Reading EXPLAIN ⭐⭐
 
-**Priority:** ⭐ must-know (the core skill for "fix this slow query")
-
-### 11.1 MySQL
+### 11.1 MySQL ⭐⭐
 
 ```sql
 EXPLAIN SELECT o.id, o.total FROM orders o WHERE o.user_id = 42 AND o.status = 'SHIPPED' ORDER BY o.created_at DESC;
@@ -1095,7 +1082,7 @@ EXPLAIN ANALYZE SELECT ...;     -- runs the query, shows the tree with actual ti
 EXPLAIN FORMAT=TREE SELECT ...; -- tree format without running it
 ```
 
-### 11.2 PostgreSQL
+### 11.2 PostgreSQL ⭐⭐
 
 ```sql
 EXPLAIN (ANALYZE, BUFFERS) SELECT o.id, o.total FROM orders o
@@ -1140,13 +1127,13 @@ Tools: explain.depesz.com, explain.dalibo.com visualize PostgreSQL plans.
 
 ### Interview Questions
 
-**Q1. How do you read a MySQL EXPLAIN output?** ⭐
+**Q1. How do you read a MySQL EXPLAIN output?** ⭐⭐
 Check `type` first: `ALL` is a full table scan, `index` a full index scan; `range`, `ref`, `eq_ref` and `const` are progressively better. Check `key` to see which index was chosen (NULL = none), `key_len` to see how much of a composite index is used, `rows` for the estimated rows examined, and `Extra` for `Using filesort` / `Using temporary` (costly) or `Using index` (covering, good). Use `EXPLAIN ANALYZE` for actual timings.
 
-**Q2. How do you read a PostgreSQL EXPLAIN ANALYZE plan?** ⭐
+**Q2. How do you read a PostgreSQL EXPLAIN ANALYZE plan?** ⭐⭐
 Read the tree from the inside out. Compare estimated vs actual rows at each node to spot bad estimates, look for Seq Scans on large tables, large "Rows Removed by Filter", sorts spilling to disk, and nested loops with high loop counts. Add `BUFFERS` to see cache hits vs disk reads. Find the node where most of the time goes and fix that.
 
-**Q3. What does "Using filesort" mean? Is it always bad?** ⭐⭐
+**Q3. What does "Using filesort" mean? Is it always bad?** ⭐
 MySQL must sort the rows itself because no index provides the required order. It's not literally always on disk, and it's fine for small results. It becomes a problem when sorting many rows. Fix it with an index whose column order matches the WHERE equality columns followed by the ORDER BY columns.
 
 **Q4. Estimated rows are 10 but actual rows are 1 million. What does that tell you?**
@@ -1154,11 +1141,9 @@ The planner's statistics are wrong or insufficient (stale stats, skewed data, co
 
 ---
 
-## 12. Transactions and Locking
+## 12. Transactions and Locking ⭐⭐
 
-**Priority:** ⭐ must-know (defaults) / ⭐⭐ (InnoDB locks)
-
-### 12.1 Default isolation levels
+### 12.1 Default isolation levels ⭐⭐
 
 | | MySQL InnoDB | PostgreSQL |
 |---|---|---|
@@ -1176,7 +1161,7 @@ BEGIN ISOLATION LEVEL SERIALIZABLE;
 
 Many high-traffic MySQL shops switch to **READ COMMITTED** to reduce gap locking and deadlocks.
 
-### 12.2 InnoDB lock types ⭐⭐
+### 12.2 InnoDB lock types ⭐
 
 | Lock | What it locks | Purpose |
 |---|---|---|
@@ -1216,7 +1201,7 @@ SELECT * FROM sys.innodb_lock_waits;             -- who is blocking whom
 -- innodb_print_all_deadlocks = ON → log every deadlock to the error log
 ```
 
-### 12.3 PostgreSQL locking
+### 12.3 PostgreSQL locking ⭐
 
 **Row-level lock modes:**
 
@@ -1242,7 +1227,7 @@ PostgreSQL refuses to let T1 overwrite a change it couldn't see, preventing the 
 
 **Serializable (SSI):** tracks read/write dependencies (using "SIRead" predicate locks that never block) and aborts one transaction when a cycle could produce a non-serializable result, e.g. the doctors' on-call write skew. Errors have SQLSTATE `40001`; retry them.
 
-**Advisory locks** ⭐⭐⭐: application-defined locks on an arbitrary number, not tied to any row.
+**Advisory locks**: application-defined locks on an arbitrary number, not tied to any row.
 ```sql
 SELECT pg_advisory_xact_lock(hashtext('daily-report-job'));    -- held until transaction ends
 SELECT pg_try_advisory_lock(12345);                             -- non-blocking; returns true/false
@@ -1251,7 +1236,7 @@ Use for: "only one instance of this cron job runs at a time", serializing work p
 
 **`SKIP LOCKED` / `NOWAIT`:** both databases support them (MySQL 8.0+).
 
-**Table locks from DDL** ⭐⭐: many `ALTER TABLE` forms take an `ACCESS EXCLUSIVE` lock that blocks even reads. Worse, if the ALTER waits behind a long-running query, **every new query queues behind the ALTER**, and the app freezes. Always set a timeout for migrations:
+**Table locks from DDL** ⭐: many `ALTER TABLE` forms take an `ACCESS EXCLUSIVE` lock that blocks even reads. Worse, if the ALTER waits behind a long-running query, **every new query queues behind the ALTER**, and the app freezes. Always set a timeout for migrations:
 ```sql
 SET lock_timeout = '5s';
 ALTER TABLE orders ADD COLUMN notes TEXT;
@@ -1268,31 +1253,29 @@ FROM pg_stat_activity WHERE cardinality(pg_blocking_pids(pid)) > 0;
 
 ### Interview Questions
 
-**Q1. What are the default isolation levels of MySQL and PostgreSQL, and why does it matter?** ⭐
+**Q1. What are the default isolation levels of MySQL and PostgreSQL, and why does it matter?** ⭐⭐⭐
 MySQL InnoDB defaults to REPEATABLE READ; PostgreSQL to READ COMMITTED. The same code can behave differently: for example, under PostgreSQL RR a concurrent update raises a serialization error you must retry, while MySQL RR applies the update to the latest version. Gap locks in MySQL RR can also cause blocking and deadlocks that wouldn't happen in PostgreSQL.
 
-**Q2. What are gap locks and next-key locks?** ⭐⭐
+**Q2. What are gap locks and next-key locks?** ⭐
 InnoDB-specific locks used in REPEATABLE READ. A gap lock locks the space between index records so no one can insert there; a next-key lock is a record lock plus the gap before it. Together they prevent phantom rows for locking reads and writes. Side effect: unexpected blocking and deadlocks, especially with concurrent inserts into nearby ranges. READ COMMITTED mostly disables them.
 
-**Q3. Why can an UPDATE without an index lock the whole table in MySQL?** ⭐⭐
+**Q3. Why can an UPDATE without an index lock the whole table in MySQL?** ⭐
 InnoDB locks the index records it scans, not just the ones it modifies. Without a usable index the UPDATE scans the clustered index, locking every row (and gaps in RR), which blocks all other writers on that table until the transaction ends.
 
-**Q4. How does PostgreSQL handle a concurrent update in Repeatable Read?** ⭐⭐
+**Q4. How does PostgreSQL handle a concurrent update in Repeatable Read?**
 If your transaction tries to update a row that another transaction modified and committed after your snapshot, PostgreSQL aborts it with "could not serialize access due to concurrent update". This prevents lost updates; the application must catch SQLSTATE 40001 and retry the transaction.
 
-**Q5. What are PostgreSQL advisory locks used for?** ⭐⭐⭐
+**Q5. What are PostgreSQL advisory locks used for?**
 Application-level mutexes identified by a number, managed by the database but not tied to rows. Common uses: ensuring only one instance of a scheduled job runs across many app servers, or serializing operations for a given customer. Prefer transaction-scoped ones (`pg_advisory_xact_lock`) so they're released automatically. Note they don't work reliably through PgBouncer in transaction mode if session-scoped.
 
-**Q6. A migration that adds a column froze the whole application. What happened?** ⭐⭐
+**Q6. A migration that adds a column froze the whole application. What happened?** ⭐
 The ALTER needed an exclusive table lock and had to wait for a long-running query or transaction on that table. While it waited in the lock queue, every new query on the table queued behind it, so the app stalled. Prevent it with `lock_timeout` (fail fast and retry), killing long-running transactions before migrations, and using online/lock-free DDL techniques.
 
 ---
 
-## 13. MVCC Implementation
+## 13. MVCC Implementation ⭐
 
-**Priority:** ⭐⭐ commonly asked (VACUUM is a favourite PostgreSQL question)
-
-### 13.1 MySQL InnoDB: undo logs
+### 13.1 MySQL InnoDB: undo logs ⭐
 
 ```
 Clustered index row (latest version)     Undo log (older versions)
@@ -1305,7 +1288,7 @@ Clustered index row (latest version)     Undo log (older versions)
 - The **purge** thread deletes undo records once no active read view needs them.
 - **History list length** (`SHOW ENGINE INNODB STATUS`) = undo records waiting to be purged. If it keeps growing, a long-running transaction is blocking purge, and reads get slower because they walk longer version chains.
 
-### 13.2 PostgreSQL: versions in the heap
+### 13.2 PostgreSQL: versions in the heap ⭐
 
 ```
 Heap page
@@ -1341,7 +1324,7 @@ ALTER TABLE orders SET (autovacuum_vacuum_scale_factor = 0.01, autovacuum_vacuum
 - Hot standby queries with `hot_standby_feedback = on`
 - Old prepared transactions
 
-### 13.4 HOT updates and fillfactor ⭐⭐⭐
+### 13.4 HOT updates and fillfactor
 
 **HOT (Heap-Only Tuple) update:** if an UPDATE changes **no indexed column** and the new version fits on the **same page**, PostgreSQL chains the new version from the old one within the page and **skips updating all indexes**. Huge write saving.
 
@@ -1351,7 +1334,7 @@ ALTER TABLE products SET (fillfactor = 80);   -- fill pages only 80% on insert
 ```
 Design tip: avoid indexing columns that change constantly (like `last_seen_at`, `view_count`) unless necessary, since any index on them prevents HOT.
 
-### 13.5 Transaction ID wraparound ⭐⭐⭐
+### 13.5 Transaction ID wraparound
 
 PostgreSQL transaction IDs are **32-bit**: about 4 billion values, compared in a circular way so each transaction sees ~2 billion IDs as "past" and ~2 billion as "future". If an old row's xmin falls more than ~2 billion transactions behind, it would suddenly look like it's from the *future* and become invisible: silent data loss.
 
@@ -1363,31 +1346,29 @@ Monitor: `SELECT datname, age(datfrozenxid) FROM pg_database;` and alert well be
 
 ### Interview Questions
 
-**Q1. How is MVCC implemented in PostgreSQL vs MySQL?** ⭐⭐
+**Q1. How is MVCC implemented in PostgreSQL vs MySQL?** ⭐
 PostgreSQL keeps every row version in the table itself: an UPDATE writes a new tuple and marks the old one with xmax; VACUUM later removes dead tuples. InnoDB updates rows in place and stores previous versions in the undo log, rebuilding older versions for snapshots by following roll pointers; a purge thread cleans the undo log. PostgreSQL's approach makes rollbacks instant but needs VACUUM; InnoDB's keeps tables compact but long version chains slow reads.
 
 **Q2. What is VACUUM and why does PostgreSQL need it?** ⭐⭐
 Because UPDATE and DELETE leave dead row versions in the table. VACUUM marks their space reusable, updates the visibility map (needed for index-only scans), and freezes old transaction IDs to prevent wraparound. Autovacuum does this automatically, but large or busy tables often need per-table tuning. VACUUM FULL compacts the table but locks it exclusively; use pg_repack for online compaction.
 
-**Q3. What is table bloat and how do you fix it?** ⭐⭐
+**Q3. What is table bloat and how do you fix it?** ⭐
 Space taken by dead tuples (and half-empty index pages) that vacuum hasn't reclaimed or can't return to the OS, so tables and indexes are much larger than their live data. Causes: autovacuum not aggressive enough for the write rate, long-running transactions, abandoned replication slots. Fix: remove the blocker, tune autovacuum per table, `REINDEX CONCURRENTLY` bloated indexes, and pg_repack for tables.
 
-**Q4. What is transaction ID wraparound?** ⭐⭐⭐
+**Q4. What is transaction ID wraparound?**
 PostgreSQL uses 32-bit transaction IDs compared circularly. Rows with xmin more than ~2 billion transactions old would appear to be in the future and vanish. VACUUM prevents this by freezing old rows. If freezing is blocked for too long, PostgreSQL forces read-only mode to protect data, which causes outages. Monitor `age(datfrozenxid)` and never let long transactions or disabled autovacuum block freezing.
 
 **Q5. What is a HOT update?**
 A Heap-Only Tuple update: when no indexed column changes and the new version fits on the same heap page, PostgreSQL skips inserting new index entries, which greatly reduces write amplification. Lowering fillfactor and not indexing frequently updated columns increase the HOT ratio (`pg_stat_user_tables.n_tup_hot_upd`).
 
-**Q6. In MySQL, what does a growing "history list length" mean?** ⭐⭐⭐
+**Q6. In MySQL, what does a growing "history list length" mean?**
 Undo records are piling up because purge can't remove them, usually because a long-running transaction still has an old read view. Reads slow down (longer version chains) and the undo tablespace grows. Find and end the long transaction (`information_schema.innodb_trx`).
 
 ---
 
-## 14. Logs and Recovery
+## 14. Logs and Recovery ⭐
 
-**Priority:** ⭐⭐⭐ senior / deep dive (binlog vs redo log is ⭐⭐)
-
-### 14.1 MySQL: redo log + undo log + binlog
+### 14.1 MySQL: redo log + undo log + binlog ⭐
 
 | Log | Layer | Purpose | Format |
 |---|---|---|---|
@@ -1417,16 +1398,16 @@ Crash recovery: a transaction in PREPARE state is committed if it's in the binlo
 | `ROW` (default since 5.7.7) | Before/after images of each changed row | Exact, safe; needed for CDC (Debezium) | Large for bulk updates |
 | `MIXED` | Statement, switching to row when unsafe | Compromise | Complexity |
 
-**Doublewrite buffer** ⭐⭐⭐: InnoDB pages are 16KB but the OS/disk may write in 4KB units. A crash mid-write leaves a **torn page** that the redo log can't fix (redo records are changes, not whole pages). InnoDB first writes pages to a doublewrite area, then to their real location; on recovery, a torn page is restored from the doublewrite copy.
+**Doublewrite buffer**: InnoDB pages are 16KB but the OS/disk may write in 4KB units. A crash mid-write leaves a **torn page** that the redo log can't fix (redo records are changes, not whole pages). InnoDB first writes pages to a doublewrite area, then to their real location; on recovery, a torn page is restored from the doublewrite copy.
 
-### 14.2 PostgreSQL: WAL
+### 14.2 PostgreSQL: WAL ⭐
 
 - **One log** for everything: crash recovery, physical replication, logical decoding (CDC) and PITR.
 - **Torn pages** are handled by **full-page writes** (`full_page_writes = on`): after each checkpoint, the first change to any page writes a full image of that page to the WAL.
 - `synchronous_commit`: `on` (default, wait for local WAL flush), `off` (return before flush; risk losing the last few hundred ms of commits on a crash, but **no corruption**), plus `remote_write` / `remote_apply` levels for synchronous replication. It can be set per transaction, e.g. off for analytics events, on for payments.
 - WAL segments (16MB files) are recycled after checkpoints, unless needed by replicas, replication slots or archiving.
 
-### 14.3 Backups and PITR
+### 14.3 Backups and PITR ⭐
 
 | | MySQL | PostgreSQL |
 |---|---|---|
@@ -1437,25 +1418,23 @@ Crash recovery: a transaction in PREPARE state is committed if it's in the binlo
 
 ### Interview Questions
 
-**Q1. What's the difference between the redo log and the binlog in MySQL?** ⭐⭐
+**Q1. What's the difference between the redo log and the binlog in MySQL?** ⭐
 The redo log is InnoDB's physical write-ahead log used for crash recovery. The binlog is the server-level logical log of changes, used for replication, point-in-time recovery and CDC. MySQL keeps them consistent with an internal two-phase commit: InnoDB prepares, the binlog is written, then InnoDB commits; on recovery, prepared transactions are committed only if they're in the binlog.
 
-**Q2. Statement-based vs row-based replication?** ⭐⭐
+**Q2. Statement-based vs row-based replication?** ⭐
 Statement-based logs SQL statements, which is compact but unsafe for non-deterministic statements (NOW(), RAND(), UUID(), LIMIT without ORDER BY), so replicas can diverge. Row-based logs actual row changes, which is exact and required for CDC tools, but larger for bulk updates. Row is the default and the recommended choice.
 
-**Q3. What does `innodb_flush_log_at_trx_commit` control?** ⭐⭐
+**Q3. What does `innodb_flush_log_at_trx_commit` control?**
 When the redo log is flushed to disk. 1 (default) flushes on every commit, fully durable. 2 writes to the OS cache at commit and flushes every second, so an OS crash or power loss can lose about a second of commits. 0 writes and flushes every second, so even a MySQL crash can lose commits. Teams sometimes use 2 on replicas or non-critical systems for throughput.
 
-**Q4. What is `synchronous_commit = off` in PostgreSQL?** ⭐⭐⭐
+**Q4. What is `synchronous_commit = off` in PostgreSQL?**
 The commit returns before its WAL is flushed. A crash can lose the most recent commits (bounded by a few times `wal_writer_delay`), but the database stays consistent; it never corrupts. Because it can be set per session or transaction, you can use it for low-value high-volume writes (analytics events) while keeping full durability for payments.
 
 ---
 
-## 15. Replication and Scaling
+## 15. Replication and Scaling ⭐
 
-**Priority:** ⭐⭐ commonly asked
-
-### 15.1 MySQL replication
+### 15.1 MySQL replication ⭐
 
 ```
 Primary:  writes → binlog
@@ -1471,7 +1450,7 @@ Replica:  I/O thread (receiver) → relay log → SQL thread(s) (applier) → re
 - **Group Replication / InnoDB Cluster:** Paxos-based group with automatic failover; single-primary mode (recommended) or multi-primary. **InnoDB ClusterSet** for multi-region.
 - Lag: `SHOW REPLICA STATUS` → `Seconds_Behind_Source`.
 
-### 15.2 PostgreSQL replication
+### 15.2 PostgreSQL replication ⭐
 
 **Streaming (physical) replication:**
 - The primary's **WAL sender** streams WAL to a **WAL receiver** on the standby, which replays it.
@@ -1493,11 +1472,11 @@ CREATE SUBSCRIPTION shop_sub CONNECTION 'host=... dbname=shop' PUBLICATION shop_
 - Doesn't replicate DDL or sequence values; schema changes must be applied on both sides, and sequences synced manually before a cutover.
 - Also the basis for CDC tools (Debezium uses logical decoding).
 
-**Replication slots** ⭐⭐: make the primary keep WAL until a consumer has received it, so a disconnected replica or CDC consumer can resume. **Danger:** an abandoned slot makes the primary keep WAL **forever**, filling the disk and taking the database down. Monitor `pg_replication_slots` and set `max_slot_wal_keep_size`.
+**Replication slots** ⭐: make the primary keep WAL until a consumer has received it, so a disconnected replica or CDC consumer can resume. **Danger:** an abandoned slot makes the primary keep WAL **forever**, filling the disk and taking the database down. Monitor `pg_replication_slots` and set `max_slot_wal_keep_size`.
 
 **Failover:** PostgreSQL has no built-in automatic failover; use **Patroni** (with etcd/Consul), repmgr, or managed services (RDS, Cloud SQL, Aurora).
 
-### 15.3 Partitioning
+### 15.3 Partitioning ⭐
 
 Both support **RANGE, LIST and HASH** partitioning with partition pruning.
 
@@ -1510,7 +1489,7 @@ Both support **RANGE, LIST and HASH** partitioning with partition pruning.
 | Detach without blocking | `ALTER TABLE ... EXCHANGE PARTITION` | `DETACH PARTITION CONCURRENTLY` (14+) |
 | Automatic partition creation | No | No (use the `pg_partman` extension) |
 
-### 15.4 Sharding
+### 15.4 Sharding ⭐
 
 Neither has built-in sharding in the core product:
 - **MySQL:** **Vitess** (YouTube, Slack, GitHub, PlanetScale), ProxySQL rules, or application-level sharding.
@@ -1519,26 +1498,24 @@ Neither has built-in sharding in the core product:
 
 ### Interview Questions
 
-**Q1. How does MySQL replication work?** ⭐⭐
+**Q1. How does MySQL replication work?** ⭐
 The primary writes changes to the binlog. Each replica's I/O thread copies binlog events into its relay log, and SQL applier threads replay them. It's asynchronous by default; semi-sync makes the primary wait until a replica has received the events. GTIDs uniquely identify transactions, simplifying failover.
 
-**Q2. Physical vs logical replication in PostgreSQL?** ⭐⭐
+**Q2. Physical vs logical replication in PostgreSQL?** ⭐
 Physical (streaming) replication ships WAL and produces an exact read-only copy of the entire cluster; same major version required; used for HA and read replicas. Logical replication publishes row changes for selected tables to subscribers, which are writable, can run a different major version, and can have different indexes; used for upgrades, selective sync and CDC. It doesn't replicate DDL.
 
-**Q3. What is a replication slot and what's the risk?** ⭐⭐
+**Q3. What is a replication slot and what's the risk?**
 A slot makes the primary retain WAL until its consumer (a replica or CDC tool) confirms receiving it, so the consumer can catch up after disconnecting. If the consumer disappears and the slot isn't dropped, WAL accumulates until the disk fills and the primary goes down. Monitor slot lag and set `max_slot_wal_keep_size`.
 
-**Q4. How would you do a major version upgrade of PostgreSQL with minimal downtime?** ⭐⭐⭐
+**Q4. How would you do a major version upgrade of PostgreSQL with minimal downtime?**
 Either `pg_upgrade --link` (fast, needs a short downtime), or for near-zero downtime: set up a new cluster on the new version, copy the schema, use logical replication to sync data, let it catch up, then briefly stop writes, sync sequences, and switch the application over. Managed services offer blue/green deployments built on the same idea.
 
-**Q5. What's a limitation of partitioning in MySQL?** ⭐⭐
+**Q5. What's a limitation of partitioning in MySQL?**
 Every unique key, including the primary key, must include all partitioning columns, and partitioned InnoDB tables can't have or be referenced by foreign keys. This often forces schema changes (e.g. PK becomes `(id, created_at)`).
 
 ---
 
-## 16. JSON and Full-Text Search
-
-**Priority:** ⭐⭐ commonly asked
+## 16. JSON and Full-Text Search ⭐
 
 Real life: ShopKart's products have category-specific attributes: phones have RAM and screen size, shoes have size and material. Instead of 200 nullable columns or an EAV (entity-attribute-value) table, store them in a JSON column.
 
@@ -1574,7 +1551,7 @@ SELECT * FROM products WHERE 'black' MEMBER OF (attributes->'$.colors');
 ```
 - `JSON_TABLE()` turns JSON arrays into rows for joins.
 
-### 16.2 PostgreSQL JSON and JSONB
+### 16.2 PostgreSQL JSON and JSONB ⭐
 
 | | `json` | `jsonb` |
 |---|---|---|
@@ -1604,7 +1581,7 @@ UPDATE products SET attributes = jsonb_set(attributes, '{ram_gb}', '12') WHERE i
 ```
 PostgreSQL also supports SQL/JSON path queries (`jsonb_path_query`, `@?`) and, from 17, `JSON_TABLE`.
 
-### 16.3 When to use JSON columns
+### 16.3 When to use JSON columns ⭐
 
 ✅ Good:
 - Variable attributes that differ per row (product specs, user preferences, feature flags)
@@ -1618,7 +1595,7 @@ PostgreSQL also supports SQL/JSON path queries (`jsonb_path_query`, `@?`) and, f
 
 **Hybrid pattern:** core, frequently queried fields as columns (`id`, `name`, `category_id`, `price`) + a JSONB column for the variable attributes.
 
-### 16.4 Full-text search ⭐⭐
+### 16.4 Full-text search ⭐
 
 **What it is:** searching text by *words and meaning* rather than by exact characters. "running shoes" should match a product described as "Lightweight shoe for runners", and the best matches should come first.
 
@@ -1703,32 +1680,30 @@ Real life: ShopKart launches with PostgreSQL `tsvector` search on 50k products. 
 **Q1. JSON vs JSONB in PostgreSQL?** ⭐⭐
 `json` stores the exact input text and must re-parse it on every access; `jsonb` stores a parsed binary form (no whitespace, key order or duplicate keys preserved), is much faster to query, and supports GIN indexes and containment operators. Use jsonb unless you need the exact original text.
 
-**Q2. How do you index a JSON field in MySQL?** ⭐⭐
+**Q2. How do you index a JSON field in MySQL?**
 MySQL can't index a JSON column directly. Create a generated column that extracts the value and index it, or (8.0.13+) a functional index on the extracted expression. For arrays, use a multi-valued index (8.0.17+) with `MEMBER OF` / `JSON_CONTAINS`.
 
-**Q3. Should I use PostgreSQL JSONB or MongoDB?** ⭐⭐
+**Q3. Should I use PostgreSQL JSONB or MongoDB?** ⭐
 If most data is relational and only some attributes are flexible, JSONB in PostgreSQL gives you joins, transactions, constraints and flexible fields in one system. MongoDB fits better when the whole domain is document-shaped, documents are read and written as units, and you want built-in horizontal sharding and a document-first query language/driver ecosystem. Details in file 03.
 
-**Q4. Why is `LIKE '%term%'` bad for search, and what does full-text search do differently?** ⭐⭐
+**Q4. Why is `LIKE '%term%'` bad for search, and what does full-text search do differently?** ⭐
 The leading wildcard prevents B-tree index use, so it's a full scan; it has no idea of word forms ("run" vs "running"), matches inside other words, and can't rank results. Full-text search tokenizes and normalizes text (lowercase, stop words, stemming) into an inverted index mapping words to rows, so lookups are fast, match word variants, and return relevance-ranked results.
 
-**Q5. How do you implement full-text search in PostgreSQL?** ⭐⭐
+**Q5. How do you implement full-text search in PostgreSQL?** ⭐
 Build a `tsvector` from the text columns (ideally a `GENERATED ... STORED` column, with `setweight` so the name counts more than the description), put a GIN index on it, and query with `search @@ websearch_to_tsquery('english', :input)`, ordering by `ts_rank`. Add `pg_trgm` for typo tolerance and indexable `LIKE '%x%'`.
 
-**Q6. What's MySQL's full-text search and its limitations?** ⭐
+**Q6. What's MySQL's full-text search and its limitations?**
 A `FULLTEXT` index on `CHAR`/`VARCHAR`/`TEXT` columns queried with `MATCH(...) AGAINST(...)`, in natural-language (ranked) or boolean mode (`+`, `-`, `*`, phrases). Limitations: no stemming, minimum word length and stop-word lists, basic ranking, no typo tolerance, and the `MATCH` columns must exactly match an index.
 
-**Q7. "Our product search is slow and doesn't handle typos. Can't we just add a better index?"** ⭐⭐⭐
+**Q7. "Our product search is slow and doesn't handle typos. Can't we just add a better index?"** ⭐
 An index can make exact or prefix matching faster, but typo tolerance, synonyms and relevance ranking aren't something a B-tree provides. First step: replace `LIKE` with PostgreSQL full-text search plus `pg_trgm`, which may be enough. If search is a core product feature (fuzzy matching, synonyms, facets, ranking by popularity) or it's loading the primary DB, move it to Elasticsearch/OpenSearch, fed by CDC or an outbox from the database, which stays the source of truth. Mention the cost: another system to run, eventual consistency, and reindexing.
 
-**Q8. How do you keep Elasticsearch in sync with the database?** ⭐⭐
+**Q8. How do you keep Elasticsearch in sync with the database?** ⭐
 Not with dual writes from the app (a failure between the two writes leaves them inconsistent). Use the outbox pattern or CDC (Debezium reading the WAL/binlog into Kafka, consumed by an indexer) so every committed change is delivered at least once, with idempotent indexing by primary key. Keep a full-reindex job (new index + alias swap) for recovery and mapping changes.
 
 ---
 
 ## 17. Engine-Specific Features
-
-**Priority:** ⭐⭐ commonly asked
 
 ### 17.1 MySQL quirks to know
 
@@ -1747,7 +1722,7 @@ Not with dual writes from the app (a failure between the two writes leaves them 
 
 **Other MySQL-isms:** backticks for identifiers (`` `order` ``); `LIMIT offset, count` syntax; `IFNULL`; `GROUP_CONCAT` (PostgreSQL: `STRING_AGG`); `ON UPDATE CURRENT_TIMESTAMP` for auto-updated columns; no `RETURNING` (MariaDB has it; use `LAST_INSERT_ID()` in MySQL).
 
-### 17.2 PostgreSQL features interviewers like
+### 17.2 PostgreSQL features interviewers like ⭐
 
 ```sql
 -- DISTINCT ON: first row per group (by the ORDER BY)
@@ -1795,7 +1770,7 @@ MySQL equivalents: `LATERAL` exists in MySQL 8.0.14+; `MERGE`, `DISTINCT ON`, `R
 
 **`SERIAL` vs `IDENTITY`:** `SERIAL` is a PostgreSQL shorthand that creates a sequence owned by the column; `GENERATED ... AS IDENTITY` is the SQL-standard version with better permission and copy behaviour. Sequences, like auto-increment, have gaps (values used by rolled-back transactions aren't returned) and are **not** transactional.
 
-### 17.3 PostgreSQL extensions ⭐⭐⭐
+### 17.3 PostgreSQL extensions
 
 | Extension | What it adds | Real-life use |
 |---|---|---|
@@ -1819,28 +1794,26 @@ SELECT id, name FROM products ORDER BY embedding <=> $1 LIMIT 5;
 
 ### Interview Questions
 
-**Q1. Why should you use utf8mb4 instead of utf8 in MySQL?** ⭐⭐
+**Q1. Why should you use utf8mb4 instead of utf8 in MySQL?**
 MySQL's `utf8` is an alias for `utf8mb3`, which stores at most 3 bytes per character, so it can't store emoji and some rare characters; inserts fail or truncate. `utf8mb4` is real UTF-8 (up to 4 bytes) and is the default since MySQL 8.0.
 
-**Q2. Why are there gaps in my AUTO_INCREMENT / sequence IDs?** ⭐⭐
+**Q2. Why are there gaps in my AUTO_INCREMENT / sequence IDs?** ⭐
 IDs are allocated before commit and never returned: rolled-back transactions, failed inserts, upserts that end up updating, and bulk-insert pre-allocation all consume values. This is by design so ID generation doesn't need locks held until commit. Never rely on IDs being contiguous; use `ROW_NUMBER()` if you need sequential numbering for display.
 
-**Q3. What does DISTINCT ON do in PostgreSQL?** ⭐⭐
+**Q3. What does DISTINCT ON do in PostgreSQL?**
 It returns the first row for each distinct value of the given expression(s), with "first" decided by ORDER BY, which must start with the same expressions. Example: the latest order per user. It's a concise, often fast alternative to `ROW_NUMBER() ... WHERE rn = 1`.
 
-**Q4. What is a LATERAL join?** ⭐⭐
+**Q4. What is a LATERAL join?**
 A subquery in FROM that can reference columns from tables listed before it, so it's evaluated per row, like a for-each loop. Classic use: "top N per group" (each user's 3 latest orders with `ORDER BY ... LIMIT 3` inside the lateral subquery), which uses an index per user and can beat window functions when groups are large.
 
-**Q5. What is MySQL's sql_mode and why does it matter?** ⭐⭐
+**Q5. What is MySQL's sql_mode and why does it matter?**
 A set of flags controlling SQL strictness and syntax. Strict modes (`STRICT_TRANS_TABLES`) make invalid or too-long data raise errors instead of being silently truncated/converted; `ONLY_FULL_GROUP_BY` rejects ambiguous GROUP BY queries. Lax modes hide data-corruption bugs, so production should run strict.
 
 ---
 
-## 18. Operations
+## 18. Operations ⭐⭐
 
-**Priority:** ⭐⭐ commonly asked
-
-### 18.1 Finding slow queries
+### 18.1 Finding slow queries ⭐⭐
 
 **MySQL:**
 ```sql
@@ -1886,7 +1859,7 @@ The **auto_explain** extension logs execution plans of slow queries automaticall
 
 Optimize by **total time** (calls × mean), not just the slowest single query: a 5 ms query called 2 million times an hour matters more than a 10 s report run once a day.
 
-### 18.2 Key configuration parameters
+### 18.2 Key configuration parameters ⭐
 
 | Purpose | MySQL | PostgreSQL |
 |---|---|---|
@@ -1930,7 +1903,7 @@ Even INSTANT/INPLACE operations need a brief **metadata lock**; if a long transa
 | Rebuild a bloated index | `REINDEX INDEX CONCURRENTLY` (12+) |
 | Every DDL | `SET lock_timeout = '5s'` and retry, to avoid queueing everything behind you |
 
-### 18.4 Row-level security (PostgreSQL) ⭐⭐⭐
+### 18.4 Row-level security (PostgreSQL)
 
 ```sql
 ALTER TABLE orders ENABLE ROW LEVEL SECURITY;
@@ -1946,26 +1919,24 @@ The database enforces tenant isolation even if a developer forgets a `WHERE tena
 
 ### Interview Questions
 
-**Q1. How do you find the slowest queries in production?** ⭐
+**Q1. How do you find the slowest queries in production?** ⭐⭐
 PostgreSQL: `pg_stat_statements` ordered by total execution time, the slow query log (`log_min_duration_statement`), and auto_explain for plans. MySQL: the slow query log analysed with pt-query-digest, and `performance_schema` / `sys.statement_analysis`. Prioritize by total time (frequency × duration), then EXPLAIN ANALYZE the top offenders.
 
 **Q2. How do you add an index to a large production table without downtime?** ⭐⭐
 PostgreSQL: `CREATE INDEX CONCURRENTLY`, which builds without blocking writes (and check for an INVALID index if it fails). MySQL: `ALTER TABLE ... ADD INDEX ..., ALGORITHM=INPLACE, LOCK=NONE`, or gh-ost/pt-online-schema-change for very large tables. In both, set a lock timeout and avoid running it while long transactions hold the table.
 
-**Q3. How should you size `innodb_buffer_pool_size` and `shared_buffers`?** ⭐⭐
+**Q3. How should you size `innodb_buffer_pool_size` and `shared_buffers`?** ⭐
 On a dedicated MySQL server, 50–75% of RAM for the buffer pool, since InnoDB does its own caching (often with O_DIRECT). PostgreSQL relies on both shared_buffers and the OS page cache, so ~25% of RAM for shared_buffers and `effective_cache_size` set to ~50–75% to tell the planner how much caching to expect. Then watch hit ratios.
 
-**Q4. Why can a large `work_mem` crash a PostgreSQL server?** ⭐⭐⭐
+**Q4. Why can a large `work_mem` crash a PostgreSQL server?**
 `work_mem` is allocated per sort or hash operation, per query, per connection, and a single complex query can have several. With many connections, total usage can be many times `work_mem` and exhaust RAM, triggering the OOM killer. Keep the global value modest and raise it per session for specific heavy queries.
 
-**Q5. What is gh-ost and why use it?** ⭐⭐⭐
+**Q5. What is gh-ost and why use it?**
 GitHub's online schema migration tool for MySQL. It creates a shadow table with the new schema, copies rows in small chunks, applies ongoing changes by reading the binlog (no triggers), and finally swaps the tables atomically. It can be throttled or paused based on replica lag and load, which makes changes on huge tables safe when native online DDL would block or overload the server.
 
 ---
 
-## 19. MySQL vs PostgreSQL Summary
-
-**Priority:** ⭐ must-know ("Why PostgreSQL over MySQL?" is a common question)
+## 19. MySQL vs PostgreSQL Summary ⭐⭐
 
 | Area | MySQL (InnoDB) | PostgreSQL |
 |---|---|---|
@@ -1993,8 +1964,8 @@ GitHub's online schema migration tool for MySQL. It creates a shadow table with 
 
 ### Interview Questions
 
-**Q1. MySQL vs PostgreSQL: what are the key differences?** ⭐
+**Q1. MySQL vs PostgreSQL: what are the key differences?** ⭐⭐⭐
 Storage (clustered index vs heap), MVCC (undo log vs in-heap versions with VACUUM), default isolation (Repeatable Read vs Read Committed), features (PostgreSQL has richer SQL, JSONB, more index types, transactional DDL and extensions), and process model (threads vs processes). MySQL has historically had simpler replication and strong sharding tools (Vitess); PostgreSQL is more extensible and standards-compliant.
 
-**Q2. Why did Uber move from PostgreSQL to MySQL (2016)?** ⭐⭐⭐
+**Q2. Why did Uber move from PostgreSQL to MySQL (2016)?** ⭐
 Their write-heavy workload suffered from PostgreSQL's write amplification: every update created a new row version and, with many indexes, new index entries, which also inflated WAL and replication traffic. They also cited replication issues across major versions and the cost of PostgreSQL's process-per-connection model. MySQL's in-place updates with secondary indexes pointing to primary keys suited their pattern better. The counterpoint: PostgreSQL has improved since (HOT, logical replication), and many companies run very large PostgreSQL fleets. A good answer frames it as workload fit, not "one is better".

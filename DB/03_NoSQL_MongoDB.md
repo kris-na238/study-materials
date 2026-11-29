@@ -7,7 +7,16 @@ General concepts (replication, sharding, CAP, consistency models) are explained 
 **How to revise with this document**
 - First pass: run the examples in `mongosh` (Docker: `docker run -p 27017:27017 mongo`) or a free Atlas cluster.
 - Revision passes: read only the **Interview Questions**.
-- Priority: ⭐ must-know · ⭐⭐ commonly asked · ⭐⭐⭐ senior / deep dive
+
+**Interview frequency rating** (on every topic, subtopic and interview question, relative to each other)
+
+| Rating | Meaning |
+|---|---|
+| ⭐⭐⭐ | Asked very often. Know it cold. |
+| ⭐⭐ | Asked often, especially in senior rounds. |
+| ⭐ | Asked sometimes, usually as a follow-up. |
+| (no star) | Rarely asked. Read once for depth. |
+
 
 > Version notes reflect **MongoDB up to 8.x**. Version-specific behaviour is tagged.
 
@@ -34,13 +43,11 @@ General concepts (replication, sharding, CAP, consistency models) are explained 
 
 ## Table of Contents
 
-[1. Basics](#1-basics) · [2. Schema Design](#2-schema-design) · [3. CRUD and Query Operators](#3-crud-and-query-operators) · [4. Aggregation Pipeline](#4-aggregation-pipeline) · [5. Indexing](#5-indexing) · [6. Transactions and Consistency](#6-transactions-and-consistency) · [7. Storage Engine](#7-storage-engine) · [8. Replication](#8-replication) · [9. Sharding](#9-sharding) · [10. Change Streams](#10-change-streams) · [11. Operations and Security](#11-operations-and-security) · [12. Other NoSQL Types](#12-other-nosql-types) · [13. MongoDB vs PostgreSQL JSONB](#13-mongodb-vs-postgresql-jsonb)
+[1. Basics ⭐⭐⭐](#1-basics-) · [2. Schema Design ⭐⭐⭐](#2-schema-design-) · [3. CRUD and Query Operators ⭐⭐](#3-crud-and-query-operators-) · [4. Aggregation Pipeline ⭐⭐⭐](#4-aggregation-pipeline-) · [5. Indexing ⭐⭐⭐](#5-indexing-) · [6. Transactions and Consistency ⭐⭐](#6-transactions-and-consistency-) · [7. Storage Engine ⭐](#7-storage-engine-) · [8. Replication ⭐⭐](#8-replication-) · [9. Sharding ⭐⭐](#9-sharding-) · [10. Change Streams ⭐](#10-change-streams-) · [11. Operations and Security ⭐](#11-operations-and-security-) · [12. Other NoSQL Types ⭐⭐](#12-other-nosql-types-) · [13. MongoDB vs PostgreSQL JSONB ⭐⭐](#13-mongodb-vs-postgresql-jsonb-)
 
 ---
 
-## 1. Basics
-
-**Priority:** ⭐ must-know
+## 1. Basics ⭐⭐⭐
 
 **What it is:** MongoDB is a **document database**. Data is stored as JSON-like **documents** (in binary form, BSON) grouped into **collections**. Documents in one collection don't need identical fields.
 
@@ -58,7 +65,7 @@ General concepts (replication, sharding, CAP, consistency models) are explained 
 | JOIN | Embedding, or `$lookup` |
 | Foreign key | Reference (no enforcement) |
 
-### 1.1 BSON
+### 1.1 BSON ⭐
 
 Binary JSON. Compared to JSON it:
 - Adds types: `ObjectId`, `Date`, `Decimal128` (for money), `Int32`/`Int64`/`Double`, `BinData`, `Timestamp`, regular expressions.
@@ -66,7 +73,7 @@ Binary JSON. Compared to JSON it:
 
 Money gotcha: a JavaScript number is a double. Store prices as `Decimal128` or integer paise/cents, never as floating point.
 
-### 1.2 `_id` and ObjectId
+### 1.2 `_id` and ObjectId ⭐
 
 Every document has a unique `_id`. If you don't provide one, the driver generates an **ObjectId** (12 bytes):
 
@@ -85,7 +92,7 @@ You can use your own `_id` (an email, a SKU, a UUID) when there's a natural uniq
 - **100 levels** of nesting.
 - **64 indexes** per collection.
 
-### 1.4 When to use MongoDB
+### 1.4 When to use MongoDB ⭐⭐⭐
 
 ✅ Good fit:
 - Data that's naturally a self-contained document read and written as a unit: product catalogs with varying attributes, CMS content, user profiles with preferences, IoT device state, game state.
@@ -99,23 +106,21 @@ You can use your own `_id` (an email, a SKU, a UUID) when there's a natural uniq
 
 ### Interview Questions
 
-**Q1. What is MongoDB and how is it different from a relational database?** ⭐
+**Q1. What is MongoDB and how is it different from a relational database?** ⭐⭐⭐
 A document database storing BSON documents in collections. Instead of normalizing data across tables and joining, you usually store related data together in one document (embedding), which matches application objects and makes common reads a single lookup. Schemas are flexible per document, horizontal scaling (sharding) is built in, and single-document writes are atomic. Relational databases enforce schemas and relationships and excel at joins and multi-row transactions.
 
-**Q2. What is BSON and why not plain JSON?** ⭐
+**Q2. What is BSON and why not plain JSON?** ⭐⭐
 Binary JSON: a binary encoding that supports more types than JSON (ObjectId, Date, Decimal128, 32/64-bit integers, binary data) and includes length prefixes, so it's faster to traverse and parse. JSON is text-only with a single number type.
 
 **Q3. What's inside an ObjectId?** ⭐
 12 bytes: a 4-byte Unix timestamp, a 5-byte random value unique to the machine/process, and a 3-byte incrementing counter. It's generated client-side without coordination, is unique in practice, and is roughly ordered by creation time.
 
-**Q4. Is MongoDB schemaless?** ⭐
+**Q4. Is MongoDB schemaless?** ⭐⭐
 It's schema-flexible, not schemaless. The database doesn't require every document to look the same, but your application always assumes a shape. You can (and should) enforce a schema with `$jsonSchema` validation for important collections. Flexibility moves the responsibility for handling old document shapes to the application.
 
 ---
 
-## 2. Schema Design
-
-**Priority:** ⭐ must-know (the most important MongoDB topic in interviews)
+## 2. Schema Design ⭐⭐⭐
 
 **What it is:** Deciding what goes in one document, what gets its own collection, and how documents refer to each other.
 
@@ -123,7 +128,7 @@ It's schema-flexible, not schemaless. The database doesn't require every documen
 
 **How it works**
 
-### 2.1 Embed vs reference ⭐
+### 2.1 Embed vs reference ⭐⭐⭐
 
 **Embedding:** put related data inside the parent document.
 ```javascript
@@ -147,7 +152,7 @@ It's schema-flexible, not schemaless. The database doesn't require every documen
 
 **Unbounded arrays are the classic mistake:** embedding all comments in a post, or all orders in a user, works at first, then documents grow toward 16MB, every update rewrites a huge document, and indexes on the array become enormous.
 
-### 2.2 Modeling relationships
+### 2.2 Modeling relationships ⭐⭐
 
 | Relationship | Typical approach | ShopKart example |
 |---|---|---|
@@ -211,7 +216,7 @@ specs: [ { k: "color", v: "black" }, { k: "ramGb", v: 8 } ]
 
 **Approximation:** update a counter only every Nth event when exact values don't matter (page views), reducing writes.
 
-### 2.4 Anti-patterns
+### 2.4 Anti-patterns ⭐⭐
 
 - **Unbounded arrays** (§2.1).
 - **Massive number of collections** (e.g. one per user): each has indexes and files; overhead adds up.
@@ -221,16 +226,16 @@ specs: [ { k: "color", v: "black" }, { k: "ramGb", v: 8 } ]
 
 ### Interview Questions
 
-**Q1. When do you embed and when do you reference?** ⭐
+**Q1. When do you embed and when do you reference?** ⭐⭐⭐
 Embed when data is accessed together, belongs to one parent, and is bounded in size (order items, user addresses), which gives single-read access and atomic updates. Reference when the related data is large or unbounded, shared across many documents, accessed independently, or changes frequently and must stay consistent (reviews, products in orders, comments). Mixed approaches like extended reference or subset are common.
 
-**Q2. Why are unbounded arrays a problem?** ⭐
+**Q2. Why are unbounded arrays a problem?** ⭐⭐
 Documents keep growing toward the 16MB limit, every update rewrites a larger document (more I/O, more oplog and replication traffic), multikey indexes on the array grow huge, and reading the document fetches data you usually don't need. Use a separate collection referencing the parent, or the subset/bucket patterns.
 
 **Q3. How would you model an e-commerce order in MongoDB?** ⭐⭐
 One `orders` document containing embedded line items, each with product ID plus a snapshot of name and unit price (extended reference; the historical price is the correct value), the shipping address snapshot, status and status history, and payment summary. Products, users and reviews are separate collections. This makes "show order" one read and creating an order one atomic insert.
 
-**Q4. What is the bucket pattern?** ⭐⭐
+**Q4. What is the bucket pattern?** ⭐
 Grouping many small related records (sensor readings, events) into one document per time window or per N items, often with precomputed aggregates (count, min, max, sum). It cuts document count and index size dramatically and speeds up range reads. MongoDB's time series collections implement it automatically.
 
 **Q5. How do you model a many-to-many relationship?** ⭐⭐
@@ -238,18 +243,16 @@ Store an array of references on the side with fewer links (e.g. `product.categor
 
 ---
 
-## 3. CRUD and Query Operators
+## 3. CRUD and Query Operators ⭐⭐
 
-**Priority:** ⭐ must-know
-
-### 3.1 Create
+### 3.1 Create ⭐
 
 ```javascript
 db.products.insertOne({ _id: 300, name: "Earbuds", price: 2999, stock: 100, tags: ["audio"] });
 db.products.insertMany([ {...}, {...} ], { ordered: false });   // ordered:false → continue after errors
 ```
 
-### 3.2 Read
+### 3.2 Read ⭐⭐
 
 ```javascript
 // SQL: SELECT name, price FROM products WHERE category = 'Mobiles' AND price < 50000 ORDER BY price DESC LIMIT 10
@@ -293,7 +296,7 @@ db.orders.find({ items: { $elemMatch: { productId: 100, qty: { $gte: 2 } } } });
 ```
 That `$elemMatch` distinction is a favourite interview question.
 
-### 3.4 Update
+### 3.4 Update ⭐
 
 ```javascript
 db.products.updateOne(
@@ -332,7 +335,7 @@ if (res.modifiedCount === 0) throw new Error("Out of stock");
 
 `replaceOne` replaces the whole document (except `_id`). `findOneAndUpdate` returns the document before or after the update (`returnDocument: "after"`), useful for counters and queues.
 
-### 3.5 Upsert
+### 3.5 Upsert ⭐
 
 ```javascript
 // Add to cart: create the cart line, or increase qty if it exists
@@ -363,23 +366,21 @@ db.products.bulkWrite([
 
 ### Interview Questions
 
-**Q1. What does `$elemMatch` do and why is it needed?** ⭐
+**Q1. What does `$elemMatch` do and why is it needed?** ⭐⭐
 It requires all the given conditions to be satisfied by the **same** array element. Without it, `{ "items.productId": 100, "items.qty": { $gte: 2 } }` can match a document where one element has productId 100 and a different element has qty ≥ 2.
 
-**Q2. How do you prevent overselling in MongoDB?** ⭐
+**Q2. How do you prevent overselling in MongoDB?** ⭐⭐
 Put the stock check in the update filter and decrement atomically: `updateOne({ _id, stock: { $gte: qty } }, { $inc: { stock: -qty } })`, then check `modifiedCount`. Single-document updates are atomic, so two concurrent buyers can't both succeed for the last unit. For multi-product orders, use a transaction or reserve each item and compensate on failure.
 
 **Q3. `$push` vs `$addToSet`?** ⭐
 `$push` always appends (duplicates allowed); `$addToSet` appends only if an equal value isn't already present. `$push` supports modifiers (`$each`, `$sort`, `$slice`, `$position`), e.g. to keep a capped list of the latest 10 items.
 
-**Q4. How do you update one element inside an array?**
+**Q4. How do you update one element inside an array?** ⭐
 Use the positional `$` operator with a filter on the array (`"items.productId": 205` → `$set: { "items.$.qty": 2 }`) for the first match, `$[]` for all elements, or `$[elem]` with `arrayFilters` for all elements matching a condition.
 
 ---
 
-## 4. Aggregation Pipeline
-
-**Priority:** ⭐ must-know
+## 4. Aggregation Pipeline ⭐⭐⭐
 
 **What it is:** MongoDB's framework for data processing and analytics. Documents flow through a sequence of **stages**, each transforming the stream, like a Unix pipe.
 
@@ -387,7 +388,7 @@ Use the positional `$` operator with a filter on the array (`"items.productId": 
 collection → [$match] → [$group] → [$sort] → [$limit] → results
 ```
 
-### 4.1 Core stages and SQL equivalents
+### 4.1 Core stages and SQL equivalents ⭐⭐
 
 | Stage | Purpose | SQL equivalent |
 |---|---|---|
@@ -405,7 +406,7 @@ collection → [$match] → [$group] → [$sort] → [$limit] → results
 | `$unionWith` | Combine collections | `UNION ALL` |
 | `$out` / `$merge` | Write results to a collection | `CREATE TABLE AS` / `MERGE` (materialized view) |
 
-### 4.2 Example: revenue per category in November
+### 4.2 Example: revenue per category in November ⭐
 
 ```javascript
 db.orders.aggregate([
@@ -431,7 +432,7 @@ WHERE o.status <> 'CANCELLED' AND o.created_at >= '2026-11-01' AND o.created_at 
 GROUP BY p.category ORDER BY revenue DESC;
 ```
 
-### 4.3 `$group` accumulators
+### 4.3 `$group` accumulators ⭐
 
 `$sum`, `$avg`, `$min`, `$max`, `$first`, `$last`, `$push` (collect into an array), `$addToSet` (distinct values), `$count`, and (5.2+) `$top`, `$bottom`, `$topN`, `$firstN`, `$maxN`.
 
@@ -440,7 +441,7 @@ GROUP BY p.category ORDER BY revenue DESC;
 { $group: { _id: "$category", top3: { $topN: { n: 3, sortBy: { price: -1 }, output: { name: "$name", price: "$price" } } } } }
 ```
 
-### 4.4 `$lookup` in depth
+### 4.4 `$lookup` in depth ⭐⭐
 
 ```javascript
 // Simple equality join
@@ -462,7 +463,7 @@ GROUP BY p.category ORDER BY revenue DESC;
 - Works with sharded `from` collections since 5.1.
 - Frequent `$lookup` in hot paths is a sign the schema should embed or use extended references.
 
-### 4.5 `$facet`: several results in one query
+### 4.5 `$facet`: several results in one query ⭐
 
 ```javascript
 // Product listing page: results + filter counts + total, in one round trip
@@ -494,7 +495,7 @@ db.orders.aggregate([
 ]);
 ```
 
-### 4.7 Performance rules ⭐⭐
+### 4.7 Performance rules ⭐
 
 1. **`$match` (and `$sort` + `$limit`) as early as possible**: only the first stages can use indexes. A `$match` after `$unwind` or `$group` scans everything.
 2. **`$project` away unneeded fields early** to shrink documents flowing through the pipeline.
@@ -509,30 +510,28 @@ The optimizer reorders some stages automatically (e.g. moves `$match` before `$p
 
 ### Interview Questions
 
-**Q1. What is the aggregation pipeline?** ⭐
+**Q1. What is the aggregation pipeline?** ⭐⭐⭐
 A sequence of stages that process documents in order, each stage's output feeding the next: filter (`$match`), reshape (`$project`), group (`$group`), sort, join (`$lookup`), unwind arrays, window functions and so on. It's MongoDB's equivalent of SQL's GROUP BY, joins and analytic queries, executed inside the database.
 
 **Q2. How do you optimize an aggregation pipeline?** ⭐⭐
 Filter and sort first so those stages can use indexes, project only needed fields, pair `$sort` with `$limit`, avoid unwinding large arrays before filtering, index lookup foreign fields, watch the 100MB per-stage memory limit, and precompute frequent heavy aggregations into collections with `$merge`. Verify with `explain`.
 
-**Q3. How do you join collections in MongoDB? Is it a good idea?** ⭐
+**Q3. How do you join collections in MongoDB? Is it a good idea?** ⭐⭐
 With `$lookup` in an aggregation (left outer join), using `localField/foreignField` or a sub-pipeline. It works, but if you need it on every hot read, the schema probably should embed or copy the needed fields (extended reference), because MongoDB is designed around reading self-contained documents.
 
-**Q4. What does `$unwind` do?** ⭐
+**Q4. What does `$unwind` do?** ⭐⭐
 It deconstructs an array field, producing one document per element with the array replaced by that element. Used to group or filter by array elements (e.g. revenue per product across orders). Use `preserveNullAndEmptyArrays: true` to keep documents whose array is empty or missing.
 
-**Q5. How do you do faceted search (results plus filter counts) in one query?** ⭐⭐
+**Q5. How do you do faceted search (results plus filter counts) in one query?** ⭐
 `$facet` runs several sub-pipelines on the same filtered input: one returns the paginated results, others compute counts per brand, price buckets and the total. Everything returns in one round trip. For large catalogs, Atlas Search's faceting is more efficient.
 
 ---
 
-## 5. Indexing
-
-**Priority:** ⭐ must-know
+## 5. Indexing ⭐⭐⭐
 
 **What it is:** Same concept as in relational databases (file 01 §6): MongoDB indexes are **B-trees** (in WiredTiger), every collection has a unique index on `_id`, and without a suitable index a query does a **collection scan (COLLSCAN)**.
 
-### 5.1 Index types
+### 5.1 Index types ⭐⭐
 
 ```javascript
 // Single field
@@ -579,7 +578,7 @@ db.users.createIndex({ name: 1 }, { collation: { locale: "en", strength: 2 } });
 
 **Multikey limitation:** a compound index can include **at most one array field** per document (you can't index two arrays together because it would need every combination).
 
-### 5.2 The ESR rule ⭐
+### 5.2 The ESR rule ⭐⭐⭐
 
 For compound indexes, order fields as **E**quality → **S**ort → **R**ange.
 
@@ -596,7 +595,7 @@ Why: equality fields narrow the index to one contiguous section; within it, entr
 
 **Prefixes:** like SQL's leftmost-prefix rule, `{ userId: 1, status: 1, createdAt: -1 }` also serves queries on `userId` alone and `userId + status`.
 
-### 5.3 Covered queries
+### 5.3 Covered queries ⭐
 
 If the filter and projection use only indexed fields (and `_id` is excluded unless indexed), MongoDB answers from the index alone:
 ```javascript
@@ -604,7 +603,7 @@ db.users.createIndex({ email: 1, name: 1 });
 db.users.find({ email: "asha@x.com" }, { _id: 0, name: 1 });   // covered: totalDocsExamined = 0
 ```
 
-### 5.4 `explain()` ⭐
+### 5.4 `explain()` ⭐⭐
 
 ```javascript
 db.orders.find({ userId: uid, status: "SHIPPED" }).sort({ createdAt: -1 }).explain("executionStats");
@@ -620,7 +619,7 @@ What to check:
 
 Rule of thumb: an ideal query examines about as many keys and documents as it returns.
 
-### 5.5 Building indexes in production
+### 5.5 Building indexes in production ⭐
 
 Since 4.2, index builds hold an exclusive lock only briefly at start and end; reads and writes continue during the build. On a replica set the build runs on all members together (4.4+). Still, building a big index uses CPU and I/O, so do it off-peak. Atlas also offers rolling index builds.
 
@@ -628,28 +627,26 @@ Use `$indexStats` to find unused indexes, and hide an index (`db.coll.hideIndex(
 
 ### Interview Questions
 
-**Q1. What is the ESR rule?** ⭐
+**Q1. What is the ESR rule?** ⭐⭐⭐
 Order compound index fields as Equality first, then Sort, then Range. Equality fields narrow to a contiguous index range, sort fields are then already ordered (no in-memory sort), and range fields filter last. Putting a range field before the sort field forces a blocking sort.
 
-**Q2. What is a multikey index and what's its limitation?** ⭐⭐
+**Q2. What is a multikey index and what's its limitation?** ⭐
 An index on an array field; MongoDB creates one index entry per array element, so queries on any element can use it. A compound index can't contain more than one array field in the same document (it would need entries for every combination), and multikey indexes on big arrays get large.
 
-**Q3. How do you tell if a query uses an index?** ⭐
+**Q3. How do you tell if a query uses an index?** ⭐⭐
 `explain("executionStats")`: look for `IXSCAN` (index) vs `COLLSCAN` (collection scan) in the winning plan, check for a `SORT` stage (in-memory sort), and compare `totalKeysExamined` and `totalDocsExamined` with `nReturned`. The closer they are, the better the index.
 
-**Q4. How do TTL indexes work? Are they exact?** ⭐⭐
+**Q4. How do TTL indexes work? Are they exact?** ⭐
 A TTL index on a date field makes a background monitor delete documents once `field + expireAfterSeconds` has passed (or at the stored date when `expireAfterSeconds: 0`). The monitor runs about every 60 seconds and deletes in batches, so documents can outlive their expiry briefly. Don't rely on it for exact timing; check expiry in the query too.
 
-**Q5. Sparse vs partial index?** ⭐⭐
+**Q5. Sparse vs partial index?** ⭐
 A sparse index skips documents that don't have the field. A partial index uses an arbitrary filter expression (e.g. only `status: "PENDING"` or only non-deleted documents), so it's more flexible and is recommended over sparse. Both are smaller than full indexes; a query must include the partial filter condition for the planner to use a partial index.
 
 ---
 
-## 6. Transactions and Consistency
+## 6. Transactions and Consistency ⭐⭐
 
-**Priority:** ⭐⭐ commonly asked
-
-### 6.1 Single-document atomicity
+### 6.1 Single-document atomicity ⭐⭐
 
 **Every write to a single document is atomic**, including updates to embedded arrays and subdocuments. This is why good MongoDB schema design keeps data that must change together in one document: no transaction needed.
 
@@ -659,7 +656,7 @@ db.orders.updateOne({ _id: 501, status: "CART" },
   { $push: { items: newItem }, $inc: { total: newItem.unitPrice * newItem.qty } });
 ```
 
-### 6.2 Multi-document transactions
+### 6.2 Multi-document transactions ⭐⭐
 
 Available since **4.0** (replica sets) and **4.2** (sharded clusters). ACID with **snapshot isolation**.
 
@@ -713,19 +710,19 @@ What data a read may return.
 
 **Causal consistency:** with **causally consistent sessions** (`majority` read and write concerns), a client always reads its own writes and sees operations in causal order even when reading from secondaries.
 
-### 6.5 Read preference
+### 6.5 Read preference ⭐
 
 Which members a read may go to: `primary` (default), `primaryPreferred`, `secondary`, `secondaryPreferred`, `nearest`. Reading from secondaries scales reads and lowers latency for distant users, but the data may be **stale** (replication lag). Use it for analytics or "eventually consistent is fine" screens, not for read-after-write flows.
 
 ### Interview Questions
 
-**Q1. Does MongoDB support ACID transactions?** ⭐
+**Q1. Does MongoDB support ACID transactions?** ⭐⭐⭐
 Yes. Every single-document operation is atomic, and since 4.0 (replica sets) / 4.2 (sharded clusters) MongoDB supports multi-document ACID transactions with snapshot isolation. They have overhead and limits (60s default lifetime, write conflicts cause retries), so the preferred design keeps data that changes together in one document.
 
 **Q2. Explain write concern `w: 1` vs `w: majority`.** ⭐⭐
 `w: 1` acknowledges once the primary has the write. If the primary fails before a secondary copies it, the new primary won't have it and the old primary rolls it back: an acknowledged write is lost. `w: majority` acknowledges only after a majority of voting members have it, so it survives failover. Majority is the default since 5.0; add `j: true` to require journal durability.
 
-**Q3. What read concern would you use for a balance check?** ⭐⭐
+**Q3. What read concern would you use for a balance check?** ⭐
 At least `majority` (so you don't act on data that could be rolled back), read from the primary, and for the strongest guarantee on a single document, `linearizable`. Better still, do the check and the update in one atomic conditional update or inside a transaction with snapshot read concern.
 
 **Q4. What happens if you read from a secondary right after writing?** ⭐⭐
@@ -733,9 +730,7 @@ You may not see your write, because replication is asynchronous. Fix it by readi
 
 ---
 
-## 7. Storage Engine
-
-**Priority:** ⭐⭐⭐ senior / deep dive
+## 7. Storage Engine ⭐
 
 **WiredTiger** has been the default storage engine since 3.2.
 
@@ -750,17 +745,15 @@ You may not see your write, because replication is asynchronous. Fix it by readi
 
 ### Interview Questions
 
-**Q1. What is WiredTiger and what concurrency does it provide?** ⭐⭐⭐
+**Q1. What is WiredTiger and what concurrency does it provide?** ⭐
 MongoDB's default storage engine. It provides document-level concurrency via MVCC and optimistic concurrency (conflicting writes to the same document retry), compression for data and indexes, an internal cache, and durability through a write-ahead journal plus periodic checkpoints.
 
-**Q2. How much memory does MongoDB need?** ⭐⭐⭐
+**Q2. How much memory does MongoDB need?** ⭐
 Enough for the working set (hot documents plus the indexes used by common queries) to fit in the WiredTiger cache, which defaults to about half of RAM minus 1GB. If the working set exceeds it, cache eviction and disk reads increase and latency suffers. Monitor cache usage, eviction activity and page faults.
 
 ---
 
-## 8. Replication
-
-**Priority:** ⭐⭐ commonly asked
+## 8. Replication ⭐⭐
 
 **What it is:** A **replica set** is a group of `mongod` nodes holding the same data: one **primary** (accepts writes) and **secondaries** (replicate from the primary). Production minimum: **3 members**.
 
@@ -772,7 +765,7 @@ App ─────────────────────────�
           (heartbeats every 2s between all members)
 ```
 
-### 8.1 The oplog
+### 8.1 The oplog ⭐⭐
 
 The **operations log** is a special capped collection (`local.oplog.rs`) on every member, recording every write as an **idempotent** operation:
 ```javascript
@@ -783,7 +776,7 @@ The **operations log** is a special capped collection (`local.oplog.rs`) on ever
 
 Secondaries tail the oplog of their sync source and apply entries. The oplog is a fixed size: if a secondary is offline longer than the **oplog window** (time range the oplog covers), it can't catch up and needs a full **initial sync**. Size the oplog to cover maintenance windows (hours to days).
 
-### 8.2 Elections
+### 8.2 Elections ⭐
 
 - Members exchange **heartbeats** every 2 seconds. If the primary isn't reachable for `electionTimeoutMillis` (10s default), an eligible secondary calls an election.
 - The protocol is **Raft-like**: a candidate needs votes from a **majority** of voting members. The most up-to-date eligible node with the highest priority usually wins.
@@ -802,7 +795,7 @@ If a primary accepted writes that hadn't reached a majority, then stepped down, 
 
 ### Interview Questions
 
-**Q1. How does MongoDB replication work?** ⭐⭐
+**Q1. How does MongoDB replication work?** ⭐⭐⭐
 A replica set has one primary that takes writes and records them in the oplog; secondaries continuously pull and apply oplog entries. Members heartbeat each other; if the primary is unreachable, a majority-based election promotes a secondary. Clients discover the topology automatically and redirect writes to the new primary.
 
 **Q2. What is the oplog and why must entries be idempotent?** ⭐⭐
@@ -811,18 +804,16 @@ A capped collection holding an ordered log of every write on the primary, which 
 **Q3. Why does a replica set need at least 3 members?** ⭐⭐
 Elections need a majority of votes. With 2 members, if one fails the survivor has only 50% and can't elect itself, so there's no primary. With 3 members, any 2 form a majority, tolerating one failure. Odd numbers avoid ties.
 
-**Q4. When can MongoDB lose an acknowledged write?** ⭐⭐⭐
+**Q4. When can MongoDB lose an acknowledged write?** ⭐
 When the write concern is weaker than majority (e.g. `w: 1`): the primary acknowledges, then fails before any secondary replicates the write; a secondary becomes primary without it, and the old primary rolls the write back when it rejoins. Majority write concern prevents this.
 
 ---
 
-## 9. Sharding
-
-**Priority:** ⭐⭐ commonly asked
+## 9. Sharding ⭐⭐
 
 **What it is:** Distributing a collection's data across multiple **shards** (each a replica set) to scale beyond one machine's storage and write capacity.
 
-### 9.1 Architecture
+### 9.1 Architecture ⭐⭐
 
 ```
             App (driver)
@@ -841,7 +832,7 @@ When the write concern is weaker than majority (e.g. `w: 1`): the primary acknow
 - **Config servers:** a replica set storing cluster metadata (shard key ranges → shards).
 - **Shards:** replica sets holding subsets of the data.
 
-### 9.2 Shard key and chunks
+### 9.2 Shard key and chunks ⭐⭐
 
 The **shard key** is a field (or fields) present in every document; it decides which shard a document lives on. Data is divided into contiguous key ranges called **chunks** (128MB default since 6.0). The **balancer** moves ranges between shards to keep data evenly distributed (since 7.0 it balances by data size per shard).
 
@@ -849,7 +840,7 @@ The **shard key** is a field (or fields) present in every document; it decides w
 **Hashed sharding:** chunks are ranges of `hash(key)`. Even write distribution for monotonic keys; range queries on the key hit all shards.
 **Zone sharding:** pin key ranges to specific shards, e.g. EU customers' data on EU shards (data residency).
 
-### 9.3 Choosing a shard key ⭐
+### 9.3 Choosing a shard key ⭐⭐⭐
 
 | Property | Why | Bad example | Better |
 |---|---|---|---|
@@ -860,7 +851,7 @@ The **shard key** is a field (or fields) present in every document; it decides w
 
 **ShopKart:** shard `orders` on `{ userId: 1, createdAt: 1 }` (or hashed `userId`): a user's orders live together, "my orders" hits one shard, and writes spread across users.
 
-### 9.4 Targeted vs scatter-gather queries ⭐
+### 9.4 Targeted vs scatter-gather queries ⭐⭐
 
 - **Targeted:** the query includes the shard key (or its prefix), so mongos routes it to the one shard (or few) holding it. Fast, scales linearly.
 - **Scatter-gather (broadcast):** the query lacks the shard key, so mongos asks **every** shard and merges results. Fine for rare queries; a scalability killer for hot paths.
@@ -887,10 +878,10 @@ Still: choose carefully, because resharding a large collection is expensive.
 
 ### Interview Questions
 
-**Q1. How does MongoDB sharding work?** ⭐⭐
+**Q1. How does MongoDB sharding work?** ⭐⭐⭐
 A collection is split by a shard key into ranges (chunks) distributed across shards, each a replica set. Clients connect to mongos routers, which use metadata from the config servers to route queries to the right shards; a balancer migrates ranges to keep shards even. Queries containing the shard key are targeted to one shard; others are broadcast to all.
 
-**Q2. How do you choose a good shard key?** ⭐
+**Q2. How do you choose a good shard key?** ⭐⭐⭐
 High cardinality, evenly distributed values (no hot values), not monotonically increasing (or hashed if it is), and present in the most frequent queries so they're targeted. Often a compound key like `{ tenantId, createdAt }` or a hashed user ID. A poor key leads to hot shards, jumbo chunks or scatter-gather queries, and changing it later is expensive.
 
 **Q3. Why is a monotonically increasing shard key bad?** ⭐⭐
@@ -899,14 +890,12 @@ With ranged sharding, every new document has a higher key than all existing ones
 **Q4. What's the difference between hashed and ranged sharding?** ⭐⭐
 Ranged sharding keeps adjacent key values together, which is efficient for range queries on the key but risks hot spots. Hashed sharding distributes by hash, giving even writes even for monotonic keys, but range queries on the key must hit every shard.
 
-**Q5. What is a scatter-gather query and how do you avoid it?** ⭐⭐
+**Q5. What is a scatter-gather query and how do you avoid it?** ⭐
 A query without the shard key, which mongos must send to all shards and merge. It gets slower and more expensive as shards are added. Avoid it by choosing a shard key that appears in hot queries, or by maintaining a secondary lookup collection sharded by the other field.
 
 ---
 
-## 10. Change Streams
-
-**Priority:** ⭐⭐ commonly asked
+## 10. Change Streams ⭐
 
 **What it is:** A real-time feed of data changes (insert, update, replace, delete) on a collection, database or whole cluster, built on the oplog. Requires a replica set or sharded cluster.
 
@@ -931,19 +920,17 @@ for await (const change of stream) {
 
 ### Interview Questions
 
-**Q1. What are change streams?** ⭐⭐
+**Q1. What are change streams?** ⭐
 A supported API for subscribing to real-time changes on a collection, database or cluster, built on the oplog. Events can be filtered with aggregation stages, emit only majority-committed changes, and are resumable via resume tokens, which makes them good for CDC, cache/search sync and event-driven workflows.
 
-**Q2. How do you make a change stream consumer reliable?** ⭐⭐
+**Q2. How do you make a change stream consumer reliable?** ⭐
 Persist the resume token after processing each event (or batch) and restart with `resumeAfter`/`startAfter` on failure; make processing idempotent because events may be redelivered after a restart; make sure the oplog window is long enough to cover downtime; and handle invalidate events (e.g. a dropped collection).
 
 ---
 
-## 11. Operations and Security
+## 11. Operations and Security ⭐
 
-**Priority:** ⭐⭐ commonly asked
-
-### 11.1 Diagnosing slow queries
+### 11.1 Diagnosing slow queries ⭐
 
 ```javascript
 // Database profiler: log operations slower than 100ms
@@ -962,7 +949,7 @@ db.serverStatus().wiredTiger.cache;
 ```
 Slow operations are also logged in the `mongod` log by default (over `slowms`, 100ms). Atlas offers the Performance Advisor (suggests indexes) and Query Profiler.
 
-### 11.2 Schema validation
+### 11.2 Schema validation ⭐
 
 ```javascript
 db.createCollection("orders", {
@@ -979,7 +966,7 @@ db.createCollection("orders", {
 });
 ```
 
-### 11.3 Schema migrations
+### 11.3 Schema migrations ⭐
 
 With no `ALTER TABLE`, schema changes are handled by:
 1. **Lazy migration:** the app reads both old and new shapes (using `schemaVersion`) and upgrades a document whenever it writes it.
@@ -997,7 +984,7 @@ Tools: `migrate-mongo`, Mongoose plugins, or custom scripts.
 - **Client-side field-level encryption** and **Queryable Encryption** (7.0+): sensitive fields encrypted by the driver, so the server never sees plaintext, while still supporting equality (and, in 8.0, range) queries on them.
 - **Auditing** (Enterprise/Atlas).
 
-### 11.5 NoSQL injection ⭐⭐
+### 11.5 NoSQL injection ⭐
 
 ```javascript
 // ❌ Login endpoint passes JSON body straight into the query
@@ -1020,22 +1007,20 @@ app.post("/login", async (req, res) => {
 
 ### Interview Questions
 
-**Q1. How do you find slow queries in MongoDB?** ⭐⭐
+**Q1. How do you find slow queries in MongoDB?** ⭐
 Enable the profiler (level 1 with a `slowms` threshold) or read slow-operation entries in the mongod log, inspect running operations with `currentOp`, then run `explain("executionStats")` on the offenders to check for COLLSCANs, in-memory sorts and examined ≫ returned. Atlas Performance Advisor suggests indexes automatically.
 
-**Q2. What is NoSQL injection and how do you prevent it?** ⭐⭐
+**Q2. What is NoSQL injection and how do you prevent it?** ⭐
 Passing untrusted JSON into a query so attackers can inject operators, e.g. `{ "$ne": null }` as a password to bypass login, or `$where` to run JavaScript. Prevent it by validating input types and shapes, sanitizing `$` and `.` keys, using ODM schemas that cast types, and avoiding server-side JavaScript operators.
 
-**Q3. How do you handle schema changes in MongoDB?** ⭐⭐
+**Q3. How do you handle schema changes in MongoDB?** ⭐
 Add a schema version field, deploy code that can read both old and new shapes, migrate documents lazily on write and/or with throttled background batches, then remove legacy handling. Use `$jsonSchema` validation (with `validationLevel: "moderate"` during transitions) to enforce the new shape for new writes.
 
 ---
 
-## 12. Other NoSQL Types
+## 12. Other NoSQL Types ⭐⭐
 
-**Priority:** ⭐⭐ commonly asked (awareness level)
-
-### 12.1 Wide-column: Apache Cassandra (and ScyllaDB)
+### 12.1 Wide-column: Apache Cassandra (and ScyllaDB) ⭐⭐
 
 **Model:** tables with a **partition key** (decides which node stores the row) and **clustering columns** (sort order within the partition).
 ```sql
@@ -1055,7 +1040,7 @@ CREATE TABLE messages (
 - Watch out for: **large partitions** (bucket by time: `PRIMARY KEY ((conversation_id, month), message_id)`), **tombstones** (deletes are markers; many deletes slow reads), no ad-hoc queries.
 - Real life: Discord (messages, later ScyllaDB), Netflix (viewing history), Apple, Uber.
 
-### 12.2 Key-value: Amazon DynamoDB
+### 12.2 Key-value: Amazon DynamoDB ⭐⭐
 
 - **Primary key:** a **partition key**, or partition key + **sort key**. All access is by key; `Query` reads items within one partition (optionally a sort-key range); `Scan` reads everything (avoid).
 - **Secondary indexes:** **GSI** (Global Secondary Index: different partition key, eventually consistent, its own throughput) and **LSI** (Local: same partition key, different sort key, must be created with the table).
@@ -1065,7 +1050,7 @@ CREATE TABLE messages (
 - **DynamoDB Streams** for CDC; **TTL** attribute for expiry.
 - Real life: Amazon's cart and order pipelines; any serverless backend on AWS.
 
-### 12.3 Graph: Neo4j
+### 12.3 Graph: Neo4j ⭐
 
 - **Model:** nodes (with labels and properties) and relationships (typed, directed, with properties).
 - **Strength:** traversals ("friends of friends who bought X") follow direct pointers between nodes ("index-free adjacency"), so cost depends on the part of the graph you touch, not total data size. The same query in SQL needs many self-joins that slow down with depth.
@@ -1077,7 +1062,7 @@ RETURN rec.name, COUNT(*) AS mutuals ORDER BY mutuals DESC LIMIT 10;
 ```
 - Real life: social networks, fraud rings (accounts sharing devices/cards), recommendation engines, knowledge graphs, network/IT dependency maps.
 
-### 12.4 Search: Elasticsearch / OpenSearch
+### 12.4 Search: Elasticsearch / OpenSearch ⭐
 
 - **Inverted index:** term → list of documents containing it (with positions and frequencies).
 - **Text analysis:** tokenizing, lowercasing, stemming ("running" → "run"), synonyms, n-grams for autocomplete.
@@ -1091,20 +1076,18 @@ RETURN rec.name, COUNT(*) AS mutuals ORDER BY mutuals DESC LIMIT 10;
 **Q1. When would you choose Cassandra over MongoDB?** ⭐⭐
 For massive, write-heavy workloads with predictable query patterns that need multi-datacenter availability and linear horizontal scaling: chat messages, activity feeds, IoT, time-series. Cassandra's leaderless LSM design gives excellent write throughput and no single primary, but you must design a table per query and live without joins or ad-hoc queries. MongoDB is more flexible for querying and secondary indexes and is easier for general application data.
 
-**Q2. What is single-table design in DynamoDB?** ⭐⭐⭐
+**Q2. What is single-table design in DynamoDB?** ⭐
 Storing multiple entity types in one table with overloaded generic keys (e.g. `PK = USER#42`, `SK = PROFILE` or `ORDER#<date>#<id>`), so related items share a partition and can be fetched with a single Query. It's driven by the fact that DynamoDB has no joins and charges per request. It requires knowing access patterns upfront.
 
-**Q3. Why use a graph database instead of SQL for social networks?** ⭐⭐
+**Q3. Why use a graph database instead of SQL for social networks?** ⭐
 Queries like friends-of-friends or shortest paths need repeated self-joins in SQL, which get dramatically slower with each level. Graph databases store relationships as direct links, so traversals cost proportional to the neighbourhood explored, and query languages like Cypher express path patterns naturally.
 
-**Q4. Why shouldn't Elasticsearch be your primary database?** ⭐⭐
+**Q4. Why shouldn't Elasticsearch be your primary database?** ⭐
 It's optimized for search, not for being a system of record: no multi-document transactions, eventual visibility after refresh, mapping changes require reindexing, and historically weaker durability guarantees. Keep the source of truth in a transactional database and sync to Elasticsearch, so you can always rebuild the index.
 
 ---
 
-## 13. MongoDB vs PostgreSQL JSONB
-
-**Priority:** ⭐ must-know (a very common follow-up question)
+## 13. MongoDB vs PostgreSQL JSONB ⭐⭐
 
 | Area | MongoDB | PostgreSQL + JSONB |
 |---|---|---|
@@ -1128,8 +1111,8 @@ It's optimized for search, not for being a system of record: no multi-document t
 
 ### Interview Questions
 
-**Q1. If PostgreSQL has JSONB, why would anyone use MongoDB?** ⭐
+**Q1. If PostgreSQL has JSONB, why would anyone use MongoDB?** ⭐⭐
 MongoDB is document-native: efficient partial updates of nested fields, flexible indexing on any nested/array field, built-in sharding and automatic failover, and a document-oriented developer experience. PostgreSQL JSONB is great for some flexible fields inside a relational model, but each JSONB update rewrites the whole value and scaling out needs extra tooling. The choice depends on whether the domain is primarily relational or primarily documents.
 
-**Q2. Your team stores orders in MongoDB and now needs complex financial reports with joins. What would you do?** ⭐⭐
+**Q2. Your team stores orders in MongoDB and now needs complex financial reports with joins. What would you do?** ⭐
 Don't force complex relational reporting onto the operational database. Stream changes (change streams/CDC) into a warehouse or a relational reporting database, model the data for reporting there, and run SQL. If transactional integrity across orders, payments and inventory is becoming painful too, that's a signal to reconsider PostgreSQL for that part of the system.

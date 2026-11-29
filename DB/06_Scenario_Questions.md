@@ -11,19 +11,28 @@ Study these **after** files 01–04. Each scenario links back to the concepts it
 4. **List likely causes**, most probable first.
 5. **Fix short-term → long-term**, and explain how you'd **prevent it** happening again (monitoring, alerts, tests, process).
 
-Priority: ⭐ must-know · ⭐⭐ commonly asked · ⭐⭐⭐ senior / deep dive
+
+**Interview frequency rating** (on every topic, subtopic and interview question, relative to each other)
+
+| Rating | Meaning |
+|---|---|
+| ⭐⭐⭐ | Asked very often. Know it cold. |
+| ⭐⭐ | Asked often, especially in senior rounds. |
+| ⭐ | Asked sometimes, usually as a follow-up. |
+| (no star) | Rarely asked. Read once for depth. |
+
 
 ---
 
 ## Table of Contents
 
-[1. Performance](#1-performance) · [2. Concurrency](#2-concurrency) · [3. Connections and Load](#3-connections-and-load) · [4. Replication and Consistency](#4-replication-and-consistency) · [5. Caching](#5-caching) · [6. Schema and Data Changes](#6-schema-and-data-changes) · [7. Scaling](#7-scaling) · [8. Messaging and Pipelines](#8-messaging-and-pipelines) · [9. Reliability and Recovery](#9-reliability-and-recovery)
+[1. Performance ⭐⭐⭐](#1-performance-) · [2. Concurrency ⭐⭐⭐](#2-concurrency-) · [3. Connections and Load ⭐⭐](#3-connections-and-load-) · [4. Replication and Consistency ⭐⭐](#4-replication-and-consistency-) · [5. Caching ⭐⭐⭐](#5-caching-) · [6. Schema and Data Changes ⭐⭐](#6-schema-and-data-changes-) · [7. Scaling ⭐⭐](#7-scaling-) · [8. Messaging and Pipelines ⭐⭐](#8-messaging-and-pipelines-) · [9. Reliability and Recovery ⭐](#9-reliability-and-recovery-)
 
 ---
 
-# 1. Performance
+# 1. Performance ⭐⭐⭐
 
-### 1.1 A query that used to be fast is now slow in production ⭐
+### 1.1 A query that used to be fast is now slow in production ⭐⭐⭐
 
 **Clarifying questions:**
 - Slow always, or only sometimes / at certain times?
@@ -54,7 +63,7 @@ Priority: ⭐ must-know · ⭐⭐ commonly asked · ⭐⭐⭐ senior / deep dive
 
 ---
 
-### 1.2 An API endpoint makes hundreds of queries per request ⭐
+### 1.2 An API endpoint makes hundreds of queries per request ⭐⭐⭐
 
 **How to investigate:** enable ORM query logging or look at the APM trace for the request: the same `SELECT ... WHERE id = ?` repeated with different IDs is the N+1 signature.
 
@@ -70,7 +79,7 @@ Priority: ⭐ must-know · ⭐⭐ commonly asked · ⭐⭐⭐ senior / deep dive
 
 ---
 
-### 1.3 Pagination gets slower on later pages ⭐
+### 1.3 Pagination gets slower on later pages ⭐⭐⭐
 
 **Cause:** `LIMIT 20 OFFSET 100000` reads and discards 100,000 rows before returning 20. Cost grows linearly with page number. Also causes duplicates/skips when data changes between page loads.
 
@@ -83,7 +92,7 @@ Priority: ⭐ must-know · ⭐⭐ commonly asked · ⭐⭐⭐ senior / deep dive
 
 ---
 
-### 1.4 `COUNT(*)` on a large table is too slow ⭐⭐
+### 1.4 `COUNT(*)` on a large table is too slow ⭐
 
 **Why it's slow:** in MVCC databases (PostgreSQL, InnoDB), there's no single row count; each row's visibility to your transaction must be checked, so the database scans a whole index or the table.
 
@@ -97,7 +106,7 @@ Priority: ⭐ must-know · ⭐⭐ commonly asked · ⭐⭐⭐ senior / deep dive
 
 ---
 
-### 1.5 I added an index, but the query didn't get faster ⭐
+### 1.5 I added an index, but the query didn't get faster ⭐⭐⭐
 
 **Check with EXPLAIN whether the index is used at all.** If not:
 - Function or cast on the column (`WHERE DATE(created_at) = ...`, `WHERE phone = 98765` on a VARCHAR).
@@ -118,7 +127,7 @@ Priority: ⭐ must-know · ⭐⭐ commonly asked · ⭐⭐⭐ senior / deep dive
 
 ---
 
-### 1.6 Writes are slow on a table with many indexes ⭐⭐
+### 1.6 Writes are slow on a table with many indexes ⭐
 
 **Cause:** every insert/update must update every index (and in PostgreSQL, non-HOT updates add entries to *every* index). Twelve indexes ≈ thirteen structures to modify per write, plus more WAL and replication traffic.
 
@@ -135,9 +144,9 @@ Priority: ⭐ must-know · ⭐⭐ commonly asked · ⭐⭐⭐ senior / deep dive
 
 ---
 
-# 2. Concurrency
+# 2. Concurrency ⭐⭐⭐
 
-### 2.1 Two users booked the same seat (double booking) ⭐
+### 2.1 Two users booked the same seat (double booking) ⭐⭐⭐
 
 **Root cause:** a check-then-act race:
 ```
@@ -160,7 +169,7 @@ Also: a hold with expiry (`held_until`) during payment, idempotency keys on the 
 
 ---
 
-### 2.2 An account balance went wrong under concurrent updates (lost update) ⭐
+### 2.2 An account balance went wrong under concurrent updates (lost update) ⭐⭐⭐
 
 **Root cause:** read-modify-write in application code:
 ```javascript
@@ -180,7 +189,7 @@ await db.query('UPDATE accounts SET balance = $1 WHERE id = $2', [acc.balance - 
 
 ---
 
-### 2.3 The application is getting deadlocks ⭐
+### 2.3 The application is getting deadlocks ⭐⭐
 
 **How to investigate:**
 - MySQL: `SHOW ENGINE INNODB STATUS` → "LATEST DETECTED DEADLOCK"; enable `innodb_print_all_deadlocks`.
@@ -221,7 +230,7 @@ await db.query('UPDATE accounts SET balance = $1 WHERE id = $2', [acc.balance - 
 
 ---
 
-### 2.5 A payment was processed twice after a retry ⭐⭐
+### 2.5 A payment was processed twice after a retry ⭐⭐⭐
 
 **Cause:** the client (or a load balancer, or a queue) retried a request that had actually succeeded, e.g. the response timed out. Without idempotency, each retry creates a new charge.
 
@@ -236,9 +245,9 @@ await db.query('UPDATE accounts SET balance = $1 WHERE id = $2', [acc.balance - 
 
 ---
 
-# 3. Connections and Load
+# 3. Connections and Load ⭐⭐
 
-### 3.1 "Too many connections" errors after scaling the app ⭐
+### 3.1 "Too many connections" errors after scaling the app ⭐⭐⭐
 
 **Cause:** total connections = **app instances × pool size per instance** (+ cron jobs, admin tools). Autoscaling from 10 to 40 pods with a pool of 20 = 800 connections; PostgreSQL's default `max_connections` is 100, MySQL's 151.
 
@@ -252,7 +261,7 @@ await db.query('UPDATE accounts SET balance = $1 WHERE id = $2', [acc.balance - 
 
 ---
 
-### 3.2 The connection pool is exhausted and requests time out ⭐
+### 3.2 The connection pool is exhausted and requests time out ⭐⭐
 
 **Symptoms:** "timeout acquiring a connection from the pool", while the database itself looks idle or moderately loaded.
 
@@ -273,7 +282,7 @@ await db.query('UPDATE accounts SET balance = $1 WHERE id = $2', [acc.balance - 
 
 ---
 
-### 3.3 Database CPU is at 100% ⭐
+### 3.3 Database CPU is at 100% ⭐⭐
 
 **Stabilise:** identify and kill runaway queries (`pg_cancel_backend`, `KILL QUERY`); if a recent deploy caused it, roll back; enable rate limiting / shed non-critical traffic.
 
@@ -301,9 +310,9 @@ await db.query('UPDATE accounts SET balance = $1 WHERE id = $2', [acc.balance - 
 
 ---
 
-# 4. Replication and Consistency
+# 4. Replication and Consistency ⭐⭐
 
-### 4.1 A user updates their profile but sees old data on refresh ⭐
+### 4.1 A user updates their profile but sees old data on refresh ⭐⭐⭐
 
 **Cause:** **replication lag**. The write went to the primary; the read went to a replica that hasn't applied it yet. (Or: a stale cache entry that wasn't invalidated.)
 
@@ -319,7 +328,7 @@ await db.query('UPDATE accounts SET balance = $1 WHERE id = $2', [acc.balance - 
 
 ---
 
-### 4.2 Replication lag keeps growing ⭐⭐
+### 4.2 Replication lag keeps growing ⭐
 
 **How to investigate:** lag metrics over time; what's running on the replica; write volume on the primary; replica resources (CPU, disk I/O, network).
 
@@ -335,7 +344,7 @@ await db.query('UPDATE accounts SET balance = $1 WHERE id = $2', [acc.balance - 
 
 ---
 
-### 4.3 Data was lost after a failover ⭐⭐⭐
+### 4.3 Data was lost after a failover ⭐
 
 **Cause:** **asynchronous replication**: the primary acknowledged commits that hadn't reached the replica before the primary failed; the promoted replica doesn't have them. (Or split-brain: the old primary kept accepting writes after being cut off, and those were discarded.)
 
@@ -349,9 +358,9 @@ await db.query('UPDATE accounts SET balance = $1 WHERE id = $2', [acc.balance - 
 
 ---
 
-# 5. Caching
+# 5. Caching ⭐⭐⭐
 
-### 5.1 The cache and database are out of sync ⭐
+### 5.1 The cache and database are out of sync ⭐⭐⭐
 
 **Investigate:** which keys are stale; how they're written (cache-aside? write-through?); what the invalidation path is; whether a deploy or an outage coincided.
 
@@ -373,7 +382,7 @@ await db.query('UPDATE accounts SET balance = $1 WHERE id = $2', [acc.balance - 
 
 ---
 
-### 5.2 The database crashed when a popular cache key expired ⭐
+### 5.2 The database crashed when a popular cache key expired ⭐⭐⭐
 
 **This is cache breakdown / stampede:** thousands of requests missed the same hot key at the same moment and all queried the database.
 
@@ -388,7 +397,7 @@ await db.query('UPDATE accounts SET balance = $1 WHERE id = $2', [acc.balance - 
 
 ---
 
-### 5.3 Redis memory is full ⭐
+### 5.3 Redis memory is full ⭐⭐
 
 **Investigate:** `INFO memory` (`used_memory` vs `maxmemory`, fragmentation), `INFO stats` (`evicted_keys`), `--bigkeys` / `--memkeys`, keys without TTLs (sample with `SCAN` + `TTL`), and the eviction policy.
 
@@ -405,7 +414,7 @@ await db.query('UPDATE accounts SET balance = $1 WHERE id = $2', [acc.balance - 
 
 ---
 
-### 5.4 Redis latency spiked suddenly ⭐⭐
+### 5.4 Redis latency spiked suddenly ⭐
 
 **Investigate:** `SLOWLOG GET`, `LATENCY DOCTOR`, `INFO` (`latest_fork_usec`, `mem_fragmentation_ratio`, `connected_clients`, `blocked_clients`), host CPU/network/swap.
 
@@ -423,7 +432,7 @@ await db.query('UPDATE accounts SET balance = $1 WHERE id = $2', [acc.balance - 
 
 ---
 
-# 6. Schema and Data Changes
+# 6. Schema and Data Changes ⭐⭐
 
 ### 6.1 Add a column / index to a 500-million-row table without downtime ⭐⭐
 
@@ -447,7 +456,7 @@ await db.query('UPDATE accounts SET balance = $1 WHERE id = $2', [acc.balance - 
 
 ---
 
-### 6.2 Rename a column without breaking the running app ⭐⭐
+### 6.2 Rename a column without breaking the running app ⭐
 
 **Expand → migrate → contract** across several deploys:
 1. Add the new column `full_name`.
@@ -463,7 +472,7 @@ Each step is compatible with the previous code version, so rolling deploys (old 
 
 ---
 
-### 6.3 Delete or archive old data from a huge table ⭐⭐
+### 6.3 Delete or archive old data from a huge table ⭐
 
 **Don't** run `DELETE FROM events WHERE created_at < '2025-01-01'` on 300M rows: one huge transaction, long locks, massive WAL/binlog, replica lag, bloat, and a rollback that takes as long as the delete if it fails.
 
@@ -478,7 +487,7 @@ Each step is compatible with the previous code version, so rolling deploys (old 
 
 ---
 
-### 6.4 Move from one database to another with no downtime ⭐⭐⭐
+### 6.4 Move from one database to another with no downtime ⭐
 
 (e.g. MySQL → PostgreSQL, a self-hosted → managed database, or a major version upgrade.)
 
@@ -496,7 +505,7 @@ Each step is compatible with the previous code version, so rolling deploys (old 
 
 ---
 
-# 7. Scaling
+# 7. Scaling ⭐⭐
 
 ### 7.1 One table has grown too large: partition or shard? ⭐⭐
 
@@ -516,7 +525,7 @@ Partition first (it stays within one database, so joins and transactions still w
 
 ---
 
-### 7.2 Choosing a shard key for a multi-tenant SaaS app ⭐⭐
+### 7.2 Choosing a shard key for a multi-tenant SaaS app ⭐
 
 **Answer:** usually **`tenant_id`** (or a hash of it):
 - Almost every query is scoped to one tenant → single-shard queries.
@@ -532,7 +541,7 @@ Partition first (it stays within one database, so joins and transactions still w
 
 ---
 
-### 7.3 One shard is a hot spot ⭐⭐
+### 7.3 One shard is a hot spot ⭐
 
 **Investigate:** is it hot because of **data volume** (uneven distribution) or **traffic** (a few hot keys)?
 
@@ -548,9 +557,9 @@ Partition first (it stays within one database, so joins and transactions still w
 
 ---
 
-# 8. Messaging and Pipelines
+# 8. Messaging and Pipelines ⭐⭐
 
-### 8.1 A consumer keeps crashing on the same message (poison message) ⭐⭐⭐
+### 8.1 A consumer keeps crashing on the same message (poison message) ⭐
 
 **Stabilise:** move the message out of the main flow so other messages can proceed (skip/park it); scale back up consumers.
 
@@ -566,7 +575,7 @@ Partition first (it stays within one database, so joins and transactions still w
 
 ---
 
-### 8.2 Events are processed twice or out of order ⭐⭐⭐
+### 8.2 Events are processed twice or out of order ⭐⭐
 
 **Duplicates** are normal with at-least-once delivery (consumer crashed after processing but before acknowledging; producer retried). **Fix:** idempotent consumers: a `processed_events(event_id)` table with a unique constraint written in the same transaction as the side effect, or naturally idempotent operations (`SET status = 'SHIPPED'` instead of increments).
 
@@ -579,7 +588,7 @@ Partition first (it stays within one database, so joins and transactions still w
 
 ---
 
-### 8.3 Keeping the database and the message queue in sync ⭐⭐⭐
+### 8.3 Keeping the database and the message queue in sync ⭐⭐
 
 **Problem:** the dual write: `INSERT order` succeeds, `publish(order.created)` fails (or vice versa).
 
@@ -594,9 +603,9 @@ Alternative: pure CDC on the business tables (publish row changes directly), at 
 
 ---
 
-# 9. Reliability and Recovery
+# 9. Reliability and Recovery ⭐
 
-### 9.1 Someone ran a DELETE without WHERE in production ⭐
+### 9.1 Someone ran a DELETE without WHERE in production ⭐⭐
 
 **Immediately:**
 1. Stop further damage: stop the job/script; if the app is now misbehaving, consider maintenance mode.
@@ -619,7 +628,7 @@ Alternative: pure CDC on the business tables (publish row changes directly), at 
 
 ---
 
-### 9.2 Restore the database to a point in time ⭐⭐
+### 9.2 Restore the database to a point in time ⭐
 
 **Requirements (must be set up in advance):** a base backup (physical) + continuous archiving of the change log (PostgreSQL WAL, MySQL binlog, MongoDB oplog), retained for the recovery window.
 
@@ -634,7 +643,7 @@ Managed services (RDS, Cloud SQL, Atlas) automate this to a chosen second within
 
 ---
 
-### 9.3 Design a backup strategy for a production system ⭐⭐
+### 9.3 Design a backup strategy for a production system ⭐
 
 **Start from requirements:**
 - **RPO** (max acceptable data loss): e.g. 5 minutes.

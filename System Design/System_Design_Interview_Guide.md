@@ -8,7 +8,14 @@ Each concept section explains **what it is, why it matters, key concepts, and a 
 - First pass: read the concept sections in order. The layers build on each other.
 - Revision passes: read only the **Interview Questions** and answer them out loud before reading the answers.
 - Before an interview: [The Big Picture](#the-big-picture), the case studies, and the [Appendix](#appendix-revision-cheat-sheet).
-- ⭐ = very frequently asked.
+- **Interview frequency rating** (on every topic and every interview question, relative to each other):
+
+| Rating | Meaning |
+|---|---|
+| ⭐⭐⭐ | Asked very often. Know it cold. |
+| ⭐⭐ | Asked often, especially in senior rounds. |
+| ⭐ | Asked sometimes, usually as a follow-up. |
+| (no star) | Rarely asked. Read once for depth. |
 
 ---
 
@@ -17,49 +24,49 @@ Each concept section explains **what it is, why it matters, key concepts, and a 
 **[The Big Picture](#the-big-picture)**: how all the topics connect
 
 **Part 0 — Approach**
-[1. The System Design Interview Framework](#1-the-system-design-interview-framework) · [2. Functional vs Non-Functional Requirements](#2-functional-vs-non-functional-requirements) · [3. Back-of-Envelope Estimation](#3-back-of-envelope-estimation) · [4. Reference Numbers: Latency, Powers of Two, Availability](#4-reference-numbers-latency-powers-of-two-availability) · [5. Read-Heavy vs Write-Heavy Design](#5-read-heavy-vs-write-heavy-design) · [6. Thinking in Trade-offs](#6-thinking-in-trade-offs)
+[1. The System Design Interview Framework ⭐⭐⭐](#1-the-system-design-interview-framework-) · [2. Functional vs Non-Functional Requirements ⭐⭐⭐](#2-functional-vs-non-functional-requirements-) · [3. Back-of-Envelope Estimation ⭐⭐⭐](#3-back-of-envelope-estimation-) · [4. Reference Numbers: Latency, Powers of Two, Availability ⭐⭐](#4-reference-numbers-latency-powers-of-two-availability-) · [5. Read-Heavy vs Write-Heavy Design ⭐⭐⭐](#5-read-heavy-vs-write-heavy-design-) · [6. Thinking in Trade-offs ⭐⭐](#6-thinking-in-trade-offs-)
 
 **Part 1 — Foundations**
-[7. Scalability: Vertical vs Horizontal](#7-scalability-vertical-vs-horizontal) · [8. Performance: Latency, Throughput & Percentiles](#8-performance-latency-throughput--percentiles) · [9. Availability, Reliability, SLA / SLO / SLI](#9-availability-reliability-sla--slo--sli) · [10. CAP Theorem & PACELC](#10-cap-theorem--pacelc) · [11. Consistency Models](#11-consistency-models) · [12. ACID vs BASE & Isolation Levels](#12-acid-vs-base--isolation-levels)
+[7. Scalability: Vertical vs Horizontal ⭐⭐⭐](#7-scalability-vertical-vs-horizontal-) · [8. Performance: Latency, Throughput & Percentiles ⭐⭐](#8-performance-latency-throughput--percentiles-) · [9. Availability, Reliability, SLA / SLO / SLI ⭐⭐](#9-availability-reliability-sla--slo--sli-) · [10. CAP Theorem & PACELC ⭐⭐⭐](#10-cap-theorem--pacelc-) · [11. Consistency Models ⭐⭐⭐](#11-consistency-models-) · [12. ACID vs BASE & Isolation Levels ⭐⭐⭐](#12-acid-vs-base--isolation-levels-)
 
 **Part 2 — Client & Communication**
-[13. Networking Basics: TCP, UDP, TLS, HTTP Versions](#13-networking-basics-tcp-udp-tls-http-versions) · [14. Real-Time Communication: Polling, Long Polling, WebSockets, SSE, WebRTC](#14-real-time-communication-polling-long-polling-websockets-sse-webrtc) · [15. Push Notifications](#15-push-notifications) · [16. Client-Side Resilience: Caching, Retries, Offline-First](#16-client-side-resilience-caching-retries-offline-first)
+[13. Networking Basics: TCP, UDP, TLS, HTTP Versions ⭐⭐](#13-networking-basics-tcp-udp-tls-http-versions-) · [14. Real-Time Communication: Polling, Long Polling, WebSockets, SSE, WebRTC ⭐⭐⭐](#14-real-time-communication-polling-long-polling-websockets-sse-webrtc-) · [15. Push Notifications ⭐](#15-push-notifications-) · [16. Client-Side Resilience: Caching, Retries, Offline-First ⭐](#16-client-side-resilience-caching-retries-offline-first-)
 
 **Part 3 — Edge**
-[17. DNS](#17-dns) · [18. CDN (Content Delivery Network)](#18-cdn-content-delivery-network) · [19. WAF & DDoS Protection](#19-waf--ddos-protection)
+[17. DNS ⭐⭐](#17-dns-) · [18. CDN (Content Delivery Network) ⭐⭐⭐](#18-cdn-content-delivery-network-) · [19. WAF & DDoS Protection ⭐](#19-waf--ddos-protection-)
 
 **Part 4 — Entry Point / Traffic Management**
-[20. Load Balancing](#20-load-balancing) · [21. Reverse Proxy vs Forward Proxy](#21-reverse-proxy-vs-forward-proxy) · [22. API Gateway & BFF](#22-api-gateway--bff) · [23. Rate Limiting & Throttling](#23-rate-limiting--throttling)
+[20. Load Balancing ⭐⭐⭐](#20-load-balancing-) · [21. Reverse Proxy vs Forward Proxy ⭐⭐](#21-reverse-proxy-vs-forward-proxy-) · [22. API Gateway & BFF ⭐⭐⭐](#22-api-gateway--bff-) · [23. Rate Limiting & Throttling ⭐⭐⭐](#23-rate-limiting--throttling-)
 
 **Part 5 — Architecture Styles & Patterns**
-[24. Monolith & Modular Monolith](#24-monolith--modular-monolith) · [25. Layered / N-Tier Architecture](#25-layered--n-tier-architecture) · [26. SOA vs Microservices](#26-soa-vs-microservices) · [27. Microservices](#27-microservices) · [28. Serverless](#28-serverless) · [29. VMs vs Containers vs Serverless](#29-vms-vs-containers-vs-serverless) · [30. Containers & Orchestration (Docker, Kubernetes)](#30-containers--orchestration-docker-kubernetes) · [31. Event-Driven Architecture](#31-event-driven-architecture) · [32. Event Sourcing & CQRS](#32-event-sourcing--cqrs) · [33. Hexagonal / Clean / Onion Architecture](#33-hexagonal--clean--onion-architecture) · [34. Cell-Based Architecture & Shuffle Sharding](#34-cell-based-architecture--shuffle-sharding) · [35. Multi-Tenancy](#35-multi-tenancy) · [36. Peer-to-Peer & Edge Computing Architectures](#36-peer-to-peer--edge-computing-architectures) · [37. Microservice Data Patterns: Database per Service, Shared DB, API Composition](#37-microservice-data-patterns-database-per-service-shared-db-api-composition) · [38. Strangler Fig Migration & Anti-Corruption Layer](#38-strangler-fig-migration--anti-corruption-layer) · [39. Sidecar, Ambassador & Service Mesh](#39-sidecar-ambassador--service-mesh)
+[24. Monolith & Modular Monolith ⭐⭐⭐](#24-monolith--modular-monolith-) · [25. Layered / N-Tier Architecture ⭐](#25-layered--n-tier-architecture-) · [26. SOA vs Microservices ⭐](#26-soa-vs-microservices-) · [27. Microservices ⭐⭐⭐](#27-microservices-) · [28. Serverless ⭐⭐](#28-serverless-) · [29. VMs vs Containers vs Serverless ⭐⭐](#29-vms-vs-containers-vs-serverless-) · [30. Containers & Orchestration (Docker, Kubernetes) ⭐](#30-containers--orchestration-docker-kubernetes-) · [31. Event-Driven Architecture ⭐⭐⭐](#31-event-driven-architecture-) · [32. Event Sourcing & CQRS ⭐⭐](#32-event-sourcing--cqrs-) · [33. Hexagonal / Clean / Onion Architecture ⭐](#33-hexagonal--clean--onion-architecture-) · [34. Cell-Based Architecture & Shuffle Sharding](#34-cell-based-architecture--shuffle-sharding) · [35. Multi-Tenancy ⭐⭐](#35-multi-tenancy-) · [36. Peer-to-Peer & Edge Computing Architectures](#36-peer-to-peer--edge-computing-architectures) · [37. Microservice Data Patterns: Database per Service, Shared DB, API Composition ⭐⭐](#37-microservice-data-patterns-database-per-service-shared-db-api-composition-) · [38. Strangler Fig Migration & Anti-Corruption Layer ⭐⭐](#38-strangler-fig-migration--anti-corruption-layer-) · [39. Sidecar, Ambassador & Service Mesh ⭐](#39-sidecar-ambassador--service-mesh-)
 
 **Part 6 — Services Layer**
-[40. Stateless Services & Horizontal Scaling](#40-stateless-services--horizontal-scaling) · [41. Session Management](#41-session-management) · [42. API Design Best Practices](#42-api-design-best-practices) · [43. REST vs GraphQL vs gRPC](#43-rest-vs-graphql-vs-grpc) · [44. Pagination: Offset vs Cursor](#44-pagination-offset-vs-cursor) · [45. Sync vs Async Inter-Service Communication](#45-sync-vs-async-inter-service-communication) · [46. Service Discovery](#46-service-discovery) · [47. Serialization & Schema Evolution](#47-serialization--schema-evolution) · [48. Data Compression & Encoding Trade-offs](#48-data-compression--encoding-trade-offs) · [49. Auto-Scaling](#49-auto-scaling)
+[40. Stateless Services & Horizontal Scaling ⭐⭐⭐](#40-stateless-services--horizontal-scaling-) · [41. Session Management ⭐⭐⭐](#41-session-management-) · [42. API Design Best Practices ⭐⭐⭐](#42-api-design-best-practices-) · [43. REST vs GraphQL vs gRPC ⭐⭐⭐](#43-rest-vs-graphql-vs-grpc-) · [44. Pagination: Offset vs Cursor ⭐⭐](#44-pagination-offset-vs-cursor-) · [45. Sync vs Async Inter-Service Communication ⭐⭐⭐](#45-sync-vs-async-inter-service-communication-) · [46. Service Discovery ⭐](#46-service-discovery-) · [47. Serialization & Schema Evolution ⭐](#47-serialization--schema-evolution-) · [48. Data Compression & Encoding Trade-offs](#48-data-compression--encoding-trade-offs) · [49. Auto-Scaling ⭐⭐](#49-auto-scaling-)
 
 **Part 7 — Data Layer**
-[50. Caching Strategies](#50-caching-strategies) · [51. Cache Invalidation, TTLs & Eviction Policies](#51-cache-invalidation-ttls--eviction-policies) · [52. Cache Stampede, Thundering Herd, Penetration & Avalanche](#52-cache-stampede-thundering-herd-penetration--avalanche) · [53. Hot Keys, Hotspots & the Celebrity Problem](#53-hot-keys-hotspots--the-celebrity-problem) · [54. Distributed Caching: Redis vs Memcached](#54-distributed-caching-redis-vs-memcached) · [55. Multi-Level Caching](#55-multi-level-caching) · [56. SQL vs NoSQL & Choosing a Database](#56-sql-vs-nosql--choosing-a-database) · [57. NoSQL Database Types](#57-nosql-database-types) · [58. Database Indexing](#58-database-indexing) · [59. Storage Engines: B-Tree vs LSM-Tree, WAL, MVCC](#59-storage-engines-b-tree-vs-lsm-tree-wal-mvcc) · [60. Data Modeling & Normalization vs Denormalization](#60-data-modeling--normalization-vs-denormalization) · [61. Replication](#61-replication) · [62. Quorums, Sloppy Quorums & Hinted Handoff](#62-quorums-sloppy-quorums--hinted-handoff) · [63. Sharding / Partitioning](#63-sharding--partitioning) · [64. Connection Pooling](#64-connection-pooling) · [65. OLTP vs OLAP: Data Warehouse, Data Lake, Lakehouse](#65-oltp-vs-olap-data-warehouse-data-lake-lakehouse) · [66. Hot/Warm/Cold Storage Tiers & Data Lifecycle](#66-hotwarmcold-storage-tiers--data-lifecycle) · [67. Object / Blob Storage](#67-object--blob-storage) · [68. Vector Databases](#68-vector-databases) · [69. Unique ID Generation](#69-unique-id-generation) · [70. Probabilistic Data Structures: Bloom Filter, HyperLogLog, Count-Min Sketch](#70-probabilistic-data-structures-bloom-filter-hyperloglog-count-min-sketch) · [71. Distributed Counters](#71-distributed-counters)
+[50. Caching Strategies ⭐⭐⭐](#50-caching-strategies-) · [51. Cache Invalidation, TTLs & Eviction Policies ⭐⭐⭐](#51-cache-invalidation-ttls--eviction-policies-) · [52. Cache Stampede, Thundering Herd, Penetration & Avalanche ⭐⭐⭐](#52-cache-stampede-thundering-herd-penetration--avalanche-) · [53. Hot Keys, Hotspots & the Celebrity Problem ⭐⭐⭐](#53-hot-keys-hotspots--the-celebrity-problem-) · [54. Distributed Caching: Redis vs Memcached ⭐⭐](#54-distributed-caching-redis-vs-memcached-) · [55. Multi-Level Caching ⭐](#55-multi-level-caching-) · [56. SQL vs NoSQL & Choosing a Database ⭐⭐⭐](#56-sql-vs-nosql--choosing-a-database-) · [57. NoSQL Database Types ⭐⭐](#57-nosql-database-types-) · [58. Database Indexing ⭐⭐⭐](#58-database-indexing-) · [59. Storage Engines: B-Tree vs LSM-Tree, WAL, MVCC ⭐⭐](#59-storage-engines-b-tree-vs-lsm-tree-wal-mvcc-) · [60. Data Modeling & Normalization vs Denormalization ⭐⭐](#60-data-modeling--normalization-vs-denormalization-) · [61. Replication ⭐⭐⭐](#61-replication-) · [62. Quorums, Sloppy Quorums & Hinted Handoff ⭐⭐](#62-quorums-sloppy-quorums--hinted-handoff-) · [63. Sharding / Partitioning ⭐⭐⭐](#63-sharding--partitioning-) · [64. Connection Pooling ⭐](#64-connection-pooling-) · [65. OLTP vs OLAP: Data Warehouse, Data Lake, Lakehouse ⭐](#65-oltp-vs-olap-data-warehouse-data-lake-lakehouse-) · [66. Hot/Warm/Cold Storage Tiers & Data Lifecycle](#66-hotwarmcold-storage-tiers--data-lifecycle) · [67. Object / Blob Storage ⭐⭐](#67-object--blob-storage-) · [68. Vector Databases ⭐](#68-vector-databases-) · [69. Unique ID Generation ⭐⭐⭐](#69-unique-id-generation-) · [70. Probabilistic Data Structures: Bloom Filter, HyperLogLog, Count-Min Sketch ⭐⭐](#70-probabilistic-data-structures-bloom-filter-hyperloglog-count-min-sketch-) · [71. Distributed Counters ⭐⭐](#71-distributed-counters-)
 
 **Part 8 — Async Layer**
-[72. Message Queues](#72-message-queues) · [73. Event Streaming with Kafka](#73-event-streaming-with-kafka) · [74. Pub/Sub](#74-pubsub) · [75. Fan-out on Write vs Fan-out on Read](#75-fan-out-on-write-vs-fan-out-on-read) · [76. Webhooks](#76-webhooks) · [77. Background Jobs & Workflow Orchestration](#77-background-jobs--workflow-orchestration) · [78. Batch vs Stream Processing; Lambda vs Kappa Architecture](#78-batch-vs-stream-processing-lambda-vs-kappa-architecture) · [79. Change Data Capture (CDC) & Data Pipelines](#79-change-data-capture-cdc--data-pipelines) · [80. Backpressure & Load Leveling](#80-backpressure--load-leveling)
+[72. Message Queues ⭐⭐⭐](#72-message-queues-) · [73. Event Streaming with Kafka ⭐⭐⭐](#73-event-streaming-with-kafka-) · [74. Pub/Sub ⭐⭐](#74-pubsub-) · [75. Fan-out on Write vs Fan-out on Read ⭐⭐⭐](#75-fan-out-on-write-vs-fan-out-on-read-) · [76. Webhooks ⭐](#76-webhooks-) · [77. Background Jobs & Workflow Orchestration ⭐](#77-background-jobs--workflow-orchestration-) · [78. Batch vs Stream Processing; Lambda vs Kappa Architecture ⭐](#78-batch-vs-stream-processing-lambda-vs-kappa-architecture-) · [79. Change Data Capture (CDC) & Data Pipelines ⭐](#79-change-data-capture-cdc--data-pipelines-) · [80. Backpressure & Load Leveling ⭐⭐](#80-backpressure--load-leveling-)
 
 **Part 9 — Distributed-Systems Rules**
-[81. Consistent Hashing & Virtual Nodes](#81-consistent-hashing--virtual-nodes) · [82. Consensus: Raft & Paxos](#82-consensus-raft--paxos) · [83. Leader Election](#83-leader-election) · [84. Distributed Locks](#84-distributed-locks) · [85. Idempotency & Exactly-Once Semantics](#85-idempotency--exactly-once-semantics) · [86. Distributed Transactions: 2PC & 3PC](#86-distributed-transactions-2pc--3pc) · [87. Saga Pattern](#87-saga-pattern) · [88. Transactional Outbox & Inbox Patterns](#88-transactional-outbox--inbox-patterns) · [89. Time & Ordering: Clock Skew, Lamport & Vector Clocks, HLC](#89-time--ordering-clock-skew-lamport--vector-clocks-hlc) · [90. Conflict Resolution: Last-Write-Wins & CRDTs](#90-conflict-resolution-last-write-wins--crdts) · [91. Heartbeats, Failure Detection, Gossip & Split Brain](#91-heartbeats-failure-detection-gossip--split-brain) · [92. Merkle Trees & Anti-Entropy Repair](#92-merkle-trees--anti-entropy-repair)
+[81. Consistent Hashing & Virtual Nodes ⭐⭐⭐](#81-consistent-hashing--virtual-nodes-) · [82. Consensus: Raft & Paxos ⭐⭐](#82-consensus-raft--paxos-) · [83. Leader Election ⭐⭐](#83-leader-election-) · [84. Distributed Locks ⭐⭐⭐](#84-distributed-locks-) · [85. Idempotency & Exactly-Once Semantics ⭐⭐⭐](#85-idempotency--exactly-once-semantics-) · [86. Distributed Transactions: 2PC & 3PC ⭐⭐](#86-distributed-transactions-2pc--3pc-) · [87. Saga Pattern ⭐⭐⭐](#87-saga-pattern-) · [88. Transactional Outbox & Inbox Patterns ⭐⭐](#88-transactional-outbox--inbox-patterns-) · [89. Time & Ordering: Clock Skew, Lamport & Vector Clocks, HLC ⭐](#89-time--ordering-clock-skew-lamport--vector-clocks-hlc-) · [90. Conflict Resolution: Last-Write-Wins & CRDTs ⭐](#90-conflict-resolution-last-write-wins--crdts-) · [91. Heartbeats, Failure Detection, Gossip & Split Brain ⭐](#91-heartbeats-failure-detection-gossip--split-brain-) · [92. Merkle Trees & Anti-Entropy Repair](#92-merkle-trees--anti-entropy-repair)
 
 **Part 10 — Reliability & Resilience**
-[93. Redundancy & Failover: Active-Active vs Active-Passive](#93-redundancy--failover-active-active-vs-active-passive) · [94. Timeouts & Retries with Exponential Backoff and Jitter](#94-timeouts--retries-with-exponential-backoff-and-jitter) · [95. Circuit Breaker & Bulkhead](#95-circuit-breaker--bulkhead) · [96. Graceful Degradation, Load Shedding & Fallbacks](#96-graceful-degradation-load-shedding--fallbacks) · [97. Multi-Region Architecture](#97-multi-region-architecture) · [98. Disaster Recovery: RPO, RTO & DR Strategies](#98-disaster-recovery-rpo-rto--dr-strategies) · [99. Chaos Engineering & Resilience Testing](#99-chaos-engineering--resilience-testing)
+[93. Redundancy & Failover: Active-Active vs Active-Passive ⭐⭐](#93-redundancy--failover-active-active-vs-active-passive-) · [94. Timeouts & Retries with Exponential Backoff and Jitter ⭐⭐⭐](#94-timeouts--retries-with-exponential-backoff-and-jitter-) · [95. Circuit Breaker & Bulkhead ⭐⭐⭐](#95-circuit-breaker--bulkhead-) · [96. Graceful Degradation, Load Shedding & Fallbacks ⭐⭐](#96-graceful-degradation-load-shedding--fallbacks-) · [97. Multi-Region Architecture ⭐⭐](#97-multi-region-architecture-) · [98. Disaster Recovery: RPO, RTO & DR Strategies ⭐](#98-disaster-recovery-rpo-rto--dr-strategies-) · [99. Chaos Engineering & Resilience Testing](#99-chaos-engineering--resilience-testing)
 
 **Part 11 — Security**
-[100. Authentication: Sessions, JWT, OAuth 2.0, OIDC, SSO](#100-authentication-sessions-jwt-oauth-20-oidc-sso) · [101. Authorization: RBAC, ABAC, ReBAC & Policy Engines](#101-authorization-rbac-abac-rebac--policy-engines) · [102. Encryption & Secrets Management](#102-encryption--secrets-management) · [103. API Security: Validation, CORS, CSRF, SSRF, Injection & OWASP API Top 10](#103-api-security-validation-cors-csrf-ssrf-injection--owasp-api-top-10) · [104. Zero Trust & mTLS](#104-zero-trust--mtls) · [105. Abuse, Fraud & Bot Prevention](#105-abuse-fraud--bot-prevention) · [106. Data Privacy & Compliance: PII, GDPR, Data Residency, Audit Logs](#106-data-privacy--compliance-pii-gdpr-data-residency-audit-logs)
+[100. Authentication: Sessions, JWT, OAuth 2.0, OIDC, SSO ⭐⭐⭐](#100-authentication-sessions-jwt-oauth-20-oidc-sso-) · [101. Authorization: RBAC, ABAC, ReBAC & Policy Engines ⭐⭐](#101-authorization-rbac-abac-rebac--policy-engines-) · [102. Encryption & Secrets Management ⭐](#102-encryption--secrets-management-) · [103. API Security: Validation, CORS, CSRF, SSRF, Injection & OWASP API Top 10 ⭐⭐](#103-api-security-validation-cors-csrf-ssrf-injection--owasp-api-top-10-) · [104. Zero Trust & mTLS](#104-zero-trust--mtls) · [105. Abuse, Fraud & Bot Prevention ⭐](#105-abuse-fraud--bot-prevention-) · [106. Data Privacy & Compliance: PII, GDPR, Data Residency, Audit Logs ⭐](#106-data-privacy--compliance-pii-gdpr-data-residency-audit-logs-)
 
 **Part 12 — Observability & Operations**
-[107. Logs, Metrics, Traces & OpenTelemetry](#107-logs-metrics-traces--opentelemetry) · [108. Monitoring & Alerting: Golden Signals & SLO Burn-Rate Alerts](#108-monitoring--alerting-golden-signals--slo-burn-rate-alerts) · [109. Deployment Strategies: Rolling, Blue-Green, Canary](#109-deployment-strategies-rolling-blue-green-canary) · [110. Feature Flags & Progressive Delivery](#110-feature-flags--progressive-delivery) · [111. Zero-Downtime Schema Migrations](#111-zero-downtime-schema-migrations) · [112. Capacity Planning & Load Testing](#112-capacity-planning--load-testing) · [113. Cost Optimization (FinOps)](#113-cost-optimization-finops) · [114. Infrastructure as Code & Configuration Management](#114-infrastructure-as-code--configuration-management)
+[107. Logs, Metrics, Traces & OpenTelemetry ⭐⭐](#107-logs-metrics-traces--opentelemetry-) · [108. Monitoring & Alerting: Golden Signals & SLO Burn-Rate Alerts ⭐⭐](#108-monitoring--alerting-golden-signals--slo-burn-rate-alerts-) · [109. Deployment Strategies: Rolling, Blue-Green, Canary ⭐⭐](#109-deployment-strategies-rolling-blue-green-canary-) · [110. Feature Flags & Progressive Delivery ⭐](#110-feature-flags--progressive-delivery-) · [111. Zero-Downtime Schema Migrations ⭐](#111-zero-downtime-schema-migrations-) · [112. Capacity Planning & Load Testing ⭐](#112-capacity-planning--load-testing-) · [113. Cost Optimization (FinOps)](#113-cost-optimization-finops) · [114. Infrastructure as Code & Configuration Management](#114-infrastructure-as-code--configuration-management)
 
 **Part 13 — Specialized Systems**
-[115. Search Systems: Inverted Index, Ranking, Elasticsearch](#115-search-systems-inverted-index-ranking-elasticsearch) · [116. Typeahead / Autocomplete](#116-typeahead--autocomplete) · [117. Geospatial Systems: Geohash, Quadtree, S2/H3, Proximity Search](#117-geospatial-systems-geohash-quadtree-s2h3-proximity-search) · [118. Distributed Job Scheduler](#118-distributed-job-scheduler) · [119. LLM / GenAI System Design](#119-llm--genai-system-design) · [120. ML System Design Basics](#120-ml-system-design-basics)
+[115. Search Systems: Inverted Index, Ranking, Elasticsearch ⭐⭐](#115-search-systems-inverted-index-ranking-elasticsearch-) · [116. Typeahead / Autocomplete ⭐⭐](#116-typeahead--autocomplete-) · [117. Geospatial Systems: Geohash, Quadtree, S2/H3, Proximity Search ⭐⭐](#117-geospatial-systems-geohash-quadtree-s2h3-proximity-search-) · [118. Distributed Job Scheduler ⭐⭐](#118-distributed-job-scheduler-) · [119. LLM / GenAI System Design ⭐⭐](#119-llm--genai-system-design-) · [120. ML System Design Basics ⭐](#120-ml-system-design-basics-)
 
 **Part 14 — Case Studies**
-[121. Design a URL Shortener (TinyURL / Bitly)](#121-design-a-url-shortener-tinyurl--bitly) · [122. Design a Rate Limiter Service](#122-design-a-rate-limiter-service) · [123. Design a Chat Application (WhatsApp / Messenger)](#123-design-a-chat-application-whatsapp--messenger) · [124. Design a News Feed (Twitter / Instagram)](#124-design-a-news-feed-twitter--instagram) · [125. Design a Notification System](#125-design-a-notification-system) · [126. Design a Video Streaming Platform (YouTube / Netflix)](#126-design-a-video-streaming-platform-youtube--netflix) · [127. Design a Ride-Sharing Service (Uber / Ola)](#127-design-a-ride-sharing-service-uber--ola) · [128. Design a Payment System](#128-design-a-payment-system) · [129. Design E-Commerce Checkout, Inventory & Flash Sales](#129-design-e-commerce-checkout-inventory--flash-sales) · [130. Design a Ticket Booking System (BookMyShow / IRCTC)](#130-design-a-ticket-booking-system-bookmyshow--irctc) · [131. Design File Storage & Sync (Dropbox / Google Drive)](#131-design-file-storage--sync-dropbox--google-drive) · [132. Design a Web Crawler](#132-design-a-web-crawler) · [133. Design Search Autocomplete (Case Study)](#133-design-search-autocomplete-case-study) · [134. Design a Distributed Key-Value Store (Dynamo-style)](#134-design-a-distributed-key-value-store-dynamo-style) · [135. Design a Leaderboard / Top-K System](#135-design-a-leaderboard--top-k-system) · [136. Design a Metrics & Logging Platform](#136-design-a-metrics--logging-platform) · [137. Design a Distributed Job Scheduler (Case Study)](#137-design-a-distributed-job-scheduler-case-study) · [138. Design a GenAI Assistant (RAG / LLM Platform)](#138-design-a-genai-assistant-rag--llm-platform)
+[121. Design a URL Shortener (TinyURL / Bitly) ⭐⭐⭐](#121-design-a-url-shortener-tinyurl--bitly-) · [122. Design a Rate Limiter Service ⭐⭐⭐](#122-design-a-rate-limiter-service-) · [123. Design a Chat Application (WhatsApp / Messenger) ⭐⭐⭐](#123-design-a-chat-application-whatsapp--messenger-) · [124. Design a News Feed (Twitter / Instagram) ⭐⭐⭐](#124-design-a-news-feed-twitter--instagram-) · [125. Design a Notification System ⭐⭐⭐](#125-design-a-notification-system-) · [126. Design a Video Streaming Platform (YouTube / Netflix) ⭐⭐⭐](#126-design-a-video-streaming-platform-youtube--netflix-) · [127. Design a Ride-Sharing Service (Uber / Ola) ⭐⭐⭐](#127-design-a-ride-sharing-service-uber--ola-) · [128. Design a Payment System ⭐⭐⭐](#128-design-a-payment-system-) · [129. Design E-Commerce Checkout, Inventory & Flash Sales ⭐⭐](#129-design-e-commerce-checkout-inventory--flash-sales-) · [130. Design a Ticket Booking System (BookMyShow / IRCTC) ⭐⭐⭐](#130-design-a-ticket-booking-system-bookmyshow--irctc-) · [131. Design File Storage & Sync (Dropbox / Google Drive) ⭐⭐](#131-design-file-storage--sync-dropbox--google-drive-) · [132. Design a Web Crawler ⭐⭐](#132-design-a-web-crawler-) · [133. Design Search Autocomplete (Case Study) ⭐⭐](#133-design-search-autocomplete-case-study-) · [134. Design a Distributed Key-Value Store (Dynamo-style) ⭐⭐](#134-design-a-distributed-key-value-store-dynamo-style-) · [135. Design a Leaderboard / Top-K System ⭐⭐](#135-design-a-leaderboard--top-k-system-) · [136. Design a Metrics & Logging Platform ⭐](#136-design-a-metrics--logging-platform-) · [137. Design a Distributed Job Scheduler (Case Study) ⭐⭐](#137-design-a-distributed-job-scheduler-case-study-) · [138. Design a GenAI Assistant (RAG / LLM Platform) ⭐⭐](#138-design-a-genai-assistant-rag--llm-platform-)
 
 **[Appendix: Revision Cheat Sheet](#appendix-revision-cheat-sheet)**
 
@@ -108,7 +115,7 @@ System design follows **one user request on its journey through a system**. Ever
 
 ---
 
-## 1. The System Design Interview Framework
+## 1. The System Design Interview Framework ⭐⭐⭐
 
 **What it is:** A repeatable structure for a 45–60 minute open-ended design interview: clarify → estimate → define the interface → design the data → sketch the high-level architecture → deep-dive on the hard parts → discuss trade-offs and evolution.
 
@@ -135,21 +142,21 @@ System design follows **one user request on its journey through a system**. Ever
 
 ### Interview Questions
 
-**Q1. How do you approach a system design question you've never seen before?** ⭐
+**Q1. How do you approach a system design question you've never seen before?** ⭐⭐⭐
 I follow the same framework every time. Clarify the functional scope and non-functional goals (scale, latency, consistency, availability). Estimate the load. Define the API and the data model from the access patterns. Draw a simple end-to-end design. Then find the bottleneck that the numbers point to and deep-dive there. Unfamiliar problems still decompose into familiar building blocks: storage, caching, queues, partitioning, consistency.
 
-**Q2. What questions do you ask in the requirements phase?** ⭐
+**Q2. What questions do you ask in the requirements phase?** ⭐⭐⭐
 - **Functional:** core use cases, who the users are, read vs write actions, which features are explicitly out of scope.
 - **Non-functional:** DAU/MAU, peak vs average traffic, latency targets (p99), availability target, consistency needs (can users see stale data?), durability (can we lose data?), data retention, global vs regional users, security and compliance, cost constraints.
 - **Interface:** mobile/web clients, real-time needs.
 
-**Q3. How deep should you go before drawing the architecture?**
+**Q3. How deep should you go before drawing the architecture?** ⭐
 Just deep enough that the numbers and the access patterns are clear: roughly 10 minutes on requirements, estimates, API and data model. Too little and the design isn't grounded; too much and you run out of time for the deep dives, which carry most of the senior-level signal.
 
-**Q4. The interviewer keeps challenging your design. What does that mean?**
+**Q4. The interviewer keeps challenging your design. What does that mean?** ⭐
 Usually they're probing depth, not saying you're wrong. Acknowledge the concern, state the trade-off, and offer alternatives: "If we need strict ordering per user, I'd partition the queue by user ID; the cost is a hot partition for very active users, which we can mitigate by…". Defending a choice with reasoning is good; refusing to adapt to new constraints is bad.
 
-**Q5. What distinguishes a senior answer from a mid-level one?**
+**Q5. What distinguishes a senior answer from a mid-level one?** ⭐⭐
 - Requirements-driven choices **backed by numbers**.
 - Explicit trade-offs and alternatives.
 - **Failure-mode thinking**: what breaks, how you detect it, how you recover.
@@ -160,7 +167,7 @@ Usually they're probing depth, not saying you're wrong. Acknowledge the concern,
 
 ---
 
-## 2. Functional vs Non-Functional Requirements
+## 2. Functional vs Non-Functional Requirements ⭐⭐⭐
 
 **What it is:**
 - **Functional requirements (FRs)** say *what* the system does: "users can post a photo", "users see a feed of people they follow".
@@ -188,24 +195,24 @@ Usually they're probing depth, not saying you're wrong. Acknowledge the concern,
 
 ### Interview Questions
 
-**Q1. What's the difference between functional and non-functional requirements? Give examples.** ⭐
+**Q1. What's the difference between functional and non-functional requirements? Give examples.** ⭐⭐⭐
 Functional requirements describe behaviour: upload a video, search products, send a message. Non-functional requirements describe qualities: handle 50k QPS at peak, p99 latency under 300 ms, 99.99% availability, no data loss, GDPR compliance. FRs decide the *components and APIs*; NFRs decide the *architecture* (replication, caching, partitioning, consistency).
 
-**Q2. How do you prioritize conflicting NFRs?**
+**Q2. How do you prioritize conflicting NFRs?** ⭐⭐
 Ask what the business cost of each failure is. For a bank ledger, wrong data is worse than downtime, so choose consistency. For a social feed, downtime is worse than slightly stale data, so choose availability. The answer can differ per feature within one system: a checkout needs strong consistency while product recommendations can be eventually consistent.
 
-**Q3. Why define latency as p99 rather than an average?**
+**Q3. Why define latency as p99 rather than an average?** ⭐⭐
 Averages hide tail latency. A 50 ms average can coexist with 2-second p99 requests, which real users feel, especially when one page fans out to many services (the chance that at least one call is slow multiplies). SLOs and capacity planning use percentiles.
 
-**Q4. Which NFRs do candidates most often forget?**
+**Q4. Which NFRs do candidates most often forget?** ⭐
 Durability and data retention, peak vs average load (events, sales, cricket finals), multi-region and data-residency needs, security and abuse, operability (monitoring, deployments), and cost. Mentioning them unprompted is a senior signal.
 
-**Q5. How do NFRs change the design of a URL shortener between 1k and 1B users?**
+**Q5. How do NFRs change the design of a URL shortener between 1k and 1B users?** ⭐
 At 1k users: one server and one relational DB, no cache needed. At 1B users with ~100k redirects/s: a heavy cache layer and CDN, a distributed KV store sharded by short code, ID generation without a single point of contention, async analytics through a queue, multi-region read replicas, and rate limiting against abuse. Same features, completely different architecture.
 
 ---
 
-## 3. Back-of-Envelope Estimation
+## 3. Back-of-Envelope Estimation ⭐⭐⭐
 
 **What it is:** Quick approximate calculations of traffic (QPS), storage, bandwidth, memory and server count, used to justify design decisions.
 
@@ -251,24 +258,24 @@ Media: 10% of tweets with 500 KB images → 20 TB/day → object storage + CDN
 
 ### Interview Questions
 
-**Q1. Estimate the QPS and storage for a URL shortener with 100M new URLs per month.** ⭐
+**Q1. Estimate the QPS and storage for a URL shortener with 100M new URLs per month.** ⭐⭐⭐
 Writes: 100M / (30 × 86,400) ≈ 40 writes/s. With a 100:1 read ratio, ~4,000 redirects/s average, maybe 20–40k/s at peak. Storage: ~500 bytes per record × 100M × 12 months ≈ 600 GB/year, about 3 TB over 5 years (more with replicas). Conclusion: the write load is tiny, reads dominate, so a cache and replicas matter more than write sharding at first.
 
-**Q2. Why multiply average QPS to get peak QPS? How much?**
+**Q2. Why multiply average QPS to get peak QPS? How much?** ⭐⭐
 Traffic isn't uniform: daily cycles, time zones and events create peaks. Typical peak-to-average is 2–5× for regular apps; flash sales, live sports or viral moments can reach 10–100× briefly. Design capacity for peak (with headroom), and use queues and autoscaling for spikes beyond that.
 
-**Q3. How do you estimate cache size?**
+**Q3. How do you estimate cache size?** ⭐⭐
 Apply the 80/20 rule: about 20% of objects serve 80% of reads. Cache ≈ 0.2 × (daily unique items read × item size). For 10M daily-read items of 1 KB, that's ~2 GB, so one Redis node, or a small cluster for availability. Validate with the hit ratio in production.
 
-**Q4. How many servers do you need for 50k QPS?**
+**Q4. How many servers do you need for 50k QPS?** ⭐⭐
 If one instance handles ~2k QPS at a safe ~60% CPU (measured by load tests), you need 50k / 2k = 25 instances, plus N+1 or N+2 redundancy and spread across AZs (say 30). The real number comes from load testing, not formulas; the estimate's job is to set the order of magnitude (25 vs 2,500 servers).
 
-**Q5. How precise do estimates need to be?**
+**Q5. How precise do estimates need to be?** ⭐
 Order of magnitude only. Round aggressively (86,400 ≈ 10⁵), state assumptions clearly, and connect each number to a decision ("~1M reads/s at peak, so we can't hit the DB directly; precomputed feeds in cache"). Spending more than 5 minutes on arithmetic is a red flag.
 
 ---
 
-## 4. Reference Numbers: Latency, Powers of Two, Availability
+## 4. Reference Numbers: Latency, Powers of Two, Availability ⭐⭐
 
 **What it is:** A small set of numbers every engineer should recognize, used to reason about where time goes and what's feasible.
 
@@ -313,16 +320,16 @@ Order of magnitude only. Round aggressively (86,400 ≈ 10⁵), state assumption
 
 ### Interview Questions
 
-**Q1. Why are cross-region calls on the critical path a problem?** ⭐
+**Q1. Why are cross-region calls on the critical path a problem?** ⭐⭐
 The speed of light sets a hard floor: India ↔ US is ~150–250 ms per round trip, and a request that makes several sequential calls multiplies that. Keep request paths within a region (regional deployments, read replicas, edge caches), make cross-region work asynchronous (replication, queues), and batch calls that must cross regions.
 
-**Q2. What does 99.99% availability mean in practice?**
+**Q2. What does 99.99% availability mean in practice?** ⭐⭐
 About 52 minutes of downtime per year, or ~4.4 minutes per month. That rules out manual failover (humans take longer than that), so you need automated health checks, multi-AZ redundancy, zero-downtime deployments, and careful dependency management, since every hard dependency in series lowers the total.
 
-**Q3. Your service depends on 5 services, each at 99.9%. What is your availability?**
+**Q3. Your service depends on 5 services, each at 99.9%. What is your availability?** ⭐⭐
 In series: 0.999⁵ ≈ 99.5%, about 44 hours of downtime a year, worse than any single dependency. Mitigations: remove hard dependencies from the critical path (cache their responses, degrade gracefully), make calls asynchronous, add redundancy, and use timeouts and circuit breakers so one slow dependency doesn't take you down.
 
-**Q4. Why is memory access so much faster than SSD or network, and how does that shape design?**
+**Q4. Why is memory access so much faster than SSD or network, and how does that shape design?** ⭐
 Memory is nanoseconds away; SSD is tens of microseconds; the network is at least half a millisecond. That's why hot data is cached in memory (Redis, local caches), why sequential I/O and batching beat many small random reads, and why data locality (computing near the data) matters for large-scale processing.
 
 **Q5. Which numbers do you actually use most in interviews?**
@@ -330,7 +337,7 @@ Memory is nanoseconds away; SSD is tens of microseconds; the network is at least
 
 ---
 
-## 5. Read-Heavy vs Write-Heavy Design
+## 5. Read-Heavy vs Write-Heavy Design ⭐⭐⭐
 
 **What it is:** Classifying the workload by its **read/write ratio** and optimizing the **read path** and **write path** separately.
 
@@ -352,24 +359,24 @@ Memory is nanoseconds away; SSD is tens of microseconds; the network is at least
 
 ### Interview Questions
 
-**Q1. How do you scale a read-heavy system?** ⭐
+**Q1. How do you scale a read-heavy system?** ⭐⭐⭐
 Layered caching (browser, CDN, application cache like Redis, DB buffer pool), read replicas, denormalized or precomputed read models (materialized views, feed caches, search indexes), and pagination with limits on result sizes. Accept bounded staleness, and handle cache invalidation and stampedes carefully.
 
-**Q2. How do you scale a write-heavy system?** ⭐
+**Q2. How do you scale a write-heavy system?** ⭐⭐⭐
 Buffer writes through a durable log or queue (Kafka) to absorb spikes, batch writes, use write-optimized storage (LSM-tree databases, time-series DBs), partition by a high-cardinality key to spread the load, avoid secondary indexes on hot write paths, and precompute aggregates asynchronously instead of querying raw data.
 
-**Q3. What does "moving work from the read path to the write path" mean?**
+**Q3. What does "moving work from the read path to the write path" mean?** ⭐⭐
 Doing the computation when data is written so that reads are cheap lookups. Examples: fan-out on write (push each new post into followers' feed caches), maintaining counters (likes) instead of counting rows, materialized views. It costs write amplification and storage, which is worth it when reads vastly outnumber writes.
 
-**Q4. When would you NOT precompute?**
+**Q4. When would you NOT precompute?** ⭐
 When writes vastly exceed reads of that data (most precomputed results would never be read), when the computation depends on read-time context (personalization, real-time ranking), or for very high-fan-out writers (celebrities). Then compute on read and cache the result instead.
 
-**Q5. How do read replicas affect consistency?**
+**Q5. How do read replicas affect consistency?** ⭐⭐
 Replication is usually asynchronous, so replicas lag (milliseconds to seconds, more under load). A user who updates their profile and immediately reads from a replica may see old data. Fix it with **read-your-writes routing** (read from the primary for a short window after that user's writes, or track the user's last-write position), or tolerate the lag where it's harmless.
 
 ---
 
-## 6. Thinking in Trade-offs
+## 6. Thinking in Trade-offs ⭐⭐
 
 **What it is:** Every design decision is a choice between competing qualities: consistency vs availability, latency vs freshness, cost vs performance, simplicity vs flexibility.
 
@@ -395,16 +402,16 @@ Replication is usually asynchronous, so replicas lag (milliseconds to seconds, m
 
 ### Interview Questions
 
-**Q1. Give an example of a trade-off you'd make in a social media feed.** ⭐
+**Q1. Give an example of a trade-off you'd make in a social media feed.** ⭐⭐
 I'd choose eventual consistency and availability: a post might reach some followers' feeds a few seconds late, but the feed always loads fast from cache. I'd use fan-out on write for normal users (fast reads) and fan-out on read for celebrities (avoiding millions of writes per post). That's a hybrid, trading complexity for performance at both extremes.
 
-**Q2. When is strong consistency worth its cost?** ⭐
+**Q2. When is strong consistency worth its cost?** ⭐⭐
 When stale or conflicting data causes real harm: money movements, inventory and seat reservations, uniqueness constraints (usernames), permissions and security changes, and leader/lock ownership. Its costs (higher latency, lower availability during partitions, harder scaling) are acceptable there; elsewhere, prefer eventual consistency.
 
-**Q3. Build vs buy: how do you decide?**
+**Q3. Build vs buy: how do you decide?** ⭐⭐
 Buy or use managed services for commodity capabilities (databases, queues, auth, observability) unless scale, cost, compliance or a unique requirement justifies building. Building means owning on-call, upgrades and security forever. Build what differentiates the business, and consider total cost of ownership, team expertise and vendor lock-in.
 
-**Q4. Is there ever a "best" database or architecture?**
+**Q4. Is there ever a "best" database or architecture?** ⭐
 No, only the best fit for the access patterns, scale, consistency needs, team skills and cost. A good answer explains why a choice fits *these* requirements and what would make you change it.
 
 **Q5. How do you handle an interviewer who prefers a different trade-off?**
@@ -416,7 +423,7 @@ Treat it as a changed requirement: "If availability matters more than consistenc
 
 ---
 
-## 7. Scalability: Vertical vs Horizontal
+## 7. Scalability: Vertical vs Horizontal ⭐⭐⭐
 
 **What it is:** **Scalability** is the ability to handle growing load by adding resources.
 - **Vertical scaling (scale up)**: a bigger machine (more CPU, RAM, faster disks).
@@ -443,10 +450,10 @@ Treat it as a changed requirement: "If availability matters more than consistenc
 
 ### Interview Questions
 
-**Q1. Vertical vs horizontal scaling: when do you choose each?** ⭐
+**Q1. Vertical vs horizontal scaling: when do you choose each?** ⭐⭐⭐
 Scale vertically first when it's cheap and simple, especially for databases, where horizontal scaling means sharding complexity. Scale horizontally for stateless tiers, for availability (no single point of failure), and once vertical limits or costs are reached. Most real systems combine them: a horizontally scaled app tier in front of a vertically scaled primary DB with read replicas, then sharding when writes outgrow one node.
 
-**Q2. How do you scale a system that runs on a single server today?** ⭐
+**Q2. How do you scale a system that runs on a single server today?** ⭐⭐
 1. Separate the DB onto its own server.
 2. Add a load balancer and multiple **stateless** app servers (sessions in Redis or tokens).
 3. Add caching (Redis, CDN for static assets).
@@ -456,10 +463,10 @@ Scale vertically first when it's cheap and simple, especially for databases, whe
 
 Monitor at each step to find the next bottleneck.
 
-**Q3. What bottlenecks typically appear first as a web app grows?**
+**Q3. What bottlenecks typically appear first as a web app grows?** ⭐⭐
 Usually the **database**: connection limits, slow unindexed queries, lock contention, then write throughput. Then come cache stampedes and hot keys, then network bandwidth for media (solved by a CDN), then a third-party API's rate limits. App servers are rarely the first bottleneck because they scale out easily.
 
-**Q4. Why is scaling writes harder than scaling reads?**
+**Q4. Why is scaling writes harder than scaling reads?** ⭐⭐
 Reads can be served from many copies (caches, replicas). Writes must go to the authoritative copy and stay consistent, so adding replicas doesn't help. Scaling writes requires **partitioning** the data (sharding), which complicates cross-shard queries, transactions and rebalancing, or switching to write-optimized storage and batching.
 
 **Q5. What is the AKF scale cube?**
@@ -467,7 +474,7 @@ Three axes of scaling. **X-axis**: run multiple identical copies behind a load b
 
 ---
 
-## 8. Performance: Latency, Throughput & Percentiles
+## 8. Performance: Latency, Throughput & Percentiles ⭐⭐
 
 **What it is:**
 - **Latency**: the time to serve one request.
@@ -496,24 +503,24 @@ p999 = 1.8 s   ← often GC pauses, cold caches, retries, slow dependencies
 
 ### Interview Questions
 
-**Q1. What's the difference between latency and throughput?** ⭐
+**Q1. What's the difference between latency and throughput?** ⭐⭐⭐
 Latency is how long one request takes; throughput is how many requests the system completes per second. They're related but distinct: a highway's travel time vs cars per hour. Optimizations can trade one for the other: batching improves throughput but adds latency per item; parallelism improves both until a shared resource saturates.
 
-**Q2. Why monitor p99 instead of the average?** ⭐
+**Q2. Why monitor p99 instead of the average?** ⭐⭐
 The average hides outliers, and the tail is what frustrated users experience. Heavy users and fan-out pages hit the tail disproportionately: a page calling 50 services almost always sees some service's p99. SLOs, alerts and capacity plans should use p95/p99 (and p99.9 for critical paths).
 
-**Q3. What causes tail latency, and how do you reduce it?**
+**Q3. What causes tail latency, and how do you reduce it?** ⭐⭐
 Causes: GC pauses, cold caches, lock contention, noisy neighbours, slow disks, retries, queueing near saturation, cross-AZ hops, and slow dependencies. Fixes: headroom (lower utilization), timeouts with budgets, hedged requests, request coalescing, caching, avoiding synchronous fan-out, isolating heavy tenants, and tuning GC and connection pools.
 
-**Q4. Explain Little's Law and how you'd use it.**
+**Q4. Explain Little's Law and how you'd use it.** ⭐
 `L = λ × W`: the average number of requests in the system equals the arrival rate times the average time in the system. At 2,000 req/s and 50 ms latency, ~100 requests are in flight, so a pool of ~100–150 connections or workers is needed. If latency doubles (a slow DB), the required concurrency doubles too, which is why slow dependencies exhaust thread pools.
 
-**Q5. Performance vs scalability problem: how do you tell them apart?**
+**Q5. Performance vs scalability problem: how do you tell them apart?** ⭐
 Test with one user versus many. If a single request is slow, it's a performance problem: profile the code, queries and N+1 calls. If single requests are fast but latency rises with load, it's a scalability problem: contention, saturated resources, missing horizontal scaling. The fixes differ: optimize code vs add capacity or partition.
 
 ---
 
-## 9. Availability, Reliability, SLA / SLO / SLI
+## 9. Availability, Reliability, SLA / SLO / SLI ⭐⭐
 
 **What it is:**
 - **Availability**: the fraction of time a system serves requests successfully.
@@ -541,16 +548,16 @@ Test with one user versus many. If a single request is slow, it's a performance 
 
 ### Interview Questions
 
-**Q1. Explain SLA, SLO and SLI with an example.** ⭐
+**Q1. Explain SLA, SLO and SLI with an example.** ⭐⭐⭐
 SLI: the measured metric, e.g. the share of checkout requests that succeed within 500 ms. SLO: the internal target, 99.95% over 30 days. SLA: the external contract, 99.9% monthly with service credits if missed. The SLO is set tighter than the SLA so the team reacts before breaching the contract.
 
-**Q2. What is an error budget, and how is it used?** ⭐
+**Q2. What is an error budget, and how is it used?** ⭐⭐
 It's the allowed unreliability: 1 − SLO. At 99.9%, 0.1% of requests (about 43 minutes per month) can fail. Teams spend it on releases, migrations and experiments. When it's exhausted, they slow down and invest in reliability. It turns reliability-vs-velocity arguments into data-driven decisions.
 
-**Q3. How do you find and remove single points of failure?**
+**Q3. How do you find and remove single points of failure?** ⭐⭐
 Walk the request path and ask "if this dies, what happens?" for every component: DNS, load balancer, app servers, DB primary, cache, queue, third-party APIs, deploy tooling, config stores. Add redundancy across AZs, automated failover (DB replicas with promotion), multiple instances behind health-checked load balancers, graceful degradation for non-critical dependencies, and no single human with critical knowledge.
 
-**Q4. Availability vs reliability vs durability?**
+**Q4. Availability vs reliability vs durability?** ⭐⭐
 Availability: can I use it right now? Reliability: does it behave correctly over time (no wrong results, no data corruption)? Durability: once written, will my data still be there (S3 is designed for eleven nines of durability)? A system can be available but unreliable (returning wrong data) or durable but unavailable (data safe, service down).
 
 **Q5. Why is reducing MTTR often more effective than increasing MTBF?**
@@ -558,7 +565,7 @@ Failures are inevitable at scale: hardware, deploys, dependencies. Availability 
 
 ---
 
-## 10. CAP Theorem & PACELC
+## 10. CAP Theorem & PACELC ⭐⭐⭐
 
 **What it is:**
 - **CAP**: in a distributed data system, when a **network Partition** happens you must choose between **Consistency** (every read sees the latest write, or an error) and **Availability** (every request gets a non-error response, possibly stale).
@@ -588,27 +595,27 @@ Failures are inevitable at scale: hardware, deploys, dependencies. Availability 
 
 ### Interview Questions
 
-**Q1. Explain the CAP theorem.** ⭐
+**Q1. Explain the CAP theorem.** ⭐⭐⭐
 In a distributed system with replicated data, during a network partition you can't guarantee both consistency (every read reflects the latest write) and availability (every request gets a successful response). You must either reject some requests (CP) or serve possibly stale or conflicting data (AP). Without a partition you can have both; CAP only describes behaviour during partitions.
 
-**Q2. Why can't you choose "CA"?** ⭐
+**Q2. Why can't you choose "CA"?** ⭐⭐
 Partitions aren't optional in a distributed system: networks fail, packets drop, nodes pause. Choosing "no partitions" means a single node or a single network you assume never fails, which isn't distributed fault tolerance. So real distributed systems choose between CP and AP behaviour when partitions occur.
 
-**Q3. Give examples of CP and AP systems and when you'd use each.** ⭐
+**Q3. Give examples of CP and AP systems and when you'd use each.** ⭐⭐⭐
 CP: etcd/ZooKeeper (configuration, leader election, locks), Spanner and relational DBs with synchronous replication (financial ledgers, inventory). AP: Cassandra, DynamoDB eventually consistent reads, DNS, shopping carts, social feeds, presence. Use CP where incorrect data is unacceptable and AP where uptime and latency matter more than momentary staleness.
 
-**Q4. What does PACELC add to CAP?** ⭐
+**Q4. What does PACELC add to CAP?** ⭐⭐
 CAP only describes the rare partition case. PACELC says that even during normal operation you trade **latency vs consistency**: synchronous replication across replicas or regions makes writes slower. That everyday trade-off often matters more than the partition case. Dynamo-style stores are PA/EL; Spanner is PC/EC.
 
-**Q5. Is a system entirely CP or AP?**
+**Q5. Is a system entirely CP or AP?** ⭐
 Often not. Many databases are tunable per operation (Cassandra QUORUM vs ONE; DynamoDB strongly vs eventually consistent reads), and one product combines both: CP for payments and inventory, AP for the catalog and recommendations. The right answer is per data type and operation, not per company.
 
-**Q6. What is "consistency" in CAP vs in ACID?**
+**Q6. What is "consistency" in CAP vs in ACID?** ⭐⭐
 CAP consistency means **linearizability**: all nodes appear to hold a single, up-to-date copy. ACID consistency means a transaction moves the database from one valid state to another (constraints, invariants). They're different concepts that share a name, a common confusion worth pointing out in interviews.
 
 ---
 
-## 11. Consistency Models
+## 11. Consistency Models ⭐⭐⭐
 
 **What it is:** The guarantees a distributed system gives about what a read can return after writes. They range from **strong** (as if there's a single copy) to **eventual** (replicas converge at some point).
 
@@ -633,16 +640,16 @@ CAP consistency means **linearizability**: all nodes appear to hold a single, up
 
 ### Interview Questions
 
-**Q1. Strong vs eventual consistency: explain with examples.** ⭐
+**Q1. Strong vs eventual consistency: explain with examples.** ⭐⭐⭐
 Strong (linearizable): after a write completes, every subsequent read anywhere returns it, which is needed for balances, inventory and locks. Eventual: replicas may return stale data temporarily but converge if no new writes arrive, which is fine for like counts, feeds and product reviews. Strong costs latency and availability; eventual gives speed and resilience but needs the application to handle staleness.
 
-**Q2. What is read-your-writes consistency, and how do you implement it?** ⭐
+**Q2. What is read-your-writes consistency, and how do you implement it?** ⭐⭐⭐
 A user always sees their own updates. Implementations: read from the primary for N seconds after the user writes; track the user's last write position (LSN or timestamp) and read only from replicas that have caught up to it; or sticky routing to one replica. It fixes the most visible problem with eventual consistency without making the whole system strongly consistent.
 
-**Q3. What is causal consistency? Why is it useful?**
+**Q3. What is causal consistency? Why is it useful?** ⭐
 It preserves cause-and-effect order: if B depends on A (a reply to a post), everyone sees A before B; unrelated concurrent operations can appear in any order. It's stronger than eventual, much cheaper than linearizable, and it matches user intuition in collaborative and social apps. It's implemented with dependency tracking or vector clocks.
 
-**Q4. How do you choose a consistency model for a feature?**
+**Q4. How do you choose a consistency model for a feature?** ⭐⭐
 Ask what goes wrong if a user sees stale data. If it means money lost, double-booking or a security hole: strong. If it confuses the user who just acted: session guarantees (read-your-writes, monotonic reads). If nobody notices a few seconds of lag: eventual. Use the weakest model that's safe, per feature.
 
 **Q5. What is monotonic reads, and what violates it?**
@@ -650,7 +657,7 @@ A user never sees older data after seeing newer data. It's violated when consecu
 
 ---
 
-## 12. ACID vs BASE & Isolation Levels
+## 12. ACID vs BASE & Isolation Levels ⭐⭐⭐
 
 **What it is:**
 - **ACID** (Atomicity, Consistency, Isolation, Durability): transaction guarantees of relational databases.
@@ -705,22 +712,22 @@ WHERE id=:id AND version=:read_version;     -- 0 rows -> retry
 
 ### Interview Questions
 
-**Q1. Explain ACID with an example.** ⭐
+**Q1. Explain ACID with an example.** ⭐⭐⭐
 Transferring ₹100 from A to B. **Atomicity**: both the debit and the credit happen, or neither. **Consistency**: the balance can't go negative if a constraint forbids it. **Isolation**: a concurrent report doesn't see money "in flight". **Durability**: once committed, the transfer survives a crash, because it was written to the WAL and flushed.
 
-**Q2. ACID vs BASE: when do you choose each?** ⭐
+**Q2. ACID vs BASE: when do you choose each?** ⭐⭐⭐
 ACID for correctness-critical data with relationships and invariants: payments, orders, inventory, bookings. BASE for massive scale, high availability and flexible data where temporary inconsistency is acceptable: feeds, analytics events, session data, catalogs replicated globally. Many systems combine them: ACID for the system of record, BASE for derived read models.
 
-**Q3. What are the isolation levels, and which anomalies does each prevent?** ⭐
+**Q3. What are the isolation levels, and which anomalies does each prevent?** ⭐⭐⭐
 Read Uncommitted allows dirty reads. Read Committed prevents dirty reads. Repeatable Read/Snapshot also prevents non-repeatable reads (and usually phantoms in snapshot implementations) but allows write skew. Serializable prevents all anomalies, at the cost of more locking or aborts. Defaults: PostgreSQL uses Read Committed, MySQL InnoDB uses Repeatable Read.
 
-**Q4. How do you prevent two users from booking the same seat?** ⭐
+**Q4. How do you prevent two users from booking the same seat?** ⭐⭐⭐
 Make the reservation atomic in the database: `UPDATE … WHERE status='AVAILABLE'` and check the affected row count; or `SELECT … FOR UPDATE`; or a unique constraint on (show_id, seat_id) in a bookings table. Add a temporary hold with a TTL during payment, idempotency keys on the booking API, and a background job that releases expired holds. Distributed locks are rarely needed if the DB enforces it.
 
-**Q5. Optimistic vs pessimistic locking?** ⭐
+**Q5. Optimistic vs pessimistic locking?** ⭐⭐⭐
 Pessimistic locking (`SELECT … FOR UPDATE`) locks rows up front: safe under high contention, but it reduces concurrency and risks deadlocks. Optimistic locking reads a version and updates only if it's unchanged, retrying on conflict: great when conflicts are rare (profile edits, documents), wasteful under heavy contention (hot inventory during a flash sale).
 
-**Q6. What is write skew? Give an example.**
+**Q6. What is write skew? Give an example.** ⭐
 Two transactions read the same condition, then write *different* rows, together breaking an invariant. Example: the rule is that at least one doctor must be on call; two doctors each check that the other is on call and both go off call at the same time. Snapshot isolation doesn't prevent it. Use Serializable isolation, or explicitly lock the rows the invariant depends on.
 
 ---
@@ -729,7 +736,7 @@ Two transactions read the same condition, then write *different* rows, together 
 
 ---
 
-## 13. Networking Basics: TCP, UDP, TLS, HTTP Versions
+## 13. Networking Basics: TCP, UDP, TLS, HTTP Versions ⭐⭐
 
 **What it is:** The protocols every request travels over.
 - **TCP**: reliable, ordered, connection-oriented.
@@ -765,16 +772,16 @@ Two transactions read the same condition, then write *different* rows, together 
 
 ### Interview Questions
 
-**Q1. TCP vs UDP: when do you use each?** ⭐
+**Q1. TCP vs UDP: when do you use each?** ⭐⭐⭐
 TCP when every byte must arrive in order: web pages, APIs, DB connections, file transfers. UDP when timeliness beats completeness, or when the application handles reliability itself: live voice and video, gaming state updates, DNS lookups, and QUIC (which builds reliable streams on UDP to avoid TCP's limitations).
 
-**Q2. What improvements did HTTP/2 bring over HTTP/1.1?** ⭐
+**Q2. What improvements did HTTP/2 bring over HTTP/1.1?** ⭐⭐
 Multiplexing many concurrent streams over one TCP connection (no need for ~6 parallel connections or domain sharding), binary framing, header compression (HPACK), and stream prioritization. It reduces latency for asset-heavy pages and service-to-service calls (gRPC). Its remaining weakness is TCP-level head-of-line blocking on packet loss.
 
 **Q3. Why was HTTP/3 built on UDP (QUIC)?** ⭐
 TCP is implemented in OS kernels and middleboxes, so it's hard to evolve, and it has head-of-line blocking: one lost packet stalls every multiplexed stream. QUIC runs over UDP in user space with per-stream loss recovery, integrated TLS 1.3 (fewer handshakes, 0-RTT resumption) and connection migration across networks. Mobile and lossy networks benefit most.
 
-**Q4. What happens in a TLS handshake, and why does it matter for latency?**
+**Q4. What happens in a TLS handshake, and why does it matter for latency?** ⭐⭐
 The client and server agree on a cipher suite, the server proves its identity with a certificate, and both derive session keys via key exchange (ECDHE). TLS 1.3 needs 1 round trip (TLS 1.2 needed 2) on top of TCP's handshake. Across continents each RTT costs 100+ ms, so connection reuse, session resumption and terminating TLS close to the user (CDN edges) matter.
 
 **Q5. Where should TLS be terminated in a microservices architecture?**
@@ -782,7 +789,7 @@ Commonly at the edge (CDN or load balancer) for public traffic, which offloads c
 
 ---
 
-## 14. Real-Time Communication: Polling, Long Polling, WebSockets, SSE, WebRTC
+## 14. Real-Time Communication: Polling, Long Polling, WebSockets, SSE, WebRTC ⭐⭐⭐
 
 **What it is:** Techniques for delivering server updates to clients quickly.
 
@@ -817,24 +824,24 @@ Clients ──WS──► LB (L4 or WS-aware L7) ──► Gateway servers (hold
 
 ### Interview Questions
 
-**Q1. WebSockets vs SSE vs long polling: how do you choose?** ⭐
+**Q1. WebSockets vs SSE vs long polling: how do you choose?** ⭐⭐⭐
 Bidirectional, low-latency, high-frequency messaging (chat, games, collaborative editing): WebSockets. Server-to-client streams only (notifications, live scores, LLM token streaming): SSE, which is simpler, HTTP-native and auto-reconnects. Long polling is a fallback for restrictive networks or for infrequent updates. Plain polling suits data that changes every few minutes, where simplicity and cacheability win.
 
-**Q2. How do you scale WebSockets to millions of connections?** ⭐
+**Q2. How do you scale WebSockets to millions of connections?** ⭐⭐⭐
 Dedicated gateway servers that only hold connections (tuned for file descriptors and memory, often 100k+ connections per node). A connection registry (`user → gateway`) in Redis. A pub/sub backbone so any service can deliver to any user. Heartbeats for liveness, horizontal scaling behind L4 load balancers, graceful draining on deploys, and reconnect with backoff and jitter. Keep business logic out of the gateways.
 
-**Q3. Why are WebSockets harder to load balance than HTTP requests?**
+**Q3. Why are WebSockets harder to load balance than HTTP requests?** ⭐⭐
 They're long-lived and stateful. Once established, a connection stays on one server, so load builds up unevenly (new servers get no existing connections), deployments and failures cause mass reconnects, and messages for a user must be routed to *that* server. You need connection-aware balancing (least connections), draining, and a pub/sub layer.
 
-**Q4. How do you guarantee message delivery over an unreliable connection?**
+**Q4. How do you guarantee message delivery over an unreliable connection?** ⭐⭐
 Assign each message a sequence number or ID, persist it before acknowledging the sender, let the client ACK what it received, and on reconnect have the client send its last-seen ID so the server replays missed messages from storage. Deduplicate on the client by message ID. Delivery is then at-least-once with idempotent handling, independent of the socket.
 
-**Q5. Why do LLM chat apps typically use SSE instead of WebSockets?**
+**Q5. Why do LLM chat apps typically use SSE instead of WebSockets?** ⭐
 Token streaming is one-way (server → client) per request, so SSE fits naturally: it's plain HTTP, works with existing load balancers, CDNs, auth and HTTP/2, reconnects automatically, and is simpler to operate. WebSockets add stateful connection management that isn't needed unless the client must also stream continuously (e.g., real-time voice).
 
 ---
 
-## 15. Push Notifications
+## 15. Push Notifications ⭐
 
 **What it is:** Delivering messages to devices when the app isn't open, via platform services: **APNs** (Apple), **FCM** (Firebase Cloud Messaging for Android and web), and Web Push. The app server sends to the platform service, which delivers to the device.
 
@@ -858,16 +865,16 @@ App backend ─► Notification service ─► queue per channel ─► Workers 
 
 ### Interview Questions
 
-**Q1. How do push notifications work end to end?** ⭐
+**Q1. How do push notifications work end to end?** ⭐⭐
 The app registers with APNs/FCM and receives a device token, which it sends to our backend. To notify, the backend sends a request to APNs/FCM with the token and payload, authenticated with our credentials. The platform delivers it over its own persistent connection to the device. Our system manages tokens, preferences, templates, retries and delivery tracking.
 
-**Q2. How do you send a notification to 50 million users quickly without overloading anything?** ⭐
+**Q2. How do you send a notification to 50 million users quickly without overloading anything?** ⭐⭐
 Use topic-based sends where possible. Otherwise, partition users into batches, enqueue send jobs, run scaled-out workers with rate limits that respect provider quotas, and spread the load over minutes (staggered by time zone or priority). Isolate the campaign from transactional notifications (separate queues and workers) and monitor provider error rates for backoff.
 
-**Q3. Are push notifications guaranteed to arrive?**
+**Q3. Are push notifications guaranteed to arrive?** ⭐
 No. APNs/FCM are best effort: the device may be offline, in battery-saving mode, or have notifications disabled; messages can be collapsed or expire. Design for that: show critical state in-app, use SMS or email fallbacks for critical alerts (OTP, fraud alerts), and track delivery and open receipts.
 
-**Q4. How do you avoid sending duplicate notifications?**
+**Q4. How do you avoid sending duplicate notifications?** ⭐
 Use idempotency/dedup keys per notification (event ID + user + channel) stored with a TTL in Redis or a DB unique index, check before sending, use collapse keys on the platform side, and make consumers idempotent because queues deliver at least once.
 
 **Q5. How do you handle invalid or expired device tokens?**
@@ -875,7 +882,7 @@ APNs/FCM return specific errors (unregistered, invalid token). Process those res
 
 ---
 
-## 16. Client-Side Resilience: Caching, Retries, Offline-First
+## 16. Client-Side Resilience: Caching, Retries, Offline-First ⭐
 
 **What it is:** Making clients (mobile and web apps, SDKs) robust and efficient: caching responses locally, retrying safely, working offline and syncing later.
 
@@ -895,16 +902,16 @@ APNs/FCM return specific errors (unregistered, invalid token). Process those res
 
 ### Interview Questions
 
-**Q1. Why add jitter to client retries?** ⭐
+**Q1. Why add jitter to client retries?** ⭐⭐
 Without jitter, thousands of clients that failed at the same moment retry at the same moments (1 s, 2 s, 4 s…), producing synchronized spikes that re-overload the recovering server: a **retry storm** or thundering herd. Randomizing the delay (full jitter: `sleep = random(0, base × 2^attempt)`) spreads the retries out.
 
-**Q2. How do you make retries safe for non-idempotent operations like payments?** ⭐
+**Q2. How do you make retries safe for non-idempotent operations like payments?** ⭐⭐
 The client generates an **idempotency key** (a UUID) per logical operation and sends it with every retry. The server stores the key with the result; repeats return the stored result instead of executing again. That's how Stripe's API works. Without it, a timeout after a successful charge plus a retry means a double charge.
 
-**Q3. How do ETags reduce bandwidth?**
+**Q3. How do ETags reduce bandwidth?** ⭐
 The server returns an ETag (a version hash) with the resource. The client sends `If-None-Match: <etag>` on the next request; if the resource hasn't changed, the server replies `304 Not Modified` with no body. The client still revalidates, but it doesn't re-download unchanged data.
 
-**Q4. How would you design offline support for a notes app?**
+**Q4. How would you design offline support for a notes app?** ⭐
 A local DB as the source of truth for the UI, every change written locally with a timestamp or version and queued in an outbox, and a sync engine that pushes changes when online (idempotent) and pulls remote changes since the last sync cursor. Resolve conflicts per field (last-write-wins with server time, or CRDTs for concurrent text edits), and show sync status to the user.
 
 **Q5. What's a client-side cause of server outages, and how do you prevent it?**
@@ -916,7 +923,7 @@ Aggressive retry loops without backoff, reconnect storms after a deploy, polling
 
 ---
 
-## 17. DNS
+## 17. DNS ⭐⭐
 
 **What it is:** The Domain Name System translates names (`api.example.com`) into IP addresses through a hierarchy: recursive resolver → root → TLD (`.com`) → authoritative name server. Answers are cached according to their **TTL**.
 
@@ -943,20 +950,20 @@ Aggressive retry loops without backoff, reconnect storms after a deploy, polling
 
 ### Interview Questions
 
-**Q1. What happens when you type a URL into a browser?** ⭐
+**Q1. What happens when you type a URL into a browser?** ⭐⭐⭐
 1. Check the browser, OS and router caches for the DNS answer.
 2. Otherwise, a recursive resolver queries root → TLD → authoritative servers and returns the IP (cached by TTL).
 3. The browser opens a TCP connection (or QUIC) and does the TLS handshake.
 4. It sends the HTTP request, possibly answered by a CDN edge, which may forward to a load balancer → app servers → caches/DB.
 5. The response streams back, and the browser parses HTML and fetches sub-resources (often in parallel over HTTP/2 or 3) and renders.
 
-**Q2. How can DNS be used for load balancing and failover?** ⭐
+**Q2. How can DNS be used for load balancing and failover?** ⭐⭐
 Return multiple IPs (round robin), weighted answers (canary 5% to a new region), latency- or geo-based answers (nearest region), and health-checked failover records (switch to a standby when the primary is unhealthy). Limits: client caching delays changes, the granularity is coarse, and DNS doesn't see real server load. So it's used for global/regional steering, with load balancers doing fine-grained balancing.
 
-**Q3. What TTL would you choose, and why?**
+**Q3. What TTL would you choose, and why?** ⭐
 It depends on how quickly you must change the answer. Records used for failover: 30–60 s. Stable records (MX, static endpoints): hours. Before a planned migration, lower the TTL days in advance so old long-TTL answers expire, then switch, then raise it again. Very low TTLs increase query load and latency.
 
-**Q4. GeoDNS vs anycast?**
+**Q4. GeoDNS vs anycast?** ⭐
 GeoDNS returns different IPs depending on the resolver's estimated location, at DNS-answer granularity. Anycast announces the *same* IP from many locations, and internet routing (BGP) delivers packets to the nearest location; failover happens at the network level without waiting for DNS caches. CDNs and DNS providers use anycast; region steering often uses GeoDNS or latency-based routing.
 
 **Q5. How do you make DNS itself resilient?**
@@ -964,7 +971,7 @@ Use a provider with anycast and a strong availability record, consider multiple 
 
 ---
 
-## 18. CDN (Content Delivery Network)
+## 18. CDN (Content Delivery Network) ⭐⭐⭐
 
 **What it is:** A globally distributed network of **edge servers (PoPs)** that cache and serve content close to users, reducing latency and offloading the origin. Modern CDNs also terminate TLS, absorb DDoS attacks, run WAF rules and execute **edge compute**.
 
@@ -989,27 +996,27 @@ User ─► nearest edge PoP ──(miss)──► regional / origin-shield cach
 
 ### Interview Questions
 
-**Q1. How does a CDN improve performance and availability?** ⭐
+**Q1. How does a CDN improve performance and availability?** ⭐⭐⭐
 It serves content from edges near users (lower RTT), offloads the origin (fewer servers and less egress), terminates TLS close to the user, absorbs traffic spikes and DDoS, and can serve stale content when the origin is down (`stale-if-error`). For video and images it's the difference between a feasible and an infeasible design.
 
-**Q2. Push vs pull CDN?** ⭐
+**Q2. Push vs pull CDN?** ⭐⭐
 Pull: the edge fetches on the first request and caches according to TTL. Simple and automatic; the first user in each region sees a miss. Push: you proactively upload or pre-warm content. More control and no cold misses for big or launch-day files, but you manage what's stored. Most sites use pull; video platforms and big releases often pre-warm or push.
 
-**Q3. How do you invalidate CDN content?** ⭐
+**Q3. How do you invalidate CDN content?** ⭐⭐
 Best: avoid invalidation with **content-hashed, versioned URLs** and long TTLs, so a new version means a new URL. Otherwise use purge APIs by URL or surrogate key/tag (e.g., purge everything tagged `product:123`), or short TTLs with `stale-while-revalidate`. Purges are eventually consistent across PoPs and can be rate-limited, so don't rely on instant global purges.
 
-**Q4. Can a CDN cache dynamic or personalized content?**
+**Q4. Can a CDN cache dynamic or personalized content?** ⭐
 Partially. You can micro-cache API responses that are the same for everyone for 1–10 s (flash-sale product pages, scores); split pages into a cacheable shell plus personalized fragments fetched separately (or assembled at the edge with edge functions); and vary the cache key carefully. Truly per-user data shouldn't be shared-cached (`Cache-Control: private`) to avoid leaking user data.
 
-**Q5. What is an origin shield, and why use it?**
+**Q5. What is an origin shield, and why use it?** ⭐
 A designated intermediate cache layer between edges and the origin. When content expires, hundreds of edge PoPs would otherwise all hit the origin at once. With a shield, they ask the shield, which makes one origin request. It protects the origin from stampedes and raises the overall hit ratio.
 
-**Q6. How would you protect paid video content on a CDN?**
+**Q6. How would you protect paid video content on a CDN?** ⭐
 Signed URLs or cookies with short expiry (and optionally IP or session binding), token authentication at the edge, DRM for the content itself (Widevine/FairPlay), geo-restrictions where licensing requires them, and origin access restricted to the CDN only (no direct bucket access).
 
 ---
 
-## 19. WAF & DDoS Protection
+## 19. WAF & DDoS Protection ⭐
 
 **What it is:**
 - A **Web Application Firewall (WAF)** inspects HTTP requests and blocks malicious patterns: SQL injection, XSS, bad bots, known exploit signatures.
@@ -1033,16 +1040,16 @@ Signed URLs or cookies with short expiry (and optionally IP or session binding),
 
 ### Interview Questions
 
-**Q1. How would you protect a public API from DDoS attacks?** ⭐
+**Q1. How would you protect a public API from DDoS attacks?** ⭐⭐
 Front it with a CDN or cloud DDoS service on an anycast network to absorb volumetric attacks; a WAF with managed rules and rate-based rules; per-client rate limits and quotas at the API gateway; bot detection and challenges for suspicious traffic; caching for cacheable responses; and auth before expensive operations. Restrict the origin to accept traffic only from the CDN, and have runbooks and an escalation path to the provider for large attacks.
 
 **Q2. WAF vs rate limiter vs firewall?** ⭐
 A network firewall (security groups/NACLs) filters by IP, port and protocol at L3/L4. A WAF inspects HTTP content at L7 for attack patterns (SQLi, XSS, bad bots). A rate limiter restricts request *volume* per client or key. They complement each other: firewall to reduce exposure, WAF for malicious content, rate limits for abuse and fairness.
 
-**Q3. Why isn't autoscaling enough to handle DDoS?**
+**Q3. Why isn't autoscaling enough to handle DDoS?** ⭐
 Attackers can generate more traffic than you can economically scale for; downstream bottlenecks (DB, third-party APIs) don't autoscale; and you pay for every attack request ("economic denial of service"). Filtering at the edge, before traffic reaches your infrastructure, is cheaper and more effective.
 
-**Q4. How do you defend against credential stuffing on a login endpoint?**
+**Q4. How do you defend against credential stuffing on a login endpoint?** ⭐
 Rate limit per IP, per account and per device fingerprint; use bot detection and challenges after suspicious patterns; check passwords against breached-password lists; offer MFA; return uniform responses (no username enumeration); progressive delays or temporary lockouts (careful not to enable targeted lockout attacks); and monitor login failure rates for alerts.
 
 **Q5. What's an application-layer (L7) DDoS, and why is it hard to stop?**
@@ -1054,7 +1061,7 @@ Floods of legitimate-looking HTTP requests (often targeting expensive endpoints 
 
 ---
 
-## 20. Load Balancing
+## 20. Load Balancing ⭐⭐⭐
 
 **What it is:** Distributing incoming traffic across multiple servers to improve throughput, availability and latency. Load balancers (LBs) perform health checks, remove unhealthy targets, and often terminate TLS.
 
@@ -1089,27 +1096,27 @@ Floods of legitimate-looking HTTP requests (often targeting expensive endpoints 
 
 ### Interview Questions
 
-**Q1. L4 vs L7 load balancing?** ⭐
+**Q1. L4 vs L7 load balancing?** ⭐⭐⭐
 L4 balances TCP/UDP connections using IPs and ports: very fast, protocol-agnostic, and it can't see HTTP content. L7 understands HTTP, so it can route by path, host or header, terminate TLS, rewrite, retry, and do canary or weighted routing. L7 costs more CPU per request. Use L4 for raw throughput and non-HTTP protocols; use L7 for microservice routing and HTTP features.
 
-**Q2. Which load-balancing algorithm would you choose?** ⭐
+**Q2. Which load-balancing algorithm would you choose?** ⭐⭐⭐
 Round robin for homogeneous servers and uniform short requests. Least connections or least outstanding requests when request durations vary (APIs with slow endpoints, WebSockets). Consistent hashing when affinity matters (cache locality, sticky routing without cookies). Weighted variants for mixed instance sizes or canaries. Power-of-two-choices is a strong default for big fleets.
 
-**Q3. How does a load balancer handle a server going down?** ⭐
+**Q3. How does a load balancer handle a server going down?** ⭐⭐
 Active health checks fail N consecutive times → the target is marked unhealthy and removed from rotation; passive checks (5xx and timeouts) can eject it faster (outlier detection). In-flight requests to it may fail, so clients and the LB retry idempotent requests on another target. When health checks pass again, the target is gradually re-added (slow start).
 
-**Q4. How do you avoid the load balancer being a single point of failure?** ⭐
+**Q4. How do you avoid the load balancer being a single point of failure?** ⭐⭐
 Use managed LBs that are redundant across availability zones, or run self-hosted LBs as active-passive pairs with a virtual IP (VRRP) or active-active with anycast/ECMP routing. Add DNS-level failover between regions. Also make health checks meaningful so the LB doesn't route to broken instances.
 
-**Q5. What are sticky sessions? When are they needed, and what's the downside?**
+**Q5. What are sticky sessions? When are they needed, and what's the downside?** ⭐⭐
 Routing a client's requests to the same backend (by cookie or IP hash). They're needed for in-memory session state, WebSocket or stateful connections, and sometimes cache locality. Downsides: uneven load, lost sessions when a server dies, harder scaling and deploys. Prefer stateless servers with sessions in Redis or token-based auth, and use stickiness only where it's inherent (WebSockets).
 
-**Q6. How does load balancing work for long-lived connections like WebSockets or gRPC?**
+**Q6. How does load balancing work for long-lived connections like WebSockets or gRPC?** ⭐
 Connection-level balancing places a connection once; with long-lived connections, load drifts (new servers get nothing). Use least-connections, cap connections per server, periodically recycle connections (e.g., a max connection age for gRPC) so clients rebalance, and drain gradually on deploys. For gRPC, which multiplexes many requests over one HTTP/2 connection, use **L7, request-level balancing** (Envoy, a service mesh, or client-side load balancing).
 
 ---
 
-## 21. Reverse Proxy vs Forward Proxy
+## 21. Reverse Proxy vs Forward Proxy ⭐⭐
 
 **What it is:**
 - A **forward proxy** sits in front of **clients**, making requests to the internet on their behalf (corporate proxies, egress filtering, anonymity).
@@ -1140,24 +1147,24 @@ Reverse proxy:   Internet clients ──► Reverse Proxy ──► [Backend ser
 
 ### Interview Questions
 
-**Q1. Forward proxy vs reverse proxy?** ⭐
+**Q1. Forward proxy vs reverse proxy?** ⭐⭐⭐
 A forward proxy represents clients: the server sees the proxy, not the client (corporate web filtering, egress control, anonymity). A reverse proxy represents servers: the client sees the proxy, not the backends (TLS termination, load balancing, caching, security). Same mechanism, opposite side of the connection.
 
-**Q2. Load balancer vs reverse proxy vs API gateway?** ⭐
+**Q2. Load balancer vs reverse proxy vs API gateway?** ⭐⭐⭐
 A reverse proxy is the general concept (forward requests to backends). A load balancer is a reverse proxy focused on distributing traffic and health checking. An API gateway is a reverse proxy with API-management features: auth, rate limits, quotas, request transformation, API keys, aggregation and developer-facing concerns. In practice the same software (Envoy, Nginx) can do all three.
 
-**Q3. Why put Nginx in front of an application server?**
+**Q3. Why put Nginx in front of an application server?** ⭐
 To terminate TLS, serve static files efficiently, compress responses, buffer slow clients so app workers are freed quickly, enforce timeouts and size limits, route to multiple apps, and add caching or rate limiting, all without burdening the application runtime.
 
 **Q4. What is an egress proxy, and why use it?**
 A forward proxy for server-side outbound traffic. It enforces an allow-list of external destinations, centralizes outbound TLS, logging and credentials, gives stable egress IPs for partner allow-lists, and mitigates SSRF and data exfiltration if a service is compromised.
 
-**Q5. Can a reverse proxy become a bottleneck or single point of failure? How do you prevent it?**
+**Q5. Can a reverse proxy become a bottleneck or single point of failure? How do you prevent it?** ⭐
 Yes. Run multiple instances behind an L4 load balancer or anycast across AZs, scale them horizontally (they're stateless), tune connection limits and keep-alives, monitor saturation, and keep configuration changes tested and progressively rolled out, since a bad proxy config can take down everything behind it.
 
 ---
 
-## 22. API Gateway & BFF
+## 22. API Gateway & BFF ⭐⭐⭐
 
 **What it is:** An **API gateway** is the single entry point for client API traffic. It handles cross-cutting concerns (authentication, rate limiting, routing, request/response transformation, caching, logging) before requests reach the services. **BFF (Backend for Frontend)** is a pattern with a separate gateway or aggregation layer per client type (web, mobile, partners).
 
@@ -1190,27 +1197,27 @@ Yes. Run multiple instances behind an L4 load balancer or anycast across AZs, sc
 
 ### Interview Questions
 
-**Q1. What is an API gateway, and why use one?** ⭐
+**Q1. What is an API gateway, and why use one?** ⭐⭐⭐
 It's the single front door for APIs that centralizes cross-cutting concerns (authentication, rate limiting, routing, TLS, logging, request transformation and aggregation), so individual services don't reimplement them and clients don't need to know the internal service topology.
 
-**Q2. What should NOT go into an API gateway?** ⭐
+**Q2. What should NOT go into an API gateway?** ⭐⭐
 Business logic, domain rules and heavy orchestration. Otherwise it becomes a coupled, centrally owned bottleneck that every team must change. Keep it to generic edge concerns. Aggregation logic specific to one client belongs in a BFF owned by that client's team, and domain workflows belong in services or orchestrators.
 
-**Q3. What is the BFF pattern? When do you use it?** ⭐
+**Q3. What is the BFF pattern? When do you use it?** ⭐⭐
 A separate backend layer per client type (mobile, web, TV, partners) that aggregates and shapes data for that client's needs. Use it when clients differ significantly in data needs, payload size or release cadence, so one generic API would cause over-fetching or chatty calls. The trade-off is more services to maintain and possibly duplicated logic.
 
-**Q4. How do you prevent the gateway from becoming a bottleneck or SPOF?**
+**Q4. How do you prevent the gateway from becoming a bottleneck or SPOF?** ⭐
 Run it stateless and horizontally scaled across AZs behind an L4 LB or anycast; keep per-request work light (local JWT validation, no synchronous calls to an auth DB on every request); use distributed rate-limit counters (Redis) or local approximations; set timeouts and circuit breakers to backends; and roll out config changes progressively. Managed gateways handle much of this but have their own limits.
 
-**Q5. API gateway vs service mesh?**
+**Q5. API gateway vs service mesh?** ⭐
 The gateway handles **north–south** traffic (external clients → services): auth, quotas, public API management. A service mesh handles **east–west** traffic (service ↔ service): mTLS, retries, timeouts, traffic shifting, and telemetry via sidecars or a proxyless data plane. Large systems often use both.
 
-**Q6. Should authentication happen at the gateway or in each service?**
+**Q6. Should authentication happen at the gateway or in each service?** ⭐
 Both, in layers. The gateway authenticates the request (validates the token, rejects anonymous traffic early) and passes verified identity claims downstream. Services still enforce **authorization** for their own resources (can this user read *this* order?) and should trust only identity propagated from the gateway (signed tokens, mTLS), never raw client headers.
 
 ---
 
-## 23. Rate Limiting & Throttling
+## 23. Rate Limiting & Throttling ⭐⭐⭐
 
 **What it is:** Restricting how many requests a client (user, IP, API key, tenant) can make in a time window, to protect services from overload and abuse and to enforce fair usage or paid quotas.
 
@@ -1251,7 +1258,7 @@ return allowed and 1 or 0
 
 ### Interview Questions
 
-**Q1. Design a rate limiter for an API.** ⭐
+**Q1. Design a rate limiter for an API.** ⭐⭐⭐
 - **Requirements**: limit per user/API key (e.g., 100 req/min), low latency (< 1–2 ms), works across many gateway instances, returns 429 with headers.
 - **Algorithm**: token bucket (allows small bursts).
 - **Storage**: Redis with an atomic Lua script keyed by `rl:{key}`, with TTLs. Shard Redis by key, or use Redis Cluster.
@@ -1260,19 +1267,19 @@ return allowed and 1 or 0
 - **Failure**: fail open with conservative local limits.
 - **Observability**: metrics on throttled requests.
 
-**Q2. Compare token bucket, leaky bucket and sliding window.** ⭐
+**Q2. Compare token bucket, leaky bucket and sliding window.** ⭐⭐⭐
 Token bucket: tokens refill at rate R up to capacity B, so bursts of B are allowed while the average stays at R. It's the most common for APIs. Leaky bucket: a queue drained at a constant rate, giving a smooth output, good for protecting downstream systems that need steady load. Sliding window: counts requests in a rolling window; the log version is exact but memory-heavy, the counter version is approximate and cheap, and it avoids fixed-window edge bursts.
 
-**Q3. What's the problem with fixed window counters?** ⭐
+**Q3. What's the problem with fixed window counters?** ⭐⭐
 Boundary bursts: with a 100/min limit, a client can send 100 requests at 12:00:59 and 100 more at 12:01:00, which is 200 in two seconds. Sliding windows or token buckets fix this.
 
-**Q4. How do you rate limit across multiple servers?** ⭐
+**Q4. How do you rate limit across multiple servers?** ⭐⭐⭐
 Use a shared, atomic counter store (Redis with Lua scripts or `INCR` + `EXPIRE`) so all instances see the same counts; shard keys across a Redis cluster for scale. For lower latency, use local limiters with the global limit divided by instance count, or local buckets that sync periodically (eventually consistent, slightly over-permissive). Choose based on how strict the limit must be.
 
-**Q5. What should happen if the rate-limiter's Redis is down?**
+**Q5. What should happen if the rate-limiter's Redis is down?** ⭐⭐
 It depends on the purpose. For fairness or availability limits, **fail open** (allow traffic) but fall back to local in-memory limits to avoid unlimited traffic. For security limits (login brute-force, OTP sends), **fail closed** or use stricter local limits. Always alert, and keep the limiter call behind a short timeout so it can't add latency to every request.
 
-**Q6. Where should rate limiting be implemented?**
+**Q6. Where should rate limiting be implemented?** ⭐
 In layers. At the CDN/WAF (per IP; cheap DDoS and abuse protection), at the API gateway (per user/API key/plan; the business quotas), inside services (per tenant or per expensive operation; protecting downstream DBs and third-party APIs), and in clients (backoff, respecting `Retry-After`). Each layer protects different resources.
 
 ---
@@ -1281,7 +1288,7 @@ In layers. At the CDN/WAF (per IP; cheap DDoS and abuse protection), at the API 
 
 ---
 
-## 24. Monolith & Modular Monolith
+## 24. Monolith & Modular Monolith ⭐⭐⭐
 
 **What it is:**
 - A **monolith** is one deployable unit containing all of an application's functionality, usually with one codebase and one database.
@@ -1309,24 +1316,24 @@ In layers. At the CDN/WAF (per IP; cheap DDoS and abuse protection), at the API 
 
 ### Interview Questions
 
-**Q1. Monolith or microservices for a new startup product?** ⭐
+**Q1. Monolith or microservices for a new startup product?** ⭐⭐⭐
 Start with a (modular) monolith. Requirements change fast, the team is small, and you need speed, simple operations and easy refactoring. Microservices add network failures, distributed transactions, observability and deployment overhead that a small team can't afford. Design clean module boundaries so you can extract services later, when team size or scaling needs justify it.
 
-**Q2. What are the advantages of a monolith?** ⭐
+**Q2. What are the advantages of a monolith?** ⭐⭐
 Simple local development and end-to-end testing, one deployment, fast in-process calls with no network failure modes, ACID transactions across features, easy refactoring with IDE support, simpler observability and debugging, and lower infrastructure cost. For many companies these advantages outweigh the scaling benefits of microservices.
 
-**Q3. When does a monolith become a problem?** ⭐
+**Q3. When does a monolith become a problem?** ⭐⭐
 When many teams step on each other (merge conflicts, a coordinated release train), build and deploy times get long, a failure in one feature crashes everything, components have very different scaling or technology needs (CPU-heavy video processing vs a light CRUD API), or the codebase has no boundaries left, so every change is risky. These are organizational and operational signals, not just traffic volume.
 
-**Q4. What is a modular monolith?** ⭐
+**Q4. What is a modular monolith?** ⭐⭐
 A single deployable application divided into modules with explicit boundaries: each module has a public interface, owns its own tables or schema, and other modules can't reach into its internals (enforced by tooling or architecture tests). You get most of the design clarity of microservices with the operational simplicity of a monolith, and a clean path to extracting a module into a service if needed.
 
-**Q5. How do you scale a monolith?**
+**Q5. How do you scale a monolith?** ⭐
 Horizontally: run many stateless instances behind a load balancer. Add caching, read replicas, CDN and async workers (the same codebase deployed as worker processes), and partition the database if needed. You can also deploy the same monolith in different "roles" (API nodes, worker nodes) scaled independently. Monoliths can serve very large traffic (Shopify, Stack Overflow).
 
 ---
 
-## 25. Layered / N-Tier Architecture
+## 25. Layered / N-Tier Architecture ⭐
 
 **What it is:** Organizing an application into horizontal layers, each depending only on the layer below. Typically presentation → business/application → data access → database. **N-tier** also refers to physically separate tiers (web tier, app tier, DB tier) on different servers.
 
@@ -1355,7 +1362,7 @@ Physical 3-tier:  Browser ──► Web/App servers (stateless, scaled) ──�
 **Q1. What is layered architecture, and what are its benefits?** ⭐
 The code is organized into layers (presentation, business, data) with dependencies flowing downward. Benefits: clear separation of concerns, testability of business logic, team familiarity, the ability to swap a layer's implementation (e.g., a different DB access library), and physically separate tiers that scale and secure independently.
 
-**Q2. What's the difference between layers and tiers?**
+**Q2. What's the difference between layers and tiers?** ⭐
 Layers are a **logical** code organization (they can all run in one process). Tiers are a **physical** deployment separation (different servers or networks). A 3-layer app can be deployed as a single tier, or as 3 tiers (web, app and DB servers).
 
 **Q3. What are the common problems with layered architecture?**
@@ -1369,7 +1376,7 @@ Defence in depth: the database is never directly reachable from the internet, on
 
 ---
 
-## 26. SOA vs Microservices
+## 26. SOA vs Microservices ⭐
 
 **What it is:**
 - **Service-Oriented Architecture (SOA)**: enterprise-wide services, often integrated through a central **Enterprise Service Bus (ESB)** that handles routing, transformation and orchestration, using shared contracts (often SOAP/XML).
@@ -1393,7 +1400,7 @@ Defence in depth: the database is never directly reachable from the internet, on
 
 ### Interview Questions
 
-**Q1. What's the difference between SOA and microservices?** ⭐
+**Q1. What's the difference between SOA and microservices?** ⭐⭐
 Both decompose systems into services, but SOA focused on enterprise-wide reuse and integration through a central ESB holding routing and transformation logic, often with shared data models. Microservices are smaller, owned by autonomous teams, independently deployable, own their data, and communicate through simple protocols with logic in the services ("smart endpoints, dumb pipes").
 
 **Q2. What is an ESB, and why did microservices move away from it?** ⭐
@@ -1405,12 +1412,12 @@ Not entirely. Its principles (service contracts, loose coupling, reuse) live on 
 **Q4. What does "smart endpoints and dumb pipes" mean?**
 Business logic lives in services (endpoints); the communication infrastructure (HTTP, a message broker) only transports messages without transforming or orchestrating them. This keeps teams autonomous and avoids a central integration layer that everyone must change.
 
-**Q5. What are the risks of microservices that SOA avoided?**
+**Q5. What are the risks of microservices that SOA avoided?** ⭐
 Microservices distribute complexity: many network calls, eventual consistency, harder debugging and testing, operational overhead per service, and tool sprawl when governance is weak. SOA's central governance prevented some chaos, at the cost of agility. Successful microservices need platform engineering (standard templates, observability, CI/CD) to replace that governance.
 
 ---
 
-## 27. Microservices
+## 27. Microservices ⭐⭐⭐
 
 **What it is:** An architecture where the application is a set of **small, independently deployable services**, each owning a business capability (bounded context) and its data, communicating over the network (HTTP/gRPC or events), and owned by a single team.
 
@@ -1437,16 +1444,16 @@ Microservices distribute complexity: many network calls, eventual consistency, h
 
 ### Interview Questions
 
-**Q1. What are microservices, and what problems do they solve?** ⭐
+**Q1. What are microservices, and what problems do they solve?** ⭐⭐⭐
 Independently deployable services organized around business capabilities, each owning its data. They solve **organizational scaling**: many teams can develop, deploy and scale independently without coordinating releases. They also enable independent scaling and technology choices, and fault isolation. They don't automatically make a system faster or simpler.
 
-**Q2. How do you decide service boundaries?** ⭐
+**Q2. How do you decide service boundaries?** ⭐⭐⭐
 Use domain-driven design: identify bounded contexts where terms and rules are consistent (Ordering, Payments, Shipping), and look for high cohesion inside and minimal chatty communication across. Each service should own its data and be changeable without coordinated deploys. Avoid splitting by technical layer or by tiny entities. If two services always change together, they're probably one service.
 
-**Q3. What is a distributed monolith, and how do you avoid it?** ⭐
+**Q3. What is a distributed monolith, and how do you avoid it?** ⭐⭐
 A system split into services that are still tightly coupled: shared databases, synchronized deployments, long synchronous call chains, shared libraries containing business logic. Avoid it with database per service, backward-compatible API contracts and versioning, asynchronous events for cross-service workflows, consumer-driven contract tests, and boundaries that let services evolve independently.
 
-**Q4. What are the main challenges of microservices, and how do you address them?** ⭐
+**Q4. What are the main challenges of microservices, and how do you address them?** ⭐⭐⭐
 - **Network failures**: timeouts, retries, circuit breakers.
 - **Data consistency**: sagas, outbox, idempotency.
 - **Observability**: distributed tracing, correlation IDs, centralized logs.
@@ -1463,7 +1470,7 @@ No fixed number, but a team should be able to fully own (build, deploy, operate,
 
 ---
 
-## 28. Serverless
+## 28. Serverless ⭐⭐
 
 **What it is:** A cloud model where you run code or use services **without managing servers**.
 - **FaaS (Functions as a Service)**: event-triggered functions (AWS Lambda, Google Cloud Functions/Run, Azure Functions).
@@ -1494,27 +1501,27 @@ You pay per use, and the platform scales automatically, down to zero.
 
 ### Interview Questions
 
-**Q1. What is serverless? Is there really "no server"?** ⭐
+**Q1. What is serverless? Is there really "no server"?** ⭐⭐
 There are servers, but the cloud provider manages them: provisioning, scaling, patching, availability. You deploy functions or use managed services and pay per execution or usage. It includes FaaS (Lambda) and managed BaaS services (DynamoDB, S3, SQS, Cognito).
 
-**Q2. When would you NOT use serverless?** ⭐
+**Q2. When would you NOT use serverless?** ⭐⭐
 Steady high-throughput workloads (per-request pricing exceeds reserved compute), latency-critical paths sensitive to cold starts, long-running or stateful processing beyond time limits, persistent connections (WebSocket servers holding state), specialized hardware needs, workloads needing fine-grained runtime tuning, and cases where vendor lock-in or local-testing friction is unacceptable.
 
-**Q3. What is a cold start, and how do you mitigate it?** ⭐
+**Q3. What is a cold start, and how do you mitigate it?** ⭐⭐
 When no warm instance exists, the platform must provision an environment, load the runtime and code, and run initialization, adding ~100 ms to several seconds of latency. Mitigations: provisioned or reserved concurrency, smaller deployment packages and fewer dependencies, lighter runtimes, lazy initialization, snapshot-based startup features, and keeping latency-critical paths on always-on containers.
 
-**Q4. Serverless vs containers (Kubernetes): how do you choose?** ⭐
+**Q4. Serverless vs containers (Kubernetes): how do you choose?** ⭐⭐
 Serverless for event-driven, spiky or low-volume workloads, small teams wanting minimal operations, and glue or automation code. Containers for steady high-traffic services, long-running processes, custom runtimes, portability across clouds, fine control of networking and performance, and lower cost at scale. Many architectures mix them: core APIs on containers, async event handlers on functions.
 
 **Q5. How do you prevent Lambda functions from overwhelming a relational database?** ⭐
 Limit concurrency (reserved concurrency per function), put an SQS queue in front to smooth bursts, use a connection proxy (RDS Proxy) to pool connections, reuse connections across invocations (initialize outside the handler), batch writes, or use a database designed for HTTP/serverless access (DynamoDB, Aurora Data API, serverless Postgres offerings).
 
-**Q6. How do you handle state and long workflows in serverless?**
+**Q6. How do you handle state and long workflows in serverless?** ⭐
 Keep functions stateless and store state in DynamoDB, S3 or Redis. For multi-step or long-running processes, use workflow orchestration (AWS Step Functions, Durable Functions, Temporal) that persists the workflow state, handles retries and timeouts, and can wait for hours or days without a function running.
 
 ---
 
-## 29. VMs vs Containers vs Serverless
+## 29. VMs vs Containers vs Serverless ⭐⭐
 
 **What it is:** Three compute models with different levels of abstraction.
 - **Virtual machines (VMs)** virtualize hardware, each running a full OS.
@@ -1540,16 +1547,16 @@ Keep functions stateless and store state in DynamoDB, S3 or Redis. For multi-ste
 
 ### Interview Questions
 
-**Q1. What's the difference between a VM and a container?** ⭐
+**Q1. What's the difference between a VM and a container?** ⭐⭐⭐
 A VM includes a full guest OS on virtualized hardware via a hypervisor: strong isolation, heavier, slower to start. A container packages an application and its dependencies and runs as isolated processes on the host's shared kernel (namespaces and cgroups): lightweight, fast to start, dense, with weaker isolation. Containers usually run on VMs in the cloud.
 
 **Q2. Why have containers become the default for microservices?** ⭐
 Consistent packaging from laptop to production (the image), fast startup and scaling, high density, immutable deployments with easy rollbacks, and a rich orchestration ecosystem (Kubernetes) for scheduling, service discovery, autoscaling and self-healing. They fit the "many small independently deployed services" model.
 
-**Q3. When would you still choose VMs?**
+**Q3. When would you still choose VMs?** ⭐
 Legacy or vendor software needing a specific OS or kernel, strong isolation requirements (multi-tenant untrusted workloads), stateful systems like self-managed databases tuned at the OS level, licensing tied to hosts, or very simple deployments where an orchestrator is overkill.
 
-**Q4. How does serverless compare with containers on cost?**
+**Q4. How does serverless compare with containers on cost?** ⭐
 Serverless costs nothing when idle and charges per request and duration, which is ideal for spiky or low traffic. Containers on reserved or committed nodes are much cheaper per unit of compute at sustained high utilization. There's a crossover point. Estimate it with real traffic, and include the operational cost of running a cluster, which serverless avoids.
 
 **Q5. What isolation concerns exist with containers, and how are they addressed?**
@@ -1557,7 +1564,7 @@ Containers share the host kernel, so a kernel exploit or container escape could 
 
 ---
 
-## 30. Containers & Orchestration (Docker, Kubernetes)
+## 30. Containers & Orchestration (Docker, Kubernetes) ⭐
 
 **What it is:**
 - **Docker** packages applications into images and runs them as containers.
@@ -1591,10 +1598,10 @@ Containers share the host kernel, so a kernel exploit or container escape could 
 
 ### Interview Questions
 
-**Q1. What problems does Kubernetes solve?** ⭐
+**Q1. What problems does Kubernetes solve?** ⭐⭐
 Running containers reliably at scale: scheduling them onto nodes by resource needs, keeping the desired replica count (self-healing), service discovery and load balancing, rolling updates and rollbacks, autoscaling, configuration and secret injection, and a declarative API that makes infrastructure reproducible.
 
-**Q2. Liveness vs readiness probes?** ⭐
+**Q2. Liveness vs readiness probes?** ⭐⭐
 A readiness probe decides whether a pod receives traffic: a failing pod is removed from Service endpoints (e.g., while warming up or when a dependency is unavailable). A liveness probe decides whether the container should be restarted (e.g., deadlocked). A common mistake is making liveness depend on external dependencies: a DB outage then restarts every pod and makes things worse.
 
 **Q3. How does autoscaling work in Kubernetes?** ⭐
@@ -1611,7 +1618,7 @@ Requests are what the scheduler reserves (used for placement and autoscaling per
 
 ---
 
-## 31. Event-Driven Architecture
+## 31. Event-Driven Architecture ⭐⭐⭐
 
 **What it is:** Services communicate by **producing and consuming events** ("OrderPlaced", "PaymentCaptured") through a broker (Kafka, SNS/SQS, EventBridge, RabbitMQ), instead of calling each other directly. Producers don't know who consumes their events.
 
@@ -1647,13 +1654,13 @@ Orchestration: Order Saga Orchestrator ──► Payment.charge() ──► Inve
 
 ### Interview Questions
 
-**Q1. What is event-driven architecture, and what are its benefits?** ⭐
+**Q1. What is event-driven architecture, and what are its benefits?** ⭐⭐⭐
 Services emit events about state changes, and other services react asynchronously through a broker. Benefits: loose coupling (producers don't know consumers), independent scaling and deployment, resilience (consumers can be down temporarily and catch up), absorbing load spikes, easy extensibility (new consumers), and a natural audit log of what happened.
 
-**Q2. Choreography vs orchestration?** ⭐
+**Q2. Choreography vs orchestration?** ⭐⭐⭐
 Choreography: services react to each other's events with no central coordinator. Very decoupled, but the overall flow is hard to see, debug and change once there are many steps. Orchestration: a central workflow engine directs each step and handles failures and compensations explicitly. Easier to reason about and monitor, with some coupling to the orchestrator. Use choreography for simple fan-out reactions and orchestration for complex business processes.
 
-**Q3. What challenges come with event-driven systems, and how do you handle them?** ⭐
+**Q3. What challenges come with event-driven systems, and how do you handle them?** ⭐⭐
 - **Duplicates** (at-least-once delivery): idempotent consumers with dedup keys.
 - **Ordering**: partition by entity ID; use sequence/version numbers.
 - **Eventual consistency**: design the UX for it.
@@ -1662,18 +1669,18 @@ Choreography: services react to each other's events with no central coordinator.
 - **Poison messages**: retries with backoff and DLQs.
 - **Observability**: correlation IDs and tracing across async hops.
 
-**Q4. Event notification vs event-carried state transfer?**
+**Q4. Event notification vs event-carried state transfer?** ⭐
 Notification events carry only identifiers ("Order 123 placed"), so consumers query the producer for details: small events, but runtime coupling and extra load on the producer. Event-carried state transfer includes the relevant data, so consumers keep their own copy and never call back. More autonomous and resilient, but larger events and duplicated data that must be kept in sync.
 
-**Q5. How do you ensure an event is published when the database transaction commits?** ⭐
+**Q5. How do you ensure an event is published when the database transaction commits?** ⭐⭐⭐
 Use the **transactional outbox**: in the same DB transaction as the business change, insert the event into an outbox table; a relay process (polling, or CDC with Debezium) reads the outbox and publishes to the broker, retrying until acknowledged. That avoids the dual-write problem where the DB commit succeeds but the publish fails, or vice versa (§88).
 
-**Q6. Commands vs events?**
+**Q6. Commands vs events?** ⭐
 A command is a request to do something, addressed to a specific receiver that can reject it ("ChargePayment"). An event is a fact that already happened, broadcast to any interested consumer, and can't be rejected ("PaymentCharged"). Commands couple sender to receiver; events decouple them. Orchestrators send commands; choreographed systems mostly emit events.
 
 ---
 
-## 32. Event Sourcing & CQRS
+## 32. Event Sourcing & CQRS ⭐⭐
 
 **What it is:**
 - **Event sourcing**: instead of storing only the current state, store the **append-only sequence of events** that led to it ("Deposited 100", "Withdrew 30"). The current state is derived by replaying events, usually from periodic snapshots.
@@ -1707,24 +1714,24 @@ Queries ────────────────────────
 
 ### Interview Questions
 
-**Q1. What is event sourcing, and when would you use it?** ⭐
+**Q1. What is event sourcing, and when would you use it?** ⭐⭐
 Persisting every state change as an immutable event and deriving the current state by replaying events (with snapshots). Use it where an audit trail and history are first-class requirements (financial ledgers, compliance, order lifecycles), where you need temporal queries or the ability to rebuild projections, or in complex event-driven domains. Avoid it for simple CRUD, since the complexity isn't justified.
 
-**Q2. What is CQRS, and why separate reads from writes?** ⭐
+**Q2. What is CQRS, and why separate reads from writes?** ⭐⭐⭐
 CQRS uses different models for updates (commands) and queries. The write side enforces invariants on a normalized model; read sides are denormalized and optimized per query (search, dashboards, mobile views) and scaled independently. It helps when read and write workloads or shapes differ greatly. The cost is eventual consistency between the models and more moving parts.
 
-**Q3. Do CQRS and event sourcing always go together?**
+**Q3. Do CQRS and event sourcing always go together?** ⭐
 No. They complement each other (events naturally feed read projections), but CQRS works with a regular database plus CDC or replicas, and event sourcing can serve reads straight from the event store for simple cases. Adopt each only when its benefit is needed.
 
-**Q4. How do you handle schema changes in event-sourced systems?**
+**Q4. How do you handle schema changes in event-sourced systems?** ⭐
 Events are immutable and stored forever, so evolve them compatibly: add optional fields, version the event types, use **upcasters** that transform old event versions into the current shape when read, and keep consumers tolerant of unknown fields. Avoid deleting or renaming fields that old events rely on.
 
-**Q5. How do you deal with eventual consistency in CQRS UIs?**
+**Q5. How do you deal with eventual consistency in CQRS UIs?** ⭐
 Return the command's result or the new entity version directly to the client (optimistic UI); have the client poll or subscribe until the read model reaches that version; read your own writes from the write model for a short window; and design the UX for "processing" states. Most users tolerate sub-second lag if the UI handles it gracefully.
 
 ---
 
-## 33. Hexagonal / Clean / Onion Architecture
+## 33. Hexagonal / Clean / Onion Architecture ⭐
 
 **What it is:** Architectures that put the **domain/business logic at the centre**, independent of frameworks, databases and UIs. In **hexagonal (ports & adapters)** the domain defines **ports** (interfaces) and the outside world plugs in through **adapters** (REST controller, SQL repository, Kafka publisher). Clean and Onion architectures express the same **dependency rule**: dependencies point inward.
 
@@ -1798,7 +1805,7 @@ They're complementary. Microservices define the boundaries *between* services; h
 **Q1. What is cell-based architecture, and why use it?** ⭐
 Deploying many independent copies (cells) of the full stack, each serving a subset of customers, with a thin router in front. It limits blast radius: an outage, a bad deploy, a poison request or a noisy tenant affects one cell rather than everyone. It also gives a predictable unit of scaling and testing (each cell has a known maximum size).
 
-**Q2. What is shuffle sharding?** ⭐
+**Q2. What is shuffle sharding?**
 Assigning each customer to a small random subset of resources (e.g., 2 of 8 nodes) instead of a single shard or the whole pool. Because the combinations rarely overlap completely, a customer causing failures only affects others who share its exact combination, which dramatically reduces the correlated impact compared with standard sharding.
 
 **Q3. What does the cell router need to do, and how do you keep it from being a SPOF?**
@@ -1812,7 +1819,7 @@ Operational overhead (many copies of the infrastructure), cost from lower utiliz
 
 ---
 
-## 35. Multi-Tenancy
+## 35. Multi-Tenancy ⭐⭐
 
 **What it is:** One system serving multiple customers (**tenants**) with logical isolation of their data, performance and configuration. The isolation models are **silo** (dedicated resources per tenant), **pool** (shared resources) and **bridge** (a mix).
 
@@ -1835,19 +1842,19 @@ Operational overhead (many copies of the infrastructure), cost from lower utiliz
 
 ### Interview Questions
 
-**Q1. What are the multi-tenancy models, and how do you choose?** ⭐
+**Q1. What are the multi-tenancy models, and how do you choose?** ⭐⭐
 Silo (dedicated DB or stack per tenant): strongest isolation, highest cost. Bridge (shared server, schema per tenant): moderate. Pool (shared tables keyed by `tenant_id`): cheapest and most scalable, but isolation is enforced only in software. Choose by compliance needs, tenant size distribution, customization needs and cost. Often it's tiered: pool for small tenants, silo for enterprise.
 
-**Q2. How do you prevent data leaks between tenants in a pooled model?** ⭐
+**Q2. How do you prevent data leaks between tenants in a pooled model?** ⭐⭐
 Derive the tenant ID from the authenticated identity, never from request parameters; apply tenant filters automatically in the data-access layer; enforce at the database with row-level security; include the tenant ID in cache keys, object storage prefixes and search indexes; use per-tenant encryption keys where needed; and test for cross-tenant access in CI and security reviews.
 
-**Q3. What is the noisy neighbour problem, and how do you solve it?** ⭐
+**Q3. What is the noisy neighbour problem, and how do you solve it?** ⭐⭐
 One tenant's heavy usage degrades performance for others on shared resources. Solutions: per-tenant rate limits and quotas, fair-share scheduling and per-tenant queues, resource isolation (separate pools or cells for big tenants), shuffle sharding, autoscaling, and monitoring per-tenant consumption so heavy users can be moved to dedicated tiers (and billed accordingly).
 
-**Q4. How do you handle schema migrations with many tenants?**
+**Q4. How do you handle schema migrations with many tenants?** ⭐
 In the pool model, one migration covers everyone, but it must be backward compatible and online (expand/contract). In silo or bridge models, run migrations per tenant through automated, idempotent, resumable tooling with progressive rollout and tracking of each tenant's schema version, and tolerate mixed versions during the rollout.
 
-**Q5. How do you shard a multi-tenant database?**
+**Q5. How do you shard a multi-tenant database?** ⭐
 Usually by tenant ID, so each tenant's data lives on one shard (simple queries, isolation). Use a directory (tenant → shard mapping) instead of plain hashing so large tenants can be moved to dedicated shards and hot shards rebalanced. Very large tenants may be sub-sharded by another key within the tenant.
 
 ---
@@ -1895,7 +1902,7 @@ Consistency (many edge copies, so writes must propagate, usually eventually), li
 
 ---
 
-## 37. Microservice Data Patterns: Database per Service, Shared DB, API Composition
+## 37. Microservice Data Patterns: Database per Service, Shared DB, API Composition ⭐⭐
 
 **What it is:** Patterns for how microservices own and access data.
 - **Database per service**: each service owns its data privately; others access it only through the service's API or events.
@@ -1922,24 +1929,24 @@ Consistency (many edge copies, so writes must propagate, usually eventually), li
 
 ### Interview Questions
 
-**Q1. Why should each microservice have its own database?** ⭐
+**Q1. Why should each microservice have its own database?** ⭐⭐⭐
 So services are loosely coupled: each can change its schema, scale, choose a suitable database technology and deploy independently. A shared database turns the schema into a hidden contract between teams, so one change can break others, and it creates contention and unclear ownership: a distributed monolith.
 
-**Q2. How do you query data that spans multiple services?** ⭐
+**Q2. How do you query data that spans multiple services?** ⭐⭐⭐
 For simple, low-volume cases, use API composition: a gateway or BFF calls the services and joins the results, with timeouts and partial-result handling. For complex or high-volume queries, maintain a dedicated read model (CQRS) that subscribes to events or CDC from the owning services and stores a denormalized view (SQL, Elasticsearch, a data warehouse).
 
-**Q3. How do you maintain consistency across services without distributed transactions?** ⭐
+**Q3. How do you maintain consistency across services without distributed transactions?** ⭐⭐⭐
 Use sagas (a sequence of local transactions with compensating actions), the transactional outbox for reliable event publishing, idempotent consumers, and eventual consistency with clear user-facing states ("payment pending"). Design invariants so each lives within one service where possible.
 
-**Q4. Is it ever okay to share a database between services?**
+**Q4. Is it ever okay to share a database between services?** ⭐
 As a transitional state during a migration (strangler fig), or for tightly related services owned by the same team, with clear table ownership (only one service writes a table) and read-only access for others via views. Long-term, cross-team sharing of writable tables should be avoided.
 
-**Q5. What is polyglot persistence?**
+**Q5. What is polyglot persistence?** ⭐
 Using different database technologies for different services or needs: relational for orders and payments, a document store for the product catalog, Redis for sessions, Elasticsearch for search, a graph DB for recommendations, time-series for metrics. It's enabled by database-per-service, at the cost of operating and mastering several technologies.
 
 ---
 
-## 38. Strangler Fig Migration & Anti-Corruption Layer
+## 38. Strangler Fig Migration & Anti-Corruption Layer ⭐⭐
 
 **What it is:**
 - **Strangler fig pattern**: incrementally replace a legacy system by routing specific functionality to new services one piece at a time, until the old system can be retired. Named after the vine that gradually envelops a tree.
@@ -1973,24 +1980,24 @@ Phase 3:  Clients ─► Proxy/Gateway ─┬─► Catalog ─► Orders ─►
 
 ### Interview Questions
 
-**Q1. How would you migrate a monolith to microservices?** ⭐
+**Q1. How would you migrate a monolith to microservices?** ⭐⭐⭐
 Incrementally, using the strangler fig pattern. Put a gateway in front of the monolith; identify bounded contexts; extract one capability at a time, starting with low-risk, high-value pieces with few dependencies; handle data ownership through CDC, events and backfills; route traffic gradually with canaries and shadowing; remove the old code; and repeat. Build platform capabilities (CI/CD, observability) first. Avoid a big-bang rewrite.
 
-**Q2. Why do big-bang rewrites usually fail?** ⭐
+**Q2. Why do big-bang rewrites usually fail?** ⭐⭐
 They take years without delivering value; the legacy system keeps changing, so the target keeps moving; undocumented behaviour gets missed; and cutover risk is enormous. Incremental migration delivers value early, reduces risk per step, and lets you learn and adjust.
 
 **Q3. What is an anti-corruption layer, and when do you need one?** ⭐
 A translation layer (adapter/facade) between your domain and a legacy or third-party system with a different model. It converts their data formats, codes and semantics into your domain language and shields you from their changes. You need one when integrating with legacy systems during migrations, or with external vendors whose models you don't want leaking into yours.
 
-**Q4. How do you handle data during a strangler migration?**
+**Q4. How do you handle data during a strangler migration?** ⭐
 Decide ownership per entity. Common approach: the new service becomes the system of record for its data; existing data is backfilled; changes are synchronized both ways during the transition (CDC from the monolith DB, events from the new service) until all readers and writers move; then sync is turned off. Verify with reconciliation jobs and dual reads that compare results.
 
-**Q5. Which part of a monolith would you extract first?**
+**Q5. Which part of a monolith would you extract first?** ⭐
 A capability that's well bounded with few dependencies, causes real pain (scaling, deploy contention, team bottleneck), carries low to moderate business risk, and has clear interfaces. Common first picks: notifications, search, image processing, reporting. Avoid starting with the most entangled core (payments, the order core) until the process is proven.
 
 ---
 
-## 39. Sidecar, Ambassador & Service Mesh
+## 39. Sidecar, Ambassador & Service Mesh ⭐
 
 **What it is:**
 - **Sidecar pattern**: a helper process or container deployed alongside each service instance (same pod), providing cross-cutting features like proxying, logging and configuration.
@@ -2028,7 +2035,7 @@ A capability that's well bounded with few dependencies, causes real pain (scalin
 
 ### Interview Questions
 
-**Q1. What is a service mesh, and what problems does it solve?** ⭐
+**Q1. What is a service mesh, and what problems does it solve?** ⭐⭐
 An infrastructure layer that handles service-to-service communication through proxies managed by a control plane. It provides mTLS and service identity, traffic management (retries, timeouts, circuit breaking, canary routing), L7 load balancing, and uniform telemetry, consistently across languages and without changing application code.
 
 **Q2. What is the sidecar pattern?** ⭐
@@ -2049,7 +2056,7 @@ The control plane acts as a certificate authority, issuing short-lived certifica
 
 ---
 
-## 40. Stateless Services & Horizontal Scaling
+## 40. Stateless Services & Horizontal Scaling ⭐⭐⭐
 
 **What it is:** A **stateless service** keeps no client-specific data in local memory or disk between requests: every request carries (or can fetch) everything needed. State lives in external stores (DB, cache, object storage), so **any instance can serve any request**.
 
@@ -2073,24 +2080,24 @@ The control plane acts as a certificate authority, issuing short-lived certifica
 
 ### Interview Questions
 
-**Q1. What does it mean for a service to be stateless, and why does it matter?** ⭐
+**Q1. What does it mean for a service to be stateless, and why does it matter?** ⭐⭐⭐
 The service doesn't keep per-client state between requests in its own memory or disk; that state lives in shared external stores or in the request itself (tokens). Any instance can handle any request, so you can scale horizontally, autoscale, replace failed instances and deploy without affecting users.
 
-**Q2. How do you handle user sessions in a horizontally scaled application?** ⭐
+**Q2. How do you handle user sessions in a horizontally scaled application?** ⭐⭐⭐
 Either a centralized session store (Redis or Memcached keyed by session ID, with TTLs, replicated for availability) or stateless tokens (signed JWTs carrying the claims). JWTs avoid a lookup but are hard to revoke, so they need short expiry plus refresh tokens or a denylist. Sticky sessions with in-memory state are the least robust option.
 
-**Q3. Where should uploaded files go in a stateless architecture?**
+**Q3. Where should uploaded files go in a stateless architecture?** ⭐⭐
 Object storage (S3/GCS/Azure Blob), not local disks. Ideally clients upload directly to object storage with **presigned URLs**, bypassing app servers. The app stores metadata in the DB and serves files via a CDN. Local disks are ephemeral and not shared across instances.
 
-**Q4. Can a stateless service have a local cache?**
+**Q4. Can a stateless service have a local cache?** ⭐
 Yes, as an optimization: a small in-memory LRU cache of reference data with short TTLs. It must be safe to lose and acceptable to be slightly inconsistent between instances. Don't treat it as the source of truth, and consider invalidation via pub/sub if staleness matters.
 
-**Q5. How do you make a stateful component (like WebSockets or a scheduler) fit a stateless architecture?**
+**Q5. How do you make a stateful component (like WebSockets or a scheduler) fit a stateless architecture?** ⭐⭐
 Isolate the state. For WebSockets, use a dedicated connection-gateway tier with a connection registry in Redis and pub/sub for routing; the business services stay stateless. For schedulers, use a distributed scheduler or leader election so only one instance runs each job, with job state in a DB.
 
 ---
 
-## 41. Session Management
+## 41. Session Management ⭐⭐⭐
 
 **What it is:** How a system remembers an authenticated user across requests: **server-side sessions** (a session ID cookie → session data in a store), **client-side tokens** (signed JWTs with claims), or **sticky sessions** (in-memory state on one server).
 
@@ -2114,16 +2121,16 @@ Isolate the state. For WebSockets, use a dedicated connection-gateway tier with 
 
 ### Interview Questions
 
-**Q1. JWT vs server-side sessions: which would you use?** ⭐
+**Q1. JWT vs server-side sessions: which would you use?** ⭐⭐⭐
 Server-side sessions for traditional web apps where easy revocation and small cookies matter and one session-store lookup per request is acceptable. JWTs for distributed systems and APIs where services must verify identity without a central lookup. In practice the best of both is a hybrid: short-lived JWT access tokens plus server-side refresh tokens for revocation.
 
-**Q2. How do you revoke a JWT before it expires?** ⭐
+**Q2. How do you revoke a JWT before it expires?** ⭐⭐⭐
 Keep access tokens short-lived (minutes) so revocation happens naturally when the refresh fails; revoke refresh tokens server-side; for immediate revocation, keep a denylist of token IDs (`jti`) in Redis until their expiry, or a per-user "tokens issued before X are invalid" timestamp. That trades some statelessness for control.
 
-**Q3. Why are sticky sessions problematic?** ⭐
+**Q3. Why are sticky sessions problematic?** ⭐⭐
 They tie users to specific servers: load becomes uneven, a server crash or deploy loses the in-memory sessions (users are logged out or lose carts), autoscaling doesn't rebalance existing users, and failover is poor. Externalizing session state removes the need for stickiness.
 
-**Q4. How do you secure session cookies?**
+**Q4. How do you secure session cookies?** ⭐
 `HttpOnly` to block JavaScript access (mitigates XSS token theft), `Secure` for HTTPS only, `SameSite=Lax/Strict` against CSRF (plus CSRF tokens for state-changing forms), a scoped domain and path, reasonable expiry, rotation of the session ID on login and privilege changes, and server-side invalidation on logout.
 
 **Q5. Where should session data live for a global, multi-region app?**
@@ -2131,7 +2138,7 @@ Prefer stateless tokens for authentication so any region can validate them local
 
 ---
 
-## 42. API Design Best Practices
+## 42. API Design Best Practices ⭐⭐⭐
 
 **What it is:** Designing APIs that are consistent, evolvable, secure and efficient: resource modelling, HTTP semantics, error formats, versioning, idempotency, pagination, filtering and documentation.
 
@@ -2170,27 +2177,27 @@ Idempotency-Key: 5b8c6f0e-1d2a-4b2e-9f7a-0c8b2e1f4a11
 
 ### Interview Questions
 
-**Q1. Design the API for a URL shortener.** ⭐
+**Q1. Design the API for a URL shortener.** ⭐⭐⭐
 `POST /v1/urls` with body `{long_url, custom_alias?, expires_at?}` → `201 {short_code, short_url, ...}`. `GET /{short_code}` → `301/302` redirect (302 if you need analytics on every click; 301 is cached by browsers). `GET /v1/urls/{short_code}` → metadata and stats (authenticated). `DELETE /v1/urls/{short_code}`. Add auth (API keys), rate limiting per user, and validation of URLs (block malicious domains).
 
-**Q2. PUT vs PATCH vs POST?** ⭐
+**Q2. PUT vs PATCH vs POST?** ⭐⭐
 POST creates resources or triggers actions; it isn't idempotent by default. PUT replaces the entire resource at a known URI and is idempotent (repeating it gives the same result). PATCH partially updates a resource; it can be idempotent depending on semantics (setting a field vs incrementing). Choosing correctly matters for safe retries.
 
-**Q3. How do you version an API and avoid breaking clients?** ⭐
+**Q3. How do you version an API and avoid breaking clients?** ⭐⭐
 Prefer evolving without versions through additive, backward-compatible changes (new optional fields and endpoints; clients ignore unknown fields). When breaking changes are unavoidable, introduce a new version (URL `/v2`, a header, or dated versions), run both in parallel, communicate deprecation timelines, monitor usage of the old version, and sunset it. Use contract tests to catch accidental breakage.
 
-**Q4. How do you design an API for a long-running operation (video processing, report generation)?** ⭐
+**Q4. How do you design an API for a long-running operation (video processing, report generation)?** ⭐⭐
 Accept the request with `202 Accepted` and return a job ID or status URL. The client polls `GET /jobs/{id}` (with backoff), or provides a webhook URL, or subscribes via WebSocket/SSE for completion. Make submissions idempotent and let results be fetched from the job resource (e.g., a presigned download URL).
 
-**Q5. What makes an API idempotent, and why does it matter?** ⭐
+**Q5. What makes an API idempotent, and why does it matter?** ⭐⭐⭐
 An operation is idempotent if repeating it has the same effect as doing it once. GET, PUT and DELETE are idempotent by HTTP semantics. For POSTs with side effects, clients send an **idempotency key**; the server stores key → result and returns the stored result for retries. That makes retries after timeouts safe (no double charges or duplicate orders).
 
-**Q6. What should a good error response look like?**
+**Q6. What should a good error response look like?** ⭐
 The correct HTTP status plus a consistent machine-readable body: a stable error code, a human-readable message, field-level details for validation errors, a request/trace ID for support, and, where useful, documentation links and retry guidance (`Retry-After`). Never leak stack traces or internal details.
 
 ---
 
-## 43. REST vs GraphQL vs gRPC
+## 43. REST vs GraphQL vs gRPC ⭐⭐⭐
 
 **What it is:** Three common API styles.
 - **REST**: resource-oriented, HTTP-native, usually JSON.
@@ -2220,24 +2227,24 @@ The correct HTTP status plus a consistent machine-readable body: a stable error 
 
 ### Interview Questions
 
-**Q1. REST vs GraphQL: when would you choose each?** ⭐
+**Q1. REST vs GraphQL: when would you choose each?** ⭐⭐⭐
 REST for public APIs, resource-oriented CRUD, and when HTTP caching and simplicity matter. GraphQL when diverse clients (mobile, web) need different shapes of data from many backends, to avoid over-fetching and multiple round trips, with a strongly typed schema as the contract. GraphQL adds server complexity: N+1 resolvers, query cost limits, caching and per-field authorization.
 
-**Q2. Why is gRPC popular for microservice communication?** ⭐
+**Q2. Why is gRPC popular for microservice communication?** ⭐⭐
 Compact binary Protobuf messages (faster serialization, smaller payloads), HTTP/2 multiplexing, generated type-safe clients in many languages, explicit contracts with backward-compatible evolution rules, deadlines and cancellation propagation, and native streaming. It's ideal for high-volume internal calls. It's less suited to public browser-facing APIs.
 
-**Q3. What is the N+1 problem in GraphQL, and how do you solve it?** ⭐
+**Q3. What is the N+1 problem in GraphQL, and how do you solve it?** ⭐⭐
 Resolving a list of N items and then a nested field for each item triggers N extra backend or DB calls (1 for the list + N for the children). Solve it with batching and caching per request (the DataLoader pattern: collect the IDs requested during one tick, fetch them in one query), and with backend endpoints that support batch fetches.
 
-**Q4. How do you protect a GraphQL API from expensive queries?**
+**Q4. How do you protect a GraphQL API from expensive queries?** ⭐
 Query depth and complexity limits (cost analysis), pagination limits on lists, timeouts, persisted queries or allow-listed operations for production clients, rate limiting by query cost rather than request count, and disabling introspection publicly if appropriate.
 
-**Q5. What are the challenges of load balancing gRPC?**
+**Q5. What are the challenges of load balancing gRPC?** ⭐
 gRPC multiplexes many requests over long-lived HTTP/2 connections. An L4 load balancer balances connections, not requests, so a client may send all its traffic to one backend. Use L7 load balancing (Envoy, a service mesh, ALB with gRPC support) or client-side load balancing with name resolution, plus maximum connection age so clients reconnect and rebalance.
 
 ---
 
-## 44. Pagination: Offset vs Cursor
+## 44. Pagination: Offset vs Cursor ⭐⭐
 
 **What it is:** Returning large result sets in pages.
 - **Offset pagination**: `LIMIT 20 OFFSET 40`, i.e. "page 3".
@@ -2273,16 +2280,16 @@ LIMIT 20;
 
 ### Interview Questions
 
-**Q1. Offset vs cursor pagination: which is better?** ⭐
+**Q1. Offset vs cursor pagination: which is better?** ⭐⭐⭐
 Cursor (keyset) pagination for large or frequently changing datasets and infinite scroll: constant-time seeks via the index, and stable results when rows are inserted. Offset pagination for small datasets, or when users need to jump to arbitrary page numbers. Offset gets slower with depth and can duplicate or skip items as data changes.
 
-**Q2. Why is `OFFSET 1000000` slow?** ⭐
+**Q2. Why is `OFFSET 1000000` slow?** ⭐⭐
 The database must read and discard the first million rows in sort order before returning the page, so the cost grows linearly with the offset, even with an index. Keyset pagination instead seeks directly to the position after the last seen key using the index.
 
-**Q3. How do you implement cursor pagination when the sort column isn't unique?**
+**Q3. How do you implement cursor pagination when the sort column isn't unique?** ⭐
 Add a unique tie-breaker (usually the primary key) to both the `ORDER BY` and the cursor: `ORDER BY created_at DESC, id DESC` and `WHERE (created_at, id) < (:c, :i)`. Create a composite index on `(created_at, id)`. That guarantees a deterministic order and no duplicates or skips.
 
-**Q4. How do you paginate results that come from multiple shards?**
+**Q4. How do you paginate results that come from multiple shards?** ⭐
 Each shard returns its next k items for the query (keyset by the global sort key); the aggregator merges them (k-way merge) and returns the top k with a composite cursor recording the last position per shard (or the global sort key if it's comparable across shards). Alternatively, query a global secondary index or search engine that already holds the merged order.
 
 **Q5. Should an API return the total count?**
@@ -2290,7 +2297,7 @@ Only if it's cheap or really needed. `COUNT(*)` over large, filtered tables is e
 
 ---
 
-## 45. Sync vs Async Inter-Service Communication
+## 45. Sync vs Async Inter-Service Communication ⭐⭐⭐
 
 **What it is:** **Synchronous** communication: the caller sends a request (HTTP/gRPC) and waits for the response. **Asynchronous** communication: the caller sends a message or event (queue/stream) and continues; the response, if any, comes later.
 
@@ -2324,24 +2331,24 @@ Availability in a synchronous chain multiplies: 5 services at 99.9% each ≈ 99.
 
 ### Interview Questions
 
-**Q1. When do you use synchronous vs asynchronous communication between services?** ⭐
+**Q1. When do you use synchronous vs asynchronous communication between services?** ⭐⭐⭐
 Synchronous when the caller needs an immediate answer to continue (reads, validations on the user's critical path). Asynchronous when the work can complete later, involves multiple consumers, is slow or unreliable, or traffic is spiky: notifications, order fulfilment steps, analytics, integrations. Most systems mix them: synchronous reads, asynchronous workflows.
 
-**Q2. What is a cascading failure, and how do you prevent it?** ⭐
+**Q2. What is a cascading failure, and how do you prevent it?** ⭐⭐⭐
 A failure or slowdown in one service propagates to its callers (threads and connections exhausted waiting), then to their callers, until the whole system degrades. Prevent it with timeouts at every hop, circuit breakers, bulkheads (separate pools per dependency), load shedding, bounded retries with jitter, fallbacks, async decoupling, and avoiding deep synchronous call chains.
 
-**Q3. How do you calculate the availability of a synchronous call chain?** ⭐
+**Q3. How do you calculate the availability of a synchronous call chain?** ⭐⭐
 Multiply the availabilities of the hard dependencies: four services at 99.9% each → 0.999⁴ ≈ 99.6%. Each extra synchronous dependency lowers the total, which argues for fewer hard dependencies, caching their responses, and making non-critical calls asynchronous or optional.
 
-**Q4. How do you return a result to a client when processing is asynchronous?**
+**Q4. How do you return a result to a client when processing is asynchronous?** ⭐⭐
 Return `202 Accepted` with an operation ID; the client polls a status endpoint, receives a webhook, or gets a push via WebSocket/SSE when it's done. Internally, request/reply messaging can use correlation IDs and reply queues. Make the operation idempotent so client retries don't duplicate the work.
 
-**Q5. What are the downsides of going fully asynchronous?**
+**Q5. What are the downsides of going fully asynchronous?** ⭐
 Eventual consistency (users may see intermediate states), harder debugging and tracing, message ordering and duplicate handling, more infrastructure (brokers, DLQs), harder end-to-end testing, and complex error handling (compensations instead of simple error responses). Use async where its benefits clearly matter.
 
 ---
 
-## 46. Service Discovery
+## 46. Service Discovery ⭐
 
 **What it is:** How services find the network locations (IP:port) of other services' healthy instances in dynamic environments where instances come and go (autoscaling, deployments, failures).
 
@@ -2365,7 +2372,7 @@ Eventual consistency (users may see intermediate states), harder debugging and t
 
 ### Interview Questions
 
-**Q1. What is service discovery, and why is it needed?** ⭐
+**Q1. What is service discovery, and why is it needed?** ⭐⭐
 A mechanism for services to find the current addresses of healthy instances of other services. In cloud and container environments, instances are ephemeral (autoscaling, deploys, failures change their IPs), so static configuration breaks. Discovery provides dynamic registration, health-aware lookup and load balancing.
 
 **Q2. Client-side vs server-side discovery?** ⭐
@@ -2382,7 +2389,7 @@ Caching: clients and resolvers may cache records beyond the TTL and keep calling
 
 ---
 
-## 47. Serialization & Schema Evolution
+## 47. Serialization & Schema Evolution ⭐
 
 **What it is:** **Serialization** converts data to bytes for storage or transmission: JSON, XML, **Protobuf**, **Avro**, Thrift, MessagePack. **Schema evolution** is changing data structures over time without breaking existing producers, consumers or stored data.
 
@@ -2415,7 +2422,7 @@ Caching: clients and resolvers may cache records beyond the TTL and keep calling
 
 ### Interview Questions
 
-**Q1. JSON vs Protobuf: when would you use each?** ⭐
+**Q1. JSON vs Protobuf: when would you use each?** ⭐⭐
 JSON for public and browser-facing APIs, debugging-friendly integrations and flexible payloads. Protobuf for internal high-throughput service calls (gRPC) and events where size and speed matter and strict, evolvable contracts are valuable. Protobuf messages are typically several times smaller and faster to parse.
 
 **Q2. What are backward and forward compatibility?** ⭐
@@ -2424,7 +2431,7 @@ Backward compatibility: consumers using the new schema can read data written wit
 **Q3. How do you safely evolve a Protobuf schema?** ⭐
 Add new fields with new field numbers; never change or reuse existing field numbers or types; mark deleted fields and numbers as `reserved`; avoid `required` (removed in proto3); and make sure consumers handle missing fields with defaults. Deploy consumers that understand new fields before producers start relying on them.
 
-**Q4. What is a schema registry, and why use one with Kafka?**
+**Q4. What is a schema registry, and why use one with Kafka?** ⭐
 A central service storing versioned schemas for topics. Producers register and validate schemas against compatibility rules before publishing, messages carry a small schema ID instead of the full schema, and consumers fetch schemas by ID to deserialize. It prevents breaking changes from reaching consumers and documents event contracts.
 
 **Q5. How do you handle a breaking change you can't avoid?**
@@ -2460,13 +2467,13 @@ Use the expand–contract approach: introduce a new field or event version along
 **Q1. When should you use compression, and what's the trade-off?** ⭐
 When bandwidth, storage or I/O is the bottleneck or the main cost: API responses over slow networks, CDN egress, Kafka, logs, backups, data lakes. The trade-off is CPU time (and some latency) for smaller size. Choose fast codecs (LZ4, Snappy, low-level zstd) for hot real-time paths and high-ratio codecs (Brotli, high-level zstd) for static or archival data.
 
-**Q2. gzip vs Brotli vs zstd?** ⭐
+**Q2. gzip vs Brotli vs zstd?**
 gzip is universally supported with a decent ratio. Brotli achieves better ratios for web text and is ideal for static assets compressed ahead of time, but it's slower to compress at high levels. zstd offers a wide range of levels with excellent speed-to-ratio balance, which makes it the modern default for internal data (Kafka, storage, logs); browser support for zstd over HTTP is newer.
 
 **Q3. Why is batching important for compression in Kafka?**
 Compression finds repeated patterns; a single small message has few, while a batch of many similar messages (same keys and field names) compresses far better. Kafka producers compress whole record batches, so tuning `batch.size` and `linger.ms` improves ratios and throughput, and brokers store the batches compressed.
 
-**Q4. Why is columnar storage (Parquet) so efficient for analytics?**
+**Q4. Why is columnar storage (Parquet) so efficient for analytics?** ⭐
 Values of one column are stored together, so they're similar: dictionary encoding, run-length encoding and compression work extremely well. Queries read only the needed columns (projection pushdown) and skip row groups using min/max statistics (predicate pushdown), which cuts I/O dramatically compared with row formats like CSV or JSON.
 
 **Q5. When should you not compress?**
@@ -2474,7 +2481,7 @@ For already-compressed formats (images, video, archives); for tiny payloads wher
 
 ---
 
-## 49. Auto-Scaling
+## 49. Auto-Scaling ⭐⭐
 
 **What it is:** Automatically adjusting capacity (instances, pods, functions, DB capacity) to match demand.
 - **Reactive scaling** is based on current metrics.
@@ -2504,19 +2511,19 @@ For already-compressed formats (images, video, archives); for tiny payloads wher
 
 ### Interview Questions
 
-**Q1. How does auto-scaling work, and what metrics would you scale on?** ⭐
+**Q1. How does auto-scaling work, and what metrics would you scale on?** ⭐⭐⭐
 A controller monitors metrics and adds or removes capacity to keep them within targets. Choose metrics that reflect saturation for the workload: CPU for compute-heavy services, requests per instance or p99 latency for I/O-bound APIs, and queue depth or oldest-message age for workers. Combine them with min/max limits, cooldowns and health checks.
 
-**Q2. Why might auto-scaling fail to handle a sudden traffic spike?** ⭐
+**Q2. Why might auto-scaling fail to handle a sudden traffic spike?** ⭐⭐
 Scaling lag (metrics aggregation + decision + instance boot + warm-up takes minutes), instance limits or quotas, unavailable node capacity, slow application startup (JIT, cache warming), and downstream bottlenecks (the DB can't take more connections). Mitigate with pre-scaling, warm pools, headroom, rate limiting and queues to absorb bursts, faster startup, and load shedding.
 
-**Q3. How do you scale queue workers?** ⭐
+**Q3. How do you scale queue workers?** ⭐⭐
 On queue depth (messages per worker) or the age of the oldest message (latency SLO), using KEDA, custom HPA metrics or cloud-native integrations. Respect downstream limits (max workers so the DB isn't overwhelmed), process in batches, and make sure scale-in lets workers finish or release in-flight messages (visibility timeouts) gracefully.
 
-**Q4. What is flapping, and how do you prevent it?**
+**Q4. What is flapping, and how do you prevent it?** ⭐
 Rapid repeated scaling up and down when the metric oscillates around the threshold, wasting resources and causing instability. Prevent it with stabilization windows and cooldowns, separate scale-up and scale-down thresholds (hysteresis), scaling down more conservatively than up, and smoothing metrics over longer windows.
 
-**Q5. Can you auto-scale a database?**
+**Q5. Can you auto-scale a database?** ⭐
 Partially. Read replicas can be added (with replication lag and warm-up), and some managed or serverless databases scale compute automatically (Aurora Serverless, DynamoDB on-demand, serverless Postgres offerings). Write capacity of a single-primary relational DB scales only vertically or through sharding, which isn't instant. Design for the data tier being the slowest part to scale.
 
 ---
@@ -2525,7 +2532,7 @@ Partially. Read replicas can be added (with replication lag and warm-up), and so
 
 ---
 
-## 50. Caching Strategies
+## 50. Caching Strategies ⭐⭐⭐
 
 **What it is:** Storing copies of frequently accessed data in a faster layer (memory) to reduce latency and load on the source of truth. Strategies define **who loads the cache and when writes reach the DB**.
 
@@ -2565,27 +2572,27 @@ def update_user(user_id, data):
 
 ### Interview Questions
 
-**Q1. Explain cache-aside, write-through and write-back.** ⭐
+**Q1. Explain cache-aside, write-through and write-back.** ⭐⭐⭐
 Cache-aside: the app reads from the cache, on a miss loads from the DB and fills the cache; on writes it updates the DB and invalidates the cache. Write-through: writes go to the cache and the DB synchronously, so the cache stays fresh but writes are slower. Write-back: writes go to the cache and are flushed asynchronously to the DB, so writes are very fast but data can be lost if the cache dies before the flush.
 
-**Q2. Which caching strategy would you use for a user-profile service?** ⭐
+**Q2. Which caching strategy would you use for a user-profile service?** ⭐⭐⭐
 Cache-aside with Redis: profiles are read far more often than written and tolerate brief staleness. TTL around 1 hour (with jitter) as a safety net, invalidate on update (delete the key after the DB commit), and use read-your-writes for the user who just updated (read from the DB, or skip the cache briefly). The DB remains the source of truth.
 
-**Q3. Why delete the cache entry on update instead of updating it?** ⭐
+**Q3. Why delete the cache entry on update instead of updating it?** ⭐⭐
 Concurrent requests can interleave: request A reads the old value from the DB, request B updates the DB and sets the cache to the new value, then A writes the old value into the cache, leaving it stale indefinitely. Deleting the key means the next read loads the current value. Small race windows remain, which TTLs, versioned keys or delayed double-delete further reduce.
 
-**Q4. What data should NOT be cached?**
+**Q4. What data should NOT be cached?** ⭐⭐
 Data requiring strong consistency (balances, inventory at checkout, permissions right after a change, unless you have reliable invalidation), highly volatile data that changes faster than it's read, low-reuse data (unique queries, write-once logs), large objects that would evict hot data, and sensitive data unless the cache is secured appropriately.
 
-**Q5. What happens if the cache goes down?**
+**Q5. What happens if the cache goes down?** ⭐⭐
 With cache-aside, requests fall through to the DB, which may not handle the full load, causing a cascading failure. Mitigations: a replicated or clustered cache with automatic failover, circuit breakers and rate limiting on DB fallback, request coalescing, local in-process caches as a second layer, and capacity planning so the DB can handle at least degraded traffic. Warm the cache gradually after recovery.
 
-**Q6. How do you measure whether a cache is effective?**
+**Q6. How do you measure whether a cache is effective?** ⭐
 Hit ratio (overall and per key pattern), latency improvement (p50/p99 with and without), DB load reduction, eviction rate (too high means the cache is too small or the TTLs are wrong), memory usage, and staleness incidents. A cache with a low hit ratio adds latency and complexity for no benefit.
 
 ---
 
-## 51. Cache Invalidation, TTLs & Eviction Policies
+## 51. Cache Invalidation, TTLs & Eviction Policies ⭐⭐⭐
 
 **What it is:**
 - **Invalidation** removes or updates cached data when the source changes.
@@ -2625,24 +2632,24 @@ Hit ratio (overall and per key pattern), latency improvement (p50/p99 with and w
 
 ### Interview Questions
 
-**Q1. How do you keep a cache consistent with the database?** ⭐
+**Q1. How do you keep a cache consistent with the database?** ⭐⭐⭐
 Combine mechanisms: invalidate (delete) keys after DB commits, or via change-data-capture events so every write path is covered; use TTLs as a safety net that bounds staleness; use versioned keys for immutable snapshots; and accept eventual consistency where it's acceptable. For data needing strong consistency, read from the DB (or use write-through with careful ordering).
 
-**Q2. LRU vs LFU: when would you use each?** ⭐
+**Q2. LRU vs LFU: when would you use each?** ⭐⭐⭐
 LRU evicts what hasn't been used recently, which suits workloads where recently accessed items are likely to be accessed again (sessions, recent content). LFU evicts the least frequently used items, which is better when popularity is stable over time and to resist cache pollution from one-time scans (a crawler touching every product). Many systems use LRU by default; Redis supports both.
 
-**Q3. How do you choose TTL values?** ⭐
+**Q3. How do you choose TTL values?** ⭐⭐
 Based on how stale the data can be and how often it changes: config and reference data can use hours; user profiles minutes to an hour; prices or availability seconds to minutes (or event-driven invalidation). Add jitter to avoid synchronized expiry, and pair long TTLs with explicit invalidation so freshness doesn't depend on the TTL alone.
 
-**Q4. What is negative caching?**
+**Q4. What is negative caching?** ⭐
 Caching the fact that something doesn't exist ("user 999 not found") for a short TTL. It protects the DB from repeated misses, whether from buggy clients or attackers probing random IDs (cache penetration). Keep the TTL short so newly created items appear quickly, or invalidate the negative entry on creation.
 
-**Q5. How does CDC-based cache invalidation work?**
+**Q5. How does CDC-based cache invalidation work?** ⭐
 The database's change log (Postgres WAL, MySQL binlog) is streamed by a CDC tool (Debezium, DynamoDB Streams) into Kafka. An invalidation consumer maps each changed row to the affected cache keys and deletes them. It catches every write (all services, scripts, admin fixes), decouples writers from cache logic, and has a small propagation delay (usually sub-second to seconds).
 
 ---
 
-## 52. Cache Stampede, Thundering Herd, Penetration & Avalanche
+## 52. Cache Stampede, Thundering Herd, Penetration & Avalanche ⭐⭐⭐
 
 **What it is:** Failure modes where caches stop protecting the database.
 - **Stampede / dogpile**: a hot key expires and many concurrent requests miss at once and all hit the DB.
@@ -2684,24 +2691,24 @@ def get_with_protection(key, loader, ttl=300):
 
 ### Interview Questions
 
-**Q1. What is a cache stampede, and how do you prevent it?** ⭐
+**Q1. What is a cache stampede, and how do you prevent it?** ⭐⭐⭐
 When a popular cache entry expires (or is evicted), many concurrent requests miss at the same moment and all query the database to rebuild it, potentially overloading it. Prevent it with request coalescing or single-flight (one rebuild, others wait or get stale data), distributed locks or leases on rebuild, stale-while-revalidate, probabilistic early refresh before expiry, and TTL jitter.
 
-**Q2. What is cache penetration, and how do you stop it?** ⭐
+**Q2. What is cache penetration, and how do you stop it?** ⭐⭐
 Requests for keys that exist in neither the cache nor the DB (e.g., random IDs from an attacker), so every request hits the DB. Stop it with negative caching (short TTL for "not found"), a Bloom filter of valid IDs checked before the cache and DB, input validation (ID format checks), and rate limiting suspicious clients.
 
-**Q3. What is a cache avalanche?** ⭐
+**Q3. What is a cache avalanche?** ⭐⭐
 A large portion of the cache becomes unavailable at once, because many keys share the same TTL and expire together, or the cache cluster crashes, so the DB suddenly gets all the traffic. Mitigate with randomized TTLs, highly available cache clusters (replicas, multi-AZ), multi-level caching (local + distributed), circuit breakers and request throttling for DB fallback, and controlled cache warm-up after recovery.
 
-**Q4. What is stale-while-revalidate?**
+**Q4. What is stale-while-revalidate?** ⭐
 Serving a cached value that has just expired (within a grace window) while refreshing it in the background. Users get fast responses, only one background refresh happens, and the DB never sees a burst of misses. It's used in HTTP caching (`Cache-Control: stale-while-revalidate`) and in application caches.
 
-**Q5. How does a Bloom filter help with cache penetration?**
+**Q5. How does a Bloom filter help with cache penetration?** ⭐
 A Bloom filter is a compact probabilistic set. If it says a key is absent, it definitely is, so the request can be rejected immediately without touching the cache or DB. False positives are possible (rarely letting a bad key through), but there are no false negatives. Keep it updated when new keys are created, and rebuild it periodically if keys get deleted (standard Bloom filters don't support deletion).
 
 ---
 
-## 53. Hot Keys, Hotspots & the Celebrity Problem
+## 53. Hot Keys, Hotspots & the Celebrity Problem ⭐⭐⭐
 
 **What it is:** A **hot key** or **hotspot** is a single key, partition or shard receiving a disproportionate share of traffic, overwhelming one node while others sit idle. The **celebrity problem** is the social-media version: a user with millions of followers makes fan-out or reads to one entity extremely expensive.
 
@@ -2726,24 +2733,24 @@ A Bloom filter is a compact probabilistic set. If it says a key is absent, it de
 
 ### Interview Questions
 
-**Q1. What is a hot key, and how do you handle it?** ⭐
+**Q1. What is a hot key, and how do you handle it?** ⭐⭐⭐
 A key receiving disproportionately high traffic, overloading the single cache node or DB shard that owns it. For reads: cache it locally on app servers with short TTLs, replicate it under multiple key names across nodes and pick one randomly, use CDN or micro-caching, and coalesce requests. For writes: split it into sharded sub-keys, batch updates, or use approximate structures.
 
-**Q2. How would you implement a like counter for a viral post?** ⭐
+**Q2. How would you implement a like counter for a viral post?** ⭐⭐⭐
 Avoid a single row updated millions of times. Options: sharded counters (N sub-counters with random increments, summed on read and cached), buffering increments in Redis (`INCR`) and periodically flushing aggregates to the DB, or event streaming (likes to Kafka, aggregated by a stream processor). Store the like relationship (user → post) separately for "did I like this?" and dedup. Display approximate counts for huge numbers.
 
-**Q3. What is the celebrity problem in news feeds?** ⭐
+**Q3. What is the celebrity problem in news feeds?** ⭐⭐⭐
 With fan-out on write, a post from a user with 50M followers triggers 50M feed insertions: slow, expensive, and spiky. The fix is a hybrid model: fan out on write for regular users, but don't fan out for celebrities. Instead, at read time, merge the celebrity posts (fetched from their recent-posts cache) into the user's precomputed feed.
 
-**Q4. How do you avoid hot partitions when choosing a shard key?** ⭐
+**Q4. How do you avoid hot partitions when choosing a shard key?** ⭐⭐
 Pick a high-cardinality key with an even access distribution (user ID, order ID) rather than low-cardinality or monotonic keys (country, date, auto-increment). For time-series, prefix or salt with a hash or bucket number to spread writes across partitions. Monitor partition metrics, and design for splitting hot partitions or moving large tenants.
 
-**Q5. How do you handle inventory for a flash-sale product with very high contention?**
+**Q5. How do you handle inventory for a flash-sale product with very high contention?** ⭐⭐
 Don't let every request hit one DB row. Pre-load the inventory into Redis and decrement atomically (Lua/`DECR`, rejecting below zero), or split stock into multiple buckets/shards. Admit users through a queue or waiting room, and process orders asynchronously with idempotency. Reconcile Redis with the DB as the source of truth and handle payment timeouts by releasing reserved stock.
 
 ---
 
-## 54. Distributed Caching: Redis vs Memcached
+## 54. Distributed Caching: Redis vs Memcached ⭐⭐
 
 **What it is:** Shared, in-memory key-value caches accessible over the network by many app servers. **Memcached** is a simple, multi-threaded, pure cache. **Redis** (and its open-source fork **Valkey**) is an in-memory data-structure server with persistence, replication, clustering, pub/sub, scripting and streams.
 
@@ -2783,27 +2790,27 @@ Don't let every request hit one DB row. Pre-load the inventory into Redis and de
 
 ### Interview Questions
 
-**Q1. Redis vs Memcached: which would you choose?** ⭐
+**Q1. Redis vs Memcached: which would you choose?** ⭐⭐⭐
 Redis for most cases: rich data structures (sorted sets, hashes, streams), persistence, replication and clustering with failover, Lua scripting and atomic operations. That covers caching plus rate limiting, leaderboards, sessions and locks. Memcached for a pure, simple, multi-threaded object cache where its simplicity and memory efficiency for large blob caches are attractive.
 
-**Q2. How does Redis Cluster distribute data?** ⭐
+**Q2. How does Redis Cluster distribute data?** ⭐⭐
 Keys are hashed with CRC16 into 16,384 hash slots; slots are assigned to primary nodes, each with replicas. Clients route commands to the right node (redirected with `MOVED` when slots migrate). Multi-key operations need all keys in the same slot, which you get by using hash tags (`{user42}:...`). Resharding moves slots between nodes online.
 
-**Q3. Can Redis lose data?** ⭐
+**Q3. Can Redis lose data?** ⭐⭐
 Yes. Replication is asynchronous, so a primary can acknowledge a write and crash before replicating it, and the promoted replica won't have it. Persistence (RDB snapshots, AOF with `everysec`) can lose the last second or more on a crash. `WAIT` can make writes synchronous to N replicas but doesn't guarantee consistency during failover. So treat Redis as a cache or for loss-tolerant data, not as the only store of critical records, unless you use a durable variant (e.g., Amazon MemoryDB).
 
-**Q4. How would you build a real-time leaderboard with Redis?** ⭐
+**Q4. How would you build a real-time leaderboard with Redis?** ⭐⭐
 A sorted set per leaderboard: `ZINCRBY lb:weekly <points> <user_id>` on score events, `ZREVRANGE lb:weekly 0 99 WITHSCORES` for the top 100, `ZREVRANK lb:weekly <user>` for a user's rank (all O(log N)). Shard by game or region for huge user counts, persist scores to a DB for durability, and rotate keys with TTLs for weekly or daily boards.
 
-**Q5. Why is Redis fast despite being (mostly) single-threaded?**
+**Q5. Why is Redis fast despite being (mostly) single-threaded?** ⭐⭐
 All data is in memory; operations are simple and O(1) or O(log N); there's no lock contention because one thread executes commands sequentially; it uses efficient event-loop I/O multiplexing (epoll); and its data structures are compact. The flip side: one slow command (`KEYS *`, huge `ZRANGE`, big Lua scripts) blocks everything. Avoid O(N) commands on big keys.
 
-**Q6. What are common Redis pitfalls in production?**
+**Q6. What are common Redis pitfalls in production?** ⭐
 Big keys (huge hashes or lists causing latency spikes and slow migrations), hot keys overloading one shard, `KEYS *` or other O(N) commands blocking the server, missing TTLs causing memory to fill up, using it as a durable database without accepting its loss semantics, the wrong eviction policy (`noeviction` causing write errors), and not planning for failover behaviour in clients.
 
 ---
 
-## 55. Multi-Level Caching
+## 55. Multi-Level Caching ⭐
 
 **What it is:** Layering caches along the request path (browser → CDN → API gateway → application in-process cache → distributed cache → database buffer pool and OS page cache), each catching requests before they reach slower layers.
 
@@ -2842,16 +2849,16 @@ Disk
 
 ### Interview Questions
 
-**Q1. Where can you cache data in a typical web architecture?** ⭐
+**Q1. Where can you cache data in a typical web architecture?** ⭐⭐
 In the client or browser (HTTP caching), the CDN edge, the reverse proxy or API gateway, in-process application memory (L1), a distributed cache like Redis (L2), and inside the database (buffer pool, query results) and OS page cache. Choose the layer closest to the user that can still be invalidated correctly and safely shared.
 
-**Q2. Why use both a local in-process cache and Redis?** ⭐
+**Q2. Why use both a local in-process cache and Redis?** ⭐⭐
 A local cache is the fastest (microseconds, no network) and absorbs hot keys without hitting Redis; Redis is shared across instances and survives app restarts. Together they reduce latency and protect Redis from hot-key overload. The cost is consistency: local caches need short TTLs or pub/sub invalidation.
 
-**Q3. How do you invalidate data cached in many app instances?**
+**Q3. How do you invalidate data cached in many app instances?** ⭐
 Publish invalidation events (Redis pub/sub, Kafka) that every instance subscribes to, deleting the key locally; keep short TTLs as a fallback; or use versioned keys, where instances check a cheap version number in Redis before using local data. Accept small staleness windows for non-critical data.
 
-**Q4. What's the risk of caching at the CDN for authenticated APIs?**
+**Q4. What's the risk of caching at the CDN for authenticated APIs?** ⭐
 Serving one user's personalized response to another user, a data leak. Prevent it with `Cache-Control: private, no-store` on personalized responses, cache keys that include the auth context only when safe, splitting public and private data into separate endpoints, and never caching responses that set cookies.
 
 **Q5. How do you reason about end-to-end staleness with several cache layers?**
@@ -2859,7 +2866,7 @@ The worst case is roughly the sum of TTLs along the path (CDN 60 s + L2 300 s + 
 
 ---
 
-## 56. SQL vs NoSQL & Choosing a Database
+## 56. SQL vs NoSQL & Choosing a Database ⭐⭐⭐
 
 **What it is:**
 - **SQL (relational)** databases (PostgreSQL, MySQL, Oracle, SQL Server) store data in tables with schemas, support joins and ACID transactions, and are queried with SQL.
@@ -2894,27 +2901,27 @@ The worst case is roughly the sum of TTLs along the path (CDN 60 s + L2 300 s + 
 
 ### Interview Questions
 
-**Q1. SQL vs NoSQL: how do you choose?** ⭐
+**Q1. SQL vs NoSQL: how do you choose?** ⭐⭐⭐
 Start from the access patterns and requirements. Choose SQL when you need ACID transactions, relationships and joins, ad-hoc queries and reporting, and the scale fits a primary + replicas, or distributed SQL. Choose NoSQL when you need massive horizontal scale or write throughput with simple, known access patterns (key lookups, time-ordered partitions), flexible schemas, or low-latency global distribution. Many systems use both.
 
-**Q2. Can relational databases scale?** ⭐
+**Q2. Can relational databases scale?** ⭐⭐
 Yes, quite far: vertical scaling, read replicas, connection pooling, caching, partitioning tables, and application-level or middleware sharding (Vitess for MySQL, Citus for Postgres). Distributed SQL databases (Spanner, CockroachDB, YugabyteDB) scale writes horizontally while keeping SQL and transactions. The "SQL doesn't scale" claim is outdated. The real trade-off is operational complexity and cross-shard operations.
 
-**Q3. Which database would you use for a chat application's messages?** ⭐
+**Q3. Which database would you use for a chat application's messages?** ⭐⭐⭐
 A wide-column store (Cassandra/ScyllaDB) or another partitioned store keyed by `(conversation_id, time bucket)` with messages clustered by time. That gives very high write throughput, efficient "latest N messages in a conversation" queries, horizontal scaling and TTL support. User profiles and relationships can stay in a relational DB; media goes to object storage.
 
-**Q4. What are the trade-offs of using a document database like MongoDB?**
+**Q4. What are the trade-offs of using a document database like MongoDB?** ⭐⭐
 Pros: flexible schema, natural mapping to application objects (nested documents avoid joins), horizontal sharding, rich querying and secondary indexes. Cons: denormalized data duplicates information and complicates updates, cross-document transactions and joins are more limited and costly, schema discipline moves into the application, and poorly chosen shard keys cause hotspots.
 
-**Q5. What is polyglot persistence, and what's its cost?**
+**Q5. What is polyglot persistence, and what's its cost?** ⭐
 Using multiple database technologies, each fitting a specific need: Postgres for orders, Redis for sessions, Elasticsearch for search, S3 for media, Cassandra for events. The cost: more systems to operate, secure, back up and monitor; data synchronization between stores (CDC, events); and team expertise spread thin. Add stores only for clear needs.
 
-**Q6. What is NewSQL / distributed SQL?**
+**Q6. What is NewSQL / distributed SQL?** ⭐
 Databases offering a SQL interface and ACID transactions while scaling horizontally across nodes and regions: Google Spanner, CockroachDB, YugabyteDB, TiDB, Amazon Aurora DSQL. They use consensus (Raft/Paxos) per data range and sophisticated time or ordering mechanisms. They fit globally distributed transactional workloads, at the cost of higher write latency (consensus round trips) and operational and financial cost.
 
 ---
 
-## 57. NoSQL Database Types
+## 57. NoSQL Database Types ⭐⭐
 
 **What it is:** The main NoSQL families: **key-value**, **document**, **wide-column**, **graph**, **time-series**, plus **search** and **vector** stores. Each is optimized for a specific data shape and access pattern.
 
@@ -2950,16 +2957,16 @@ CREATE TABLE messages_by_channel (
 
 ### Interview Questions
 
-**Q1. Explain the types of NoSQL databases with use cases.** ⭐
+**Q1. Explain the types of NoSQL databases with use cases.** ⭐⭐⭐
 Key-value (Redis, DynamoDB): fast lookups by key for sessions, caches and carts. Document (MongoDB): flexible JSON documents for catalogs, profiles and content. Wide-column (Cassandra): huge write volumes, partitioned by key and sorted within the partition, for messaging, IoT and feeds. Graph (Neo4j): relationship traversal for social networks, recommendations and fraud detection. Plus time-series stores for metrics, and search and vector stores for text and semantic retrieval.
 
-**Q2. When would you use a graph database?** ⭐
+**Q2. When would you use a graph database?** ⭐⭐
 When the main queries traverse relationships of variable depth: friends of friends, shortest paths, recommendation via shared connections, fraud rings, access-control hierarchies, knowledge graphs. Relational joins become expensive and complex at depth; graph DBs store adjacency directly, making traversals efficient. For simple one-hop relationships, a relational DB is fine.
 
-**Q3. How do you model data in Cassandra?** ⭐
+**Q3. How do you model data in Cassandra?** ⭐⭐
 Query-first: list the queries, then create one table per query with denormalized data. Choose a partition key that distributes load evenly and keeps partitions bounded in size (add time buckets), and clustering columns for sort order within a partition. Avoid joins, scatter-gather queries across partitions, and unbounded partitions; use TTLs for expiring data.
 
-**Q4. Why use a time-series database instead of a regular one?**
+**Q4. Why use a time-series database instead of a regular one?** ⭐
 Time-series DBs are optimized for append-heavy timestamped writes, efficient compression of sequential values, time-window aggregation queries, retention policies and downsampling (keep minute data for a week, hourly for a year). General databases struggle with the ingest rate, storage efficiency and query speed for metrics at scale.
 
 **Q5. DynamoDB is key-value or document?**
@@ -2967,7 +2974,7 @@ Both. Items are accessed by a primary key (partition key, optional sort key), li
 
 ---
 
-## 58. Database Indexing
+## 58. Database Indexing ⭐⭐⭐
 
 **What it is:** An **index** is an auxiliary data structure (usually a **B+tree**, sometimes hash, GIN, GiST, bitmap, or LSM-based) that lets the database find rows without scanning the whole table, at the cost of extra storage and slower writes.
 
@@ -3007,27 +3014,27 @@ CREATE INDEX idx_orders_cust_status_created
 
 ### Interview Questions
 
-**Q1. How does a database index work?** ⭐
+**Q1. How does a database index work?** ⭐⭐⭐
 Most indexes are B+trees: a balanced tree whose sorted keys point to row locations (or to the rows themselves, in clustered indexes). A lookup traverses from root to leaf in O(log n) instead of scanning every row; leaf nodes are linked, so range scans and ordering are efficient. The index must be updated on every write, which costs write speed and storage.
 
-**Q2. How do you design a composite index?** ⭐
+**Q2. How do you design a composite index?** ⭐⭐⭐
 Order the columns by how the query uses them: equality-filtered columns first (most selective first, usually), then range or sort columns, and optionally include the selected columns to make it covering. The leftmost-prefix rule means `(a, b, c)` helps queries on `a` or `a, b`, not `b` alone. Design indexes from your most important queries, and verify with `EXPLAIN`.
 
-**Q3. What is a covering index?** ⭐
+**Q3. What is a covering index?** ⭐⭐
 An index containing every column a query needs (filter, sort and selected columns), so the database answers the query from the index alone without fetching table rows (an index-only scan). That cuts I/O substantially for hot queries. The cost is a larger index and more write overhead.
 
-**Q4. Why not index every column?** ⭐
+**Q4. Why not index every column?** ⭐⭐
 Every index must be updated on inserts, updates and deletes, which slows writes and increases lock and I/O work; indexes consume storage and memory (competing with hot data in the buffer pool); and the optimizer may pick poorly among many indexes. Index for actual query patterns and drop unused ones.
 
-**Q5. Why might a query not use an existing index?**
+**Q5. Why might a query not use an existing index?** ⭐⭐
 A function or cast on the indexed column (`LOWER(email)`, comparing a string column to a number), a leading-wildcard `LIKE`, low selectivity (the optimizer prefers a scan when most rows match), a column order that doesn't match the leftmost prefix, stale statistics, `OR` conditions across different columns, or small tables where scans are cheaper. Check with `EXPLAIN` and fix with expression indexes, rewritten queries or updated statistics.
 
-**Q6. Local vs global secondary indexes in a sharded database?**
+**Q6. Local vs global secondary indexes in a sharded database?** ⭐
 Local indexes live on each shard and index only that shard's data. Writes stay local, but a query by the indexed field must scatter to all shards and gather the results. Global indexes are partitioned by the indexed value, so lookups go to one partition, but every write may update an index on another shard, usually asynchronously (eventual consistency), as with DynamoDB GSIs.
 
 ---
 
-## 59. Storage Engines: B-Tree vs LSM-Tree, WAL, MVCC
+## 59. Storage Engines: B-Tree vs LSM-Tree, WAL, MVCC ⭐⭐
 
 **What it is:**
 - **B-tree engines** (InnoDB, PostgreSQL heap + B-tree indexes) update pages in place and are optimized for reads.
@@ -3065,16 +3072,16 @@ LSM read path:   MemTable → recent SSTables → older SSTables (Bloom filters 
 
 ### Interview Questions
 
-**Q1. B-tree vs LSM-tree: when is each better?** ⭐
+**Q1. B-tree vs LSM-tree: when is each better?** ⭐⭐⭐
 B-trees update data in place in a balanced tree: reads are fast and predictable, and they're good for read-heavy transactional workloads with range queries. LSM-trees turn writes into sequential appends (memtable → sorted files merged by compaction), giving much higher write throughput and better compression, at the cost of read amplification and background compaction work. Write-heavy workloads (logs, IoT, messaging) favour LSM.
 
-**Q2. What is a write-ahead log, and why is it important?** ⭐
+**Q2. What is a write-ahead log, and why is it important?** ⭐⭐
 An append-only log where every change is recorded and flushed to disk before the transaction commits. After a crash, the database replays the WAL to recover committed changes (durability). Sequential appends are fast. The WAL also powers replication (replicas apply the primary's log) and change data capture.
 
-**Q3. What is MVCC, and what problem does it solve?** ⭐
+**Q3. What is MVCC, and what problem does it solve?** ⭐⭐
 Multi-version concurrency control keeps multiple versions of rows so each transaction reads a consistent snapshot as of its start, without taking read locks. Readers don't block writers and writers don't block readers, which improves concurrency. Old versions must be garbage-collected (`VACUUM` in Postgres), and long-running transactions cause bloat by holding old versions.
 
-**Q4. What is compaction in LSM databases, and what are its trade-offs?**
+**Q4. What is compaction in LSM databases, and what are its trade-offs?** ⭐
 A background process that merges SSTables, discarding overwritten values and tombstones and keeping files sorted, which reduces read amplification and reclaims space. It consumes CPU and disk I/O, causes write amplification, needs temporary disk space, and can spike latency if it falls behind. The strategy (size-tiered vs leveled vs time-window) trades write vs read vs space amplification.
 
 **Q5. Why can deletes be expensive in Cassandra?**
@@ -3082,7 +3089,7 @@ Deletes write tombstones rather than removing data immediately. Reads must scan 
 
 ---
 
-## 60. Data Modeling & Normalization vs Denormalization
+## 60. Data Modeling & Normalization vs Denormalization ⭐⭐
 
 **What it is:**
 - **Data modelling** designs entities, relationships and storage layout around access patterns.
@@ -3110,16 +3117,16 @@ Deletes write tombstones rather than removing data immediately. Reads must scan 
 
 ### Interview Questions
 
-**Q1. When would you denormalize data?** ⭐
+**Q1. When would you denormalize data?** ⭐⭐⭐
 When reads vastly outnumber writes and joins or aggregation at read time are too slow or don't scale (feeds, product listings, dashboards), in NoSQL stores without joins, and for precomputed counters. Accept the cost: duplicated data must be updated on change (via events or CDC) or tolerated as stale, and writes get more complex.
 
-**Q2. How do you design a data model in a system design interview?** ⭐
+**Q2. How do you design a data model in a system design interview?** ⭐⭐
 List the core entities and relationships, then the main queries with their frequency and latency needs. Choose a store per access pattern, define the primary keys and partition keys (to spread load and keep related data together), add indexes for the secondary queries, decide on denormalization for hot reads, and state the consistency requirements for each entity.
 
-**Q3. What are the normal forms, briefly?**
+**Q3. What are the normal forms, briefly?** ⭐
 1NF: atomic values, no repeating groups. 2NF: 1NF plus no partial dependency on part of a composite key. 3NF: 2NF plus no transitive dependencies (non-key columns depend only on the key). BCNF: every determinant is a candidate key. In practice, aiming for 3NF for transactional data avoids update anomalies.
 
-**Q4. How do you keep denormalized copies consistent?**
+**Q4. How do you keep denormalized copies consistent?** ⭐
 Update them in the same transaction if they're in the same DB (counters, summary columns); use events or CDC to update copies in other stores asynchronously (eventual consistency); run periodic reconciliation jobs to fix drift; and design copies to be rebuildable from the source of truth.
 
 **Q5. Embed or reference in a document database?**
@@ -3127,7 +3134,7 @@ Embed when the child data is always read with the parent, is bounded in size, an
 
 ---
 
-## 61. Replication
+## 61. Replication ⭐⭐⭐
 
 **What it is:** Keeping copies of the same data on multiple nodes for **availability** (failover), **read scaling**, **latency** (data near users) and **durability**. Models: **single-leader (primary–replica)**, **multi-leader**, and **leaderless**.
 
@@ -3157,24 +3164,24 @@ Embed when the child data is always read with the parent, is bounded in size, an
 
 ### Interview Questions
 
-**Q1. Synchronous vs asynchronous replication: trade-offs?** ⭐
+**Q1. Synchronous vs asynchronous replication: trade-offs?** ⭐⭐⭐
 Synchronous: the commit waits until replicas confirm, so there's no data loss on primary failure, but there's higher write latency and writes may stall if a replica is slow or down. Asynchronous: the commit returns after the primary writes, giving low latency and resilience to slow replicas, but recent writes can be lost on failover and replicas lag. Common compromise: semi-synchronous, with one synchronous replica nearby and the rest asynchronous.
 
-**Q2. What is replication lag, and how do you deal with it?** ⭐
+**Q2. What is replication lag, and how do you deal with it?** ⭐⭐⭐
 The delay between a write on the primary and its appearance on replicas: milliseconds normally, minutes under heavy load or long transactions. It causes stale reads. Mitigations: read-your-writes (route a user's reads to the primary after their writes, or wait for the replica to reach their LSN), sticky replicas for monotonic reads, removing lagging replicas from rotation, and alerting on lag.
 
-**Q3. Single-leader vs multi-leader vs leaderless replication?** ⭐
+**Q3. Single-leader vs multi-leader vs leaderless replication?** ⭐⭐⭐
 Single-leader is simple and conflict-free, but write throughput is limited to the primary and failover is needed. Multi-leader allows writes in several places (multi-region, offline clients), at the cost of write conflicts needing resolution (LWW, merges, CRDTs). Leaderless writes to and reads from multiple replicas with quorums, which gives high availability with no failover, but needs conflict handling and repair mechanisms (read repair, anti-entropy).
 
-**Q4. What happens during database failover, and what can go wrong?** ⭐
+**Q4. What happens during database failover, and what can go wrong?** ⭐⭐
 The monitoring system detects the primary is unreachable, chooses the most up-to-date replica, promotes it, and redirects clients (DNS, proxy, service discovery). What can go wrong: false-positive detection triggering an unnecessary failover; split brain if the old primary is still accepting writes (needs fencing); lost writes with async replication; clients caching the old endpoint; and replicas needing re-pointing.
 
-**Q5. How do read replicas help scale, and what are their limits?**
+**Q5. How do read replicas help scale, and what are their limits?** ⭐⭐
 They offload read queries from the primary, so read throughput scales roughly with the number of replicas. Limits: they don't help write throughput; every replica must apply every write (heavy write load means lag); there's eventual consistency for reads; and failover and connection routing get more complex. Beyond that, use caching or sharding.
 
 ---
 
-## 62. Quorums, Sloppy Quorums & Hinted Handoff
+## 62. Quorums, Sloppy Quorums & Hinted Handoff ⭐⭐
 
 **What it is:** In leaderless replication with **N** replicas, a write must be acknowledged by **W** nodes and a read must query **R** nodes. If **R + W > N**, the read and write sets overlap, so a read sees at least one up-to-date copy. **Sloppy quorums** and **hinted handoff** keep writes available when the designated replicas are down.
 
@@ -3204,24 +3211,24 @@ Read  ─► B (v2) C (v1)          → return the newest version (v2) and "read
 
 ### Interview Questions
 
-**Q1. Explain R + W > N.** ⭐
+**Q1. Explain R + W > N.** ⭐⭐⭐
 With N replicas, if a write is acknowledged by W nodes and a read queries R nodes, then R + W > N guarantees at least one node in the read set has the latest acknowledged write. The reader picks the newest version (by version or timestamp). For N = 3, W = 2 and R = 2 tolerates one node down for both reads and writes.
 
-**Q2. How do you tune quorums for a read-heavy vs write-heavy workload?** ⭐
+**Q2. How do you tune quorums for a read-heavy vs write-heavy workload?** ⭐⭐
 Read-heavy: W = N, R = 1 for fast reads, but writes become fragile and slow. More commonly, QUORUM for both, plus caching. Write-heavy: W = 1, R = N or QUORUM. If eventual consistency is acceptable, use W = R = 1 for the highest availability and lowest latency. Always weigh failure tolerance: higher W or R means fewer node failures tolerated for that operation.
 
 **Q3. What are sloppy quorums and hinted handoff?** ⭐
 When some replicas responsible for a key are unreachable, a sloppy quorum accepts the write on other available nodes so the write still meets W. Those nodes keep a "hint" and hand the data to the correct replicas once they recover (hinted handoff). It maximizes write availability, but reads may miss the latest write until the handoff completes.
 
-**Q4. Does quorum replication give strong consistency?**
+**Q4. Does quorum replication give strong consistency?** ⭐
 Not by itself. Edge cases break linearizability: concurrent writes resolved by last-write-wins with clock skew, writes that succeeded on fewer than W nodes (not rolled back), sloppy quorums, and read repair timing. For strict guarantees (compare-and-set, uniqueness), use consensus-based operations (Paxos-backed lightweight transactions) or a CP store.
 
-**Q5. What is read repair?**
+**Q5. What is read repair?** ⭐
 During a read, the coordinator compares versions from the R replicas it contacted; if some are stale, it writes the latest version back to them. It fixes inconsistencies on hot data, while rarely read data relies on background anti-entropy repair (Merkle tree comparison).
 
 ---
 
-## 63. Sharding / Partitioning
+## 63. Sharding / Partitioning ⭐⭐⭐
 
 **What it is:** Splitting a dataset across multiple nodes (**shards**/**partitions**), each holding a subset of the data, so storage and write throughput scale horizontally. The **shard key** determines where each record lives.
 
@@ -3254,27 +3261,27 @@ During a read, the coordinator compares versions from the R replicas it contacte
 
 ### Interview Questions
 
-**Q1. What is sharding, and when do you need it?** ⭐
+**Q1. What is sharding, and when do you need it?** ⭐⭐⭐
 Horizontally partitioning data across multiple databases so each holds a subset. You need it when data size or write throughput exceeds what one primary can handle (after vertical scaling, caching, replicas and query optimization), or for data-locality and residency requirements. It adds major complexity, so delay it until needed, but choose keys early with it in mind.
 
-**Q2. How do you choose a shard key?** ⭐
+**Q2. How do you choose a shard key?** ⭐⭐⭐
 High cardinality, even distribution of both data and traffic, and alignment with the dominant queries so most requests touch one shard. Avoid keys that create hotspots (monotonic timestamps, popular entities, low-cardinality fields). Example: shard orders by `customer_id` if most queries are "orders for a customer"; by `order_id` if lookups are mostly by order. Plan for large entities (celebrities, big tenants).
 
-**Q3. Range vs hash sharding?** ⭐
+**Q3. Range vs hash sharding?** ⭐⭐
 Range sharding keeps adjacent keys together: efficient range scans, but hotspots for sequential or popular ranges and uneven sizes. Hash sharding distributes keys evenly, but range queries must hit every shard, and naive `mod N` resharding moves most keys (consistent hashing or fixed logical shards solve that). Some systems combine them: hash the partition key, range within the partition (Cassandra, DynamoDB).
 
-**Q4. How do you handle queries that span multiple shards?** ⭐
+**Q4. How do you handle queries that span multiple shards?** ⭐⭐
 Avoid them for hot paths by aligning the shard key with the main queries and denormalizing. Otherwise: scatter-gather (query all shards in parallel and merge, with latency bounded by the slowest shard), global secondary indexes, a separate search or analytics store (Elasticsearch, a warehouse) fed by CDC, or precomputed aggregates.
 
-**Q5. How do you reshard without downtime?** ⭐
+**Q5. How do you reshard without downtime?** ⭐⭐
 Pre-split into many logical shards so rebalancing moves whole logical shards between physical nodes. For a move: copy a snapshot to the new node, stream ongoing changes (CDC/replication) until caught up, briefly block or redirect writes, switch the routing (directory or config), verify, then delete the old copy. Tools like Vitess automate this for MySQL; many NoSQL systems rebalance automatically.
 
-**Q6. What problems does sharding introduce?**
+**Q6. What problems does sharding introduce?** ⭐⭐
 Cross-shard joins and transactions, scatter-gather latency, hot shards, rebalancing complexity, global unique constraints and ID generation, more complex backups, migrations and monitoring, and application or middleware routing logic. That's why many teams first exhaust vertical scaling, replicas and caching, or use distributed databases that shard transparently.
 
 ---
 
-## 64. Connection Pooling
+## 64. Connection Pooling ⭐
 
 **What it is:** Maintaining a pool of reusable, open database (or HTTP/gRPC) connections instead of opening a new one per request. Pools exist in application drivers (HikariCP, SQLAlchemy, pgx) and as external proxies (**PgBouncer**, RDS Proxy, ProxySQL).
 
@@ -3294,7 +3301,7 @@ Cross-shard joins and transactions, scatter-gather latency, hot shards, rebalanc
 
 ### Interview Questions
 
-**Q1. Why is connection pooling important?** ⭐
+**Q1. Why is connection pooling important?** ⭐⭐
 Opening a database connection is expensive (network handshakes, TLS, authentication, server-side process or memory). Pooling reuses connections across requests, cutting latency and CPU, and caps the number of concurrent connections so the database isn't overwhelmed.
 
 **Q2. How do you size a connection pool?** ⭐
@@ -3311,7 +3318,7 @@ Always acquire connections in scoped constructs (`try/finally`, `with`, try-with
 
 ---
 
-## 65. OLTP vs OLAP: Data Warehouse, Data Lake, Lakehouse
+## 65. OLTP vs OLAP: Data Warehouse, Data Lake, Lakehouse ⭐
 
 **What it is:**
 - **OLTP (Online Transaction Processing)**: operational databases handling many small, concurrent reads and writes (orders, payments).
@@ -3346,7 +3353,7 @@ Real-time analytics: Kafka ──► ClickHouse / Pinot / Druid (sub-second aggr
 
 ### Interview Questions
 
-**Q1. What's the difference between OLTP and OLAP?** ⭐
+**Q1. What's the difference between OLTP and OLAP?** ⭐⭐
 OLTP systems handle high volumes of short transactional operations on current data (row-oriented, indexed, normalized, ACID): orders, payments, user updates. OLAP systems handle complex analytical queries over large historical datasets (columnar, scan-optimized, denormalized): BI, reporting, ML. Separating them protects production performance and optimizes each workload.
 
 **Q2. Why shouldn't you run analytics on the production database?** ⭐
@@ -3355,10 +3362,10 @@ Large scans and aggregations consume CPU, memory and I/O, evict hot data from th
 **Q3. Data warehouse vs data lake vs lakehouse?** ⭐
 A warehouse stores structured, modelled data in a managed columnar engine (fast SQL, governance; Snowflake, BigQuery). A lake stores raw data of any shape cheaply in object storage, with schema-on-read (flexible but prone to becoming a "data swamp"). A lakehouse adds table formats (Iceberg, Delta, Hudi) over the lake, giving ACID transactions, schema evolution, time travel and fast queries on open formats, which combines lake economics with warehouse features.
 
-**Q4. Why is columnar storage faster for analytics?**
+**Q4. Why is columnar storage faster for analytics?** ⭐
 Analytical queries read a few columns across many rows. Columnar layouts read only those columns, compress them very well (similar values together; dictionary and run-length encoding), enable vectorized processing, and skip data blocks using min/max statistics. Row stores must read entire rows, wasting I/O.
 
-**Q5. How would you provide real-time analytics to users (e.g., "views on your video in the last hour")?**
+**Q5. How would you provide real-time analytics to users (e.g., "views on your video in the last hour")?** ⭐
 Stream events through Kafka into a real-time OLAP store (Apache Pinot, ClickHouse, Druid) that ingests continuously and serves sub-second aggregations, or pre-aggregate with a stream processor (Flink) into counters in Redis or Cassandra. Batch warehouses are too slow and costly for user-facing, high-QPS queries.
 
 ---
@@ -3399,7 +3406,7 @@ Storing data on different storage classes by access frequency: hot data on fast,
 **Q2. How would you design retention for application logs?** ⭐
 Hot: the last 7–14 days in a searchable store (Elasticsearch/OpenSearch hot nodes, Loki) for debugging. Warm: 30–90 days on cheaper nodes or compressed indices. Cold: compressed files (Parquet/zstd) in object storage for a year or more, queryable with Athena or Trino when needed. Then delete per policy. Reduce volume at the source too: sampling debug logs, dropping noisy fields.
 
-**Q3. Why partition tables by time?** ⭐
+**Q3. Why partition tables by time?**
 Most queries target recent data (partition pruning makes them faster), and old data can be archived or deleted by dropping or detaching whole partitions: instant and cheap, without huge `DELETE`s that bloat tables and generate heavy WAL. It also lets you put older partitions on cheaper storage.
 
 **Q4. What should you consider before moving data to cold storage?**
@@ -3410,7 +3417,7 @@ Maintain a data inventory of where user data lives, propagate deletion events to
 
 ---
 
-## 67. Object / Blob Storage
+## 67. Object / Blob Storage ⭐⭐
 
 **What it is:** Storage for unstructured binary objects (images, videos, documents, backups, data lake files) accessed via HTTP APIs, organized as **buckets** and **keys**: Amazon S3, Google Cloud Storage, Azure Blob, MinIO. Massively scalable, highly durable, cheap, but not a filesystem and not a database.
 
@@ -3439,16 +3446,16 @@ Download: Client ──► CDN ──(miss)──► S3 (private; CDN has origin
 
 ### Interview Questions
 
-**Q1. How would you design file uploads for a large-scale app?** ⭐
+**Q1. How would you design file uploads for a large-scale app?** ⭐⭐⭐
 The client asks the API for an upload; the API authenticates, validates (size, type, quota), creates a metadata record (`PENDING`), and returns a presigned URL (multipart for large files). The client uploads directly to object storage; a storage event triggers async processing (virus scan, thumbnails, transcoding) and marks the file `READY`. Downloads go through a CDN or presigned GETs. App servers never stream the bytes, so they stay small and scalable.
 
-**Q2. What are presigned URLs, and why use them?** ⭐
+**Q2. What are presigned URLs, and why use them?** ⭐⭐⭐
 URLs signed with the server's credentials that grant time-limited, specific access (e.g., PUT to one key for 10 minutes) without exposing credentials. Clients upload and download directly to and from object storage, which removes app servers from the data path (less bandwidth, memory and latency), while access stays controlled by the backend.
 
-**Q3. Why store metadata in a database instead of only in object storage?** ⭐
+**Q3. Why store metadata in a database instead of only in object storage?** ⭐⭐
 Object stores are optimized for storing and retrieving blobs by key, not for querying ("all photos by user X sorted by date", permissions, status, search). The database holds the queryable metadata and relationships and enforces business rules; the object key links to the content. Listing large buckets is slow and costly.
 
-**Q4. How do multipart uploads work, and why are they useful?**
+**Q4. How do multipart uploads work, and why are they useful?** ⭐
 A large file is split into parts uploaded independently (in parallel), each with its own checksum; the client then calls "complete" with the part list, and the storage assembles the object. Benefits: higher throughput, resuming after failures by retrying only failed parts, and support for very large files. Clean up incomplete uploads with lifecycle rules.
 
 **Q5. What durability and availability guarantees does object storage give, and how do they differ?**
@@ -3459,7 +3466,7 @@ Validate type and size before issuing upload URLs; upload into a quarantine buck
 
 ---
 
-## 68. Vector Databases
+## 68. Vector Databases ⭐
 
 **What it is:** Databases optimized for storing **embeddings** (high-dimensional vectors representing the meaning of text, images or audio) and running **similarity search**: finding the nearest vectors by cosine similarity, dot product or Euclidean distance, using **approximate nearest neighbour (ANN)** indexes. Examples: Pinecone, Qdrant, Milvus, Weaviate, Chroma, **pgvector** (Postgres), OpenSearch/Elasticsearch vector fields.
 
@@ -3485,7 +3492,7 @@ Validate type and size before issuing upload URLs; upload into a quarantine buck
 
 ### Interview Questions
 
-**Q1. What is a vector database, and why is it needed?** ⭐
+**Q1. What is a vector database, and why is it needed?** ⭐⭐
 A store optimized for embeddings and nearest-neighbour similarity search. Traditional indexes can't efficiently find "semantically similar" items in high-dimensional spaces; vector DBs use ANN indexes (HNSW, IVF) to find the top-k similar vectors in milliseconds among millions or billions. It's the core of semantic search, RAG and recommendations.
 
 **Q2. How does HNSW work at a high level?** ⭐
@@ -3494,7 +3501,7 @@ It builds a layered graph where each vector links to its near neighbours. Upper 
 **Q3. What is hybrid search, and why use it?** ⭐
 Combining keyword search (BM25, exact term matching) with vector similarity (semantic matching), then merging the scores or ranks. Vectors handle paraphrases and concepts; keywords handle exact identifiers, names, rare terms and codes that embeddings blur. Hybrid search plus re-ranking usually outperforms either alone.
 
-**Q4. pgvector or a dedicated vector database?**
+**Q4. pgvector or a dedicated vector database?** ⭐
 pgvector when you already run Postgres, the data is in the millions (not billions) of vectors, you want transactional consistency with your relational data, SQL filtering and joins, and simpler operations. A dedicated vector DB for very large scale, high QPS, advanced features (multi-tenancy, quantization, distributed indexes), or when vector search is the core workload.
 
 **Q5. What happens when you change your embedding model?**
@@ -3502,7 +3509,7 @@ Old and new embeddings live in different vector spaces and aren't comparable, so
 
 ---
 
-## 69. Unique ID Generation
+## 69. Unique ID Generation ⭐⭐⭐
 
 **What it is:** Generating unique identifiers for records in distributed systems without a single auto-increment database becoming a bottleneck. Options: **UUID v4** (random), **UUID v7 / ULID** (time-ordered), **Snowflake-style** 64-bit IDs, **ticket servers / DB sequences with ranges**, and DB auto-increment.
 
@@ -3535,28 +3542,28 @@ Old and new embeddings live in different vector spaces and aren't comparable, so
 
 ### Interview Questions
 
-**Q1. Design a distributed unique ID generator.** ⭐
+**Q1. Design a distributed unique ID generator.** ⭐⭐⭐
 - **Requirements**: unique, 64-bit, roughly time-ordered, very high throughput, no single point of failure.
 - **Approach**: Snowflake-style generation in each service instance (or a small ID service): 41-bit ms timestamp + 10-bit worker ID + 12-bit sequence, giving 4,096 IDs/ms per worker.
 - **Worker IDs**: assigned via etcd/ZooKeeper leases.
 - **Clocks**: handle clock rollback by waiting or failing.
 - **Alternative**: UUIDv7 if 128 bits is acceptable and coordination must be zero.
 
-**Q2. UUID v4 vs Snowflake vs UUID v7?** ⭐
+**Q2. UUID v4 vs Snowflake vs UUID v7?** ⭐⭐⭐
 UUID v4 is random and needs no coordination, but its random 128-bit values fragment B-tree indexes and aren't sortable. Snowflake is compact (64-bit) and time-sortable, but needs worker ID management and depends on clocks. UUID v7 combines a millisecond timestamp prefix with randomness: no coordination, roughly sortable and index-friendly, in 128 bits. It's a strong modern default.
 
-**Q3. Why are random UUIDs bad as primary keys in some databases?** ⭐
+**Q3. Why are random UUIDs bad as primary keys in some databases?** ⭐⭐
 In clustered B-tree indexes (InnoDB primary keys), random keys insert at random positions, causing page splits, fragmentation, poor cache locality and more I/O compared with sequential inserts at the "end" of the index. They also take more space (16 bytes vs 8), inflating every secondary index that references the PK. Time-ordered IDs avoid this.
 
-**Q4. How do you generate short unique codes for a URL shortener?** ⭐
+**Q4. How do you generate short unique codes for a URL shortener?** ⭐⭐⭐
 Option 1: generate a unique 64-bit integer (Snowflake, or a counter with range allocation) and base62-encode it; 7 characters cover ~3.5 trillion values, with no collisions by construction. Option 2: hash the long URL (MD5/SHA) and take the first 7 base62 characters, then check for collisions and retry, which needs a uniqueness check. Option 3: pre-generate random codes into a key pool and allocate them. Option 1 is usually simplest.
 
-**Q5. What happens if a Snowflake node's clock goes backwards?**
+**Q5. What happens if a Snowflake node's clock goes backwards?** ⭐
 It could generate IDs with timestamps it already used, which risks duplicates if the sequence repeats. Implementations detect it (current time < last timestamp) and either wait until the clock catches up, throw an error, or use a logical clock that never goes backwards. Run NTP in slew mode (gradual adjustment) to minimize jumps.
 
 ---
 
-## 70. Probabilistic Data Structures: Bloom Filter, HyperLogLog, Count-Min Sketch
+## 70. Probabilistic Data Structures: Bloom Filter, HyperLogLog, Count-Min Sketch ⭐⭐
 
 **What it is:** Space-efficient structures that answer questions **approximately**, with bounded error:
 - **Bloom filter**: set membership. "Definitely not present" or "probably present".
@@ -3594,16 +3601,16 @@ PFMERGE visitors:week visitors:2026-11-01 visitors:2026-11-02 visitors:2026-11-0
 
 ### Interview Questions
 
-**Q1. What is a Bloom filter, and where would you use it?** ⭐
+**Q1. What is a Bloom filter, and where would you use it?** ⭐⭐⭐
 A bit array with k hash functions that tests set membership in very little memory: it can say "definitely not in the set" or "probably in the set" (false positives possible, no false negatives). Uses: avoiding expensive lookups for keys that don't exist (cache penetration, LSM-tree SSTable reads), crawler URL dedup, quick "username probably taken" checks, malicious-URL pre-filters.
 
-**Q2. How would you count unique visitors per day for a site with 100M users?** ⭐
+**Q2. How would you count unique visitors per day for a site with 100M users?** ⭐⭐
 Use HyperLogLog: `PFADD` each visitor ID into a per-day HLL key and `PFCOUNT` for the estimate. About 12 KB per counter with ~0.8% error, versus storing 100M IDs (gigabytes) for exact counts. HLLs merge, giving weekly or monthly uniques and per-page uniques. If exact counts are legally required (billing), use exact methods offline.
 
-**Q3. How do you find trending topics or heavy hitters in a stream?** ⭐
+**Q3. How do you find trending topics or heavy hitters in a stream?** ⭐⭐
 Use a Count-Min Sketch to estimate each item's frequency in fixed memory, plus a min-heap of the top-K candidates updated as items stream in. Use sliding or tumbling windows (e.g., per 5 minutes) with decay to favour recency. A stream processor (Flink/Kafka Streams) maintains per-window sketches and merges them across partitions.
 
-**Q4. Why can't you delete from a standard Bloom filter?**
+**Q4. Why can't you delete from a standard Bloom filter?** ⭐
 Several items can set the same bits; clearing an item's bits could remove bits other items rely on, causing false negatives. Use a counting Bloom filter (counters instead of bits) or a Cuckoo filter if deletions are needed, or rebuild the filter periodically.
 
 **Q5. When are approximate answers acceptable?**
@@ -3611,7 +3618,7 @@ When small errors don't change decisions: analytics dashboards (unique users, pa
 
 ---
 
-## 71. Distributed Counters
+## 71. Distributed Counters ⭐⭐
 
 **What it is:** Counting events (likes, views, followers, inventory, rate-limit counters) at very high write rates across many servers without a single row or key becoming a bottleneck, while keeping reads reasonably fresh.
 
@@ -3637,16 +3644,16 @@ When small errors don't change decisions: analytics dashboards (unique users, pa
 
 ### Interview Questions
 
-**Q1. How would you design a view counter for a video platform?** ⭐
+**Q1. How would you design a view counter for a video platform?** ⭐⭐⭐
 The client sends view events (with dedup and anti-fraud signals) to an ingestion API, which publishes them to Kafka (partitioned by video ID). A stream processor validates them (bots, dedup by user/session window), aggregates per video per time window, and writes increments to a counter store (Cassandra counters, Redis, or a DB with batched `+delta` updates). Reads come from the cache; counts lag by seconds. A periodic batch job reconciles exact totals.
 
-**Q2. How do you avoid lock contention on a hot counter row?** ⭐
+**Q2. How do you avoid lock contention on a hot counter row?** ⭐⭐
 Shard the counter into N rows or keys and increment a random one (reads sum them, cached). Or buffer increments (in memory, Redis or a stream) and flush aggregated deltas periodically. Or move counting to Redis or an append-only event log aggregated asynchronously. All of these trade exact real-time counts for throughput.
 
-**Q3. How do you count likes so a user can't like twice?** ⭐
+**Q3. How do you count likes so a user can't like twice?** ⭐⭐
 Store likes as a relationship `(post_id, user_id)` with a unique constraint or key (idempotent insert). The like/unlike operation updates the relationship and emits an event; the count is maintained asynchronously (an increment on a new like, a decrement on unlike) or recomputed. "Did I like this?" queries the relationship store (or a per-user Bloom filter or cache).
 
-**Q4. How do you keep counters correct when events can be delivered twice?**
+**Q4. How do you keep counters correct when events can be delivered twice?** ⭐
 Make the aggregation idempotent: dedup events by event ID (a store of processed IDs with TTL), use exactly-once processing features (Kafka transactions with Flink checkpoints), or derive counts from deduplicated source data (relationships) and reconcile periodically.
 
 **Q5. How do you count across multiple regions?**
@@ -3658,7 +3665,7 @@ Count locally per region (local sub-counters) and merge: CRDT G-Counters/PN-Coun
 
 ---
 
-## 72. Message Queues
+## 72. Message Queues ⭐⭐⭐
 
 **What it is:** A **message queue** (SQS, RabbitMQ, ActiveMQ, Azure Service Bus) stores messages from producers until consumers process them. It decouples services in time and absorbs load. Typically each message is processed by **one** consumer (point-to-point / competing consumers), then deleted.
 
@@ -3689,7 +3696,7 @@ Producers ─► [ queue: m1 m2 m3 m4 ... ] ─► Consumer workers (competing, 
 
 ### Interview Questions
 
-**Q1. Why use a message queue?** ⭐
+**Q1. Why use a message queue?** ⭐⭐⭐
 - **Decoupling**: the producer doesn't need the consumer to be up or fast.
 - **Load leveling**: absorbs spikes and lets consumers process at their own pace.
 - **Reliability**: messages persist until processed, with retries and DLQs.
@@ -3698,24 +3705,24 @@ Producers ─► [ queue: m1 m2 m3 m4 ... ] ─► Consumer workers (competing, 
 
 Typical uses: emails, notifications, image/video processing, order fulfilment steps, integration with slow third parties.
 
-**Q2. At-most-once vs at-least-once vs exactly-once?** ⭐
+**Q2. At-most-once vs at-least-once vs exactly-once?** ⭐⭐⭐
 At-most-once: acknowledge before processing, so a crash loses the message; no duplicates. At-least-once: acknowledge after processing, so a crash causes redelivery; no loss, but duplicates. Exactly-once *delivery* is impossible in general across failures; exactly-once *effects* come from at-least-once delivery plus idempotent processing or deduplication (or transactional systems like Kafka transactions within Kafka).
 
-**Q3. What is a dead-letter queue, and how do you use it?** ⭐
+**Q3. What is a dead-letter queue, and how do you use it?** ⭐⭐⭐
 A separate queue where messages go after failing processing a configured number of times. It prevents poison messages from blocking the queue or being retried forever. Monitor DLQ size with alerts, inspect the failures (bad data, bugs), fix the root cause, then replay the messages back to the main queue with tooling. Include failure metadata (error, attempts).
 
-**Q4. How do you guarantee message ordering?** ⭐
+**Q4. How do you guarantee message ordering?** ⭐⭐
 Use a FIFO queue or a partitioned log with an ordering key (SQS FIFO message group ID, Kafka partition key), so messages for the same entity (e.g., order ID) are processed sequentially by one consumer at a time, while different entities process in parallel. Global ordering across all messages kills parallelism. Consumers can also use version numbers to discard out-of-order updates.
 
 **Q5. What is a visibility timeout, and what goes wrong if it's too short?** ⭐
 After a consumer receives a message, it's hidden from others for the visibility timeout. If processing isn't finished and the message deleted within that time, it reappears and another consumer processes it. Too short means duplicate processing of slow messages; too long means slow recovery after a consumer crash. Set it above the p99 processing time, or extend it via heartbeats during long jobs.
 
-**Q6. RabbitMQ vs Kafka vs SQS?**
+**Q6. RabbitMQ vs Kafka vs SQS?** ⭐⭐⭐
 SQS: fully managed, simple, scales automatically, at-least-once delivery, per-message processing and deletion; great for job queues on AWS. RabbitMQ: a flexible broker with rich routing (exchanges, topics), priorities and per-message ACKs, and low latency; you operate it (or use a managed service). Kafka: a durable, partitioned, replayable log with very high throughput, consumer groups and retention, for event streaming, multiple independent consumers and replay (§73).
 
 ---
 
-## 73. Event Streaming with Kafka
+## 73. Event Streaming with Kafka ⭐⭐⭐
 
 **What it is:** **Apache Kafka** (and similar systems: Amazon Kinesis, Pulsar, Redpanda) is a **distributed, partitioned, replicated, append-only commit log**. Producers append events to **topics**; consumers read at their own pace by tracking **offsets**; events are **retained** for a configured period (or compacted) and can be **replayed**.
 
@@ -3754,22 +3761,22 @@ Consumer group "analytics": independently reads all partitions from its own offs
 
 ### Interview Questions
 
-**Q1. How does Kafka achieve high throughput?** ⭐
+**Q1. How does Kafka achieve high throughput?** ⭐⭐
 Append-only sequential disk writes (fast even on HDDs), relying on the OS page cache, batching and compression of records, zero-copy transfer from page cache to the network socket, and horizontal parallelism via partitions spread across brokers, with consumers in groups reading partitions in parallel.
 
-**Q2. How does Kafka guarantee ordering?** ⭐
+**Q2. How does Kafka guarantee ordering?** ⭐⭐⭐
 Only within a partition: records are appended and read in offset order. To order all events for one entity, use the entity ID as the message key so they all land in the same partition. There's no global ordering across partitions. Producer retries can reorder messages unless idempotent producers are enabled (they're the default in modern clients).
 
-**Q3. What is a consumer group?** ⭐
+**Q3. What is a consumer group?** ⭐⭐⭐
 A set of consumers sharing the work of reading a topic: each partition is assigned to exactly one consumer in the group, so processing is parallel and each event is handled once per group. Different groups consume independently with their own offsets (billing and analytics both get every event). Parallelism is capped by the number of partitions.
 
-**Q4. Kafka vs a traditional message queue (RabbitMQ/SQS)?** ⭐
+**Q4. Kafka vs a traditional message queue (RabbitMQ/SQS)?** ⭐⭐⭐
 Kafka is a durable, replayable log: messages are retained after consumption, many consumer groups read independently, it has very high throughput, and ordering is per partition. That suits event streaming, CDC, analytics and event sourcing. Traditional queues delete messages after acknowledgement, support per-message ACKs, retries, delays and priorities, and suit task distribution among workers. Use Kafka for streams of facts, queues for jobs.
 
-**Q5. How do you avoid losing messages in Kafka?** ⭐
+**Q5. How do you avoid losing messages in Kafka?** ⭐⭐
 Producer: `acks=all`, idempotence enabled, retries, and handling of send failures. Topic: replication factor 3 and `min.insync.replicas=2`, with unclean leader election disabled. Consumer: commit offsets only *after* processing (at-least-once) and make processing idempotent. Plus monitoring of under-replicated partitions and consumer lag.
 
-**Q6. What happens during a consumer group rebalance, and why does it matter?**
+**Q6. What happens during a consumer group rebalance, and why does it matter?** ⭐
 When consumers join, leave or crash (or partitions change), the group coordinator reassigns partitions. With eager rebalancing, all consumers stop processing during the reassignment, causing lag spikes. Uncommitted work may be reprocessed (duplicates). Mitigate with cooperative/incremental rebalancing, static group membership, proper session and heartbeat timeouts, and idempotent processing.
 
 **Q7. What is log compaction?**
@@ -3777,7 +3784,7 @@ A retention mode where Kafka keeps at least the latest record for each key, remo
 
 ---
 
-## 74. Pub/Sub
+## 74. Pub/Sub ⭐⭐
 
 **What it is:** **Publish/subscribe** messaging: publishers send messages to a **topic** without knowing the receivers; every **subscriber** to the topic gets its own copy. Examples: SNS, Google Pub/Sub, Redis Pub/Sub, Kafka topics with multiple consumer groups, NATS, MQTT.
 
@@ -3801,16 +3808,16 @@ A retention mode where Kafka keeps at least the latest record for each key, remo
 
 ### Interview Questions
 
-**Q1. Queue vs pub/sub?** ⭐
+**Q1. Queue vs pub/sub?** ⭐⭐⭐
 In a queue, each message is consumed by one of the competing consumers, which distributes work. In pub/sub, each message is delivered to all subscribers, which broadcasts events to many independent consumers. Many systems combine them: pub/sub to fan out to services, and each service consumes its own durable queue with competing workers.
 
-**Q2. How do you fan out an event to multiple services reliably?** ⭐
+**Q2. How do you fan out an event to multiple services reliably?** ⭐⭐
 Publish once to a topic (SNS, Kafka, Google Pub/Sub). Each consumer service has its own durable subscription (an SQS queue per service, or a Kafka consumer group) so it receives every event, processes at its own pace, retries independently and has its own DLQ. Producers stay unaware of consumers, and adding a new consumer requires no producer changes.
 
-**Q3. Why isn't Redis Pub/Sub suitable for important business events?**
+**Q3. Why isn't Redis Pub/Sub suitable for important business events?** ⭐
 It's fire-and-forget: messages are delivered only to subscribers connected at that moment, with no persistence, ACKs or replay. A subscriber that's disconnected or restarting loses messages. Use it for transient real-time signals (presence, typing indicators, cache-invalidation hints) and use durable systems (Kafka, Redis Streams, SNS/SQS) for business events.
 
-**Q4. How do WebSocket servers use pub/sub to route messages?** ⭐
+**Q4. How do WebSocket servers use pub/sub to route messages?** ⭐⭐
 Each gateway subscribes to channels for the users or rooms it currently hosts. When a message must reach a user, the sender's server publishes to that user's or room's channel, and the gateway holding the connection receives and pushes it. Alternatively, a registry maps users to gateways and messages are published to the gateway-specific channel. This decouples message producers from connection placement.
 
 **Q5. Push vs pull subscriptions?**
@@ -3818,7 +3825,7 @@ Push: the broker sends messages to subscriber endpoints (HTTP), which is simple 
 
 ---
 
-## 75. Fan-out on Write vs Fan-out on Read
+## 75. Fan-out on Write vs Fan-out on Read ⭐⭐⭐
 
 **What it is:** Two strategies for delivering content to many recipients, classically for social feeds.
 - **Fan-out on write (push model)**: when a user posts, push the post ID into every follower's precomputed feed (inbox).
@@ -3854,24 +3861,24 @@ Read: one fast lookup of the precomputed feed      Write: one insert into the au
 
 ### Interview Questions
 
-**Q1. Fan-out on write vs fan-out on read: which would you use for a news feed?** ⭐
+**Q1. Fan-out on write vs fan-out on read: which would you use for a news feed?** ⭐⭐⭐
 A hybrid. Fan-out on write for most users gives very fast feed reads (the main operation, at ~100× writes), and fan-out on read for celebrities avoids millions of writes per post. At read time, merge the precomputed feed with recent posts from followed celebrities, then rank. Skip fan-out for inactive users and rebuild their feeds on demand.
 
-**Q2. What is the celebrity problem, and how does the hybrid approach solve it?** ⭐
+**Q2. What is the celebrity problem, and how does the hybrid approach solve it?** ⭐⭐⭐
 Pushing a post from an account with 50M followers means 50M feed writes: a huge spike, delayed delivery, wasted work for inactive followers. In the hybrid model, high-follower accounts are excluded from fan-out; their posts are fetched at read time (from a hot cache of each celebrity's recent posts) and merged, so writes stay O(1) for them while reads stay fast for everyone.
 
-**Q3. What do you store in a precomputed feed?** ⭐
+**Q3. What do you store in a precomputed feed?** ⭐⭐
 Post IDs (plus maybe a timestamp or score) in a capped list or sorted set per user (e.g., the latest 800), in Redis or Cassandra. Full post content, author info and counts are fetched from post and user caches and hydrated at read time. Storing IDs keeps fan-out cheap and lets edits and deletes apply once.
 
-**Q4. How do you handle a user unfollowing someone, or a deleted post, with fan-out on write?**
+**Q4. How do you handle a user unfollowing someone, or a deleted post, with fan-out on write?** ⭐
 On delete, filter at read time: hydration skips deleted posts (tombstones in the post cache) and lazily cleans feeds, and optionally runs an async cleanup job. On unfollow, an async job removes the unfollowed author's post IDs from that user's feed, or read-time filtering checks the follow graph. Exact consistency is rarely required; eventual cleanup is fine.
 
-**Q5. How would you rank the feed instead of showing it chronologically?**
+**Q5. How would you rank the feed instead of showing it chronologically?** ⭐
 Generate candidates (the precomputed feed + celebrity posts + recommended content), extract features (author affinity, engagement, recency, content type), and score them with a ranking model in a ranking service. Cache the ranked results briefly and paginate with cursors. Keep candidate generation cheap and limit how many candidates go through heavy ranking.
 
 ---
 
-## 76. Webhooks
+## 76. Webhooks ⭐
 
 **What it is:** HTTP callbacks: when an event occurs, a system sends an HTTP POST to a URL registered by a third party ("payment succeeded", "PR merged"). Webhooks are the standard way to deliver events across organizations.
 
@@ -3905,24 +3912,24 @@ Event ─► webhook dispatcher ─► per-endpoint queue ─► worker POSTs to
 
 ### Interview Questions
 
-**Q1. How do you design a reliable webhook delivery system?** ⭐
+**Q1. How do you design a reliable webhook delivery system?** ⭐⭐
 Persist events first; dispatch through per-endpoint queues; POST with short timeouts; treat 2xx as success; retry other responses with exponential backoff and jitter over hours or days; sign payloads (HMAC with timestamp); include unique event IDs; isolate endpoints (rate limits, circuit breakers); provide a delivery log, manual replay and alerts to customers when endpoints keep failing.
 
-**Q2. How should a webhook receiver be implemented?** ⭐
+**Q2. How should a webhook receiver be implemented?** ⭐⭐
 Verify the signature and timestamp, persist or enqueue the event and return 2xx immediately, process asynchronously with idempotency (dedup by event ID), handle out-of-order and duplicate events (compare versions or fetch the latest state via API), and have a reconciliation process in case events are missed.
 
 **Q3. How do you secure webhooks?** ⭐
 On the sender: HTTPS only, HMAC signatures with per-endpoint secrets and timestamps (to prevent replay), secret rotation support, and SSRF protection when calling customer-provided URLs (no internal IPs or metadata endpoints). On the receiver: verify signatures with constant-time comparison, reject stale timestamps, and optionally allow-list the sender's IPs.
 
-**Q4. Webhooks vs polling?**
+**Q4. Webhooks vs polling?** ⭐
 Webhooks push events in near real time with no wasted requests, but they need a public endpoint, deal with retries, duplicates and ordering, and can be missed. Polling is simpler and more controllable, but adds latency and wasted calls. Robust integrations use both: webhooks for timeliness, periodic polling or reconciliation for completeness.
 
-**Q5. What happens if the receiver's endpoint is down for hours?**
+**Q5. What happens if the receiver's endpoint is down for hours?** ⭐
 The sender queues events and retries with backoff for a defined retry window (e.g., 72 hours), then marks them failed and notifies the customer. Isolation ensures other customers aren't affected. The receiver, after recovering, gets the retried deliveries and can replay missed events from the provider's dashboard or API, or reconcile by querying the current state.
 
 ---
 
-## 77. Background Jobs & Workflow Orchestration
+## 77. Background Jobs & Workflow Orchestration ⭐
 
 **What it is:**
 - **Background jobs**: asynchronous tasks run by workers outside the request path (Celery, Sidekiq, BullMQ, RQ, SQS consumers).
@@ -3950,10 +3957,10 @@ The sender queues events and retries with backoff for a defined retry window (e.
 
 ### Interview Questions
 
-**Q1. When do you need a workflow engine instead of a simple job queue?** ⭐
+**Q1. When do you need a workflow engine instead of a simple job queue?** ⭐⭐
 When a process has multiple dependent steps, must survive crashes mid-way, involves long waits (hours or days, human approvals, external callbacks), needs per-step retries and timeouts, needs compensation on failure (sagas), or needs visibility into each instance's state. Simple, independent, short tasks are fine on a queue.
 
-**Q2. How do you make background jobs reliable?** ⭐
+**Q2. How do you make background jobs reliable?** ⭐⭐
 Make them idempotent (dedup keys, upserts, checking state before acting); persist the job before acknowledging the request; use at-least-once queues with visibility timeouts; set timeouts; retry with exponential backoff and caps; send poison jobs to DLQs; monitor queue depth, age, and failure rates; and pass references (IDs) rather than large payloads.
 
 **Q3. How does a durable execution engine like Temporal work?** ⭐
@@ -3962,12 +3969,12 @@ Workflow code runs on workers, but each step (activity call, timer, signal) is r
 **Q4. How do you handle priorities between job types?**
 Separate queues per priority (critical transactional jobs vs bulk or marketing) with dedicated worker pools, so bulk jobs can't starve critical ones; weighted consumption if workers are shared; rate limits on bulk producers; and autoscaling per queue.
 
-**Q5. How do you ensure a scheduled job runs exactly once across many instances?**
+**Q5. How do you ensure a scheduled job runs exactly once across many instances?** ⭐
 Use a distributed scheduler (Kubernetes CronJob, EventBridge Scheduler, Temporal schedules) or leader election so one instance triggers it, and make the job itself idempotent (e.g., keyed by schedule time with a unique constraint), because "exactly once" triggering is hard. Duplicate runs must be harmless (§118).
 
 ---
 
-## 78. Batch vs Stream Processing; Lambda vs Kappa Architecture
+## 78. Batch vs Stream Processing; Lambda vs Kappa Architecture ⭐
 
 **What it is:**
 - **Batch processing** handles large bounded datasets periodically (hourly or daily jobs): Spark, Hadoop MapReduce, dbt, SQL in warehouses.
@@ -4006,7 +4013,7 @@ Kappa:   events ─► Kafka (retained log) ─► Stream processor ─► views
 
 ### Interview Questions
 
-**Q1. Batch vs stream processing: when do you use each?** ⭐
+**Q1. Batch vs stream processing: when do you use each?** ⭐⭐
 Batch when results can wait (daily reports, billing, ML training, backfills), when you need full-dataset accuracy, or when the simplicity of reprocessing matters. Stream when value depends on freshness: fraud detection, monitoring and alerting, real-time dashboards, personalization, IoT. Many systems use both: streaming for fast approximate results, batch for correctness and reconciliation.
 
 **Q2. Lambda vs Kappa architecture?** ⭐
@@ -4023,7 +4030,7 @@ They periodically checkpoint operator state and source offsets consistently (Fli
 
 ---
 
-## 79. Change Data Capture (CDC) & Data Pipelines
+## 79. Change Data Capture (CDC) & Data Pipelines ⭐
 
 **What it is:** **CDC** captures row-level changes (inserts, updates, deletes) from a database's transaction log (Postgres WAL, MySQL binlog, MongoDB oplog, DynamoDB Streams) and streams them as events, typically into Kafka, using tools like **Debezium**. **Data pipelines** move and transform data between systems (ETL/ELT, streaming).
 
@@ -4056,16 +4063,16 @@ App ─► PostgreSQL ──(WAL)──► Debezium (Kafka Connect) ──► Ka
 
 ### Interview Questions
 
-**Q1. What is change data capture, and why use it?** ⭐
+**Q1. What is change data capture, and why use it?** ⭐⭐
 CDC reads a database's transaction log and emits every committed row change as an event stream. It keeps downstream systems (search indexes, caches, warehouses, other services) in sync reliably and in order, including deletes, without the application doing dual writes and without polling load on the database.
 
-**Q2. Why are dual writes problematic?** ⭐
+**Q2. Why are dual writes problematic?** ⭐⭐
 Writing to two systems (e.g., DB and Kafka, or DB and Elasticsearch) from the application isn't atomic. If the second write fails or the process crashes between them, the systems diverge permanently. Concurrent requests can also apply the writes in different orders. CDC or the transactional outbox ensures the second system is derived from the committed database state.
 
 **Q3. How would you keep Elasticsearch in sync with your primary database?** ⭐
 CDC (Debezium) from the DB's WAL/binlog to Kafka, then an indexing consumer (or sink connector) that upserts documents into ES, idempotent by primary key, with retries and a DLQ. Handle deletes as document deletes. For a re-index, snapshot or replay into a new index and swap aliases. Accept the small sync delay (eventual consistency) in the UX.
 
-**Q4. CDC vs transactional outbox: when do you use each?**
+**Q4. CDC vs transactional outbox: when do you use each?** ⭐
 Raw CDC replicates table-level changes, which is great for data replication (search, cache, analytics) owned by the same team. The outbox emits explicit domain events written in the same transaction (often relayed via CDC on the outbox table), giving stable, intentional contracts for other services without exposing internal schemas. Use outbox events for inter-service integration and raw CDC for data pipelines.
 
 **Q5. What challenges come with CDC pipelines?**
@@ -4073,7 +4080,7 @@ Initial snapshotting of large tables, schema evolution in source tables, orderin
 
 ---
 
-## 80. Backpressure & Load Leveling
+## 80. Backpressure & Load Leveling ⭐⭐
 
 **What it is:**
 - **Backpressure**: a downstream component signals upstream to slow down when it can't keep up, instead of being overwhelmed (bounded queues, blocking, 429/503 responses, reactive streams' demand signalling).
@@ -4097,16 +4104,16 @@ Initial snapshotting of large tables, schema evolution in source tables, orderin
 
 ### Interview Questions
 
-**Q1. What is backpressure, and why is it important?** ⭐
+**Q1. What is backpressure, and why is it important?** ⭐⭐
 A mechanism for a slower consumer to signal producers to slow down, through blocking, bounded buffers, flow control or rejections, so the system degrades predictably instead of running out of memory, queuing unboundedly or cascading failures. It turns overload into controlled latency or rejected requests rather than a crash.
 
-**Q2. How does a queue provide load leveling?** ⭐
+**Q2. How does a queue provide load leveling?** ⭐⭐
 Producers enqueue at bursty rates; consumers process at a steady, sustainable rate; the queue absorbs the difference. Peak load on downstream systems (DB, third-party APIs) stays bounded. The cost is added latency during bursts, and you need monitoring of queue depth and age plus autoscaling or shedding when the backlog grows too long.
 
 **Q3. Why are unbounded queues dangerous?** ⭐
 If producers consistently outpace consumers, an unbounded queue grows until memory or disk is exhausted, crashing the service, and every queued request gets ever-higher latency (often after clients have timed out, wasting work). Bounded queues force an explicit decision: block, reject or shed when full.
 
-**Q4. How do you prioritize critical traffic during overload?**
+**Q4. How do you prioritize critical traffic during overload?** ⭐
 Separate queues or worker pools per priority (OTP vs marketing; checkout vs recommendations), priority-aware load shedding (drop low-priority requests first), reserved capacity for critical paths, per-client quotas, and admission control at the edge.
 
 **Q5. How does Kafka handle a slow consumer?**
@@ -4118,7 +4125,7 @@ Kafka consumers pull data at their own pace; a slow consumer just accumulates **
 
 ---
 
-## 81. Consistent Hashing & Virtual Nodes
+## 81. Consistent Hashing & Virtual Nodes ⭐⭐⭐
 
 **What it is:** A hashing scheme where both keys and nodes are mapped onto a circular hash space (a **ring**); each key belongs to the first node clockwise from its position. When nodes are added or removed, only about **1/N of the keys move**, unlike `hash(key) mod N`, where almost all keys move. **Virtual nodes (vnodes)** place each physical node at many points on the ring to balance load.
 
@@ -4149,16 +4156,16 @@ Kafka consumers pull data at their own pace; a slow consumer just accumulates **
 
 ### Interview Questions
 
-**Q1. What is consistent hashing, and why is it needed?** ⭐
+**Q1. What is consistent hashing, and why is it needed?** ⭐⭐⭐
 A way to distribute keys across nodes so that adding or removing a node only remaps the keys in the affected range of the hash ring, about 1/N of the keys, instead of nearly all keys as with modulo hashing. It's essential for elastic clusters (caches, partitioned databases) where membership changes, avoiding massive data movement and cache-miss storms.
 
-**Q2. How do virtual nodes improve consistent hashing?** ⭐
+**Q2. How do virtual nodes improve consistent hashing?** ⭐⭐⭐
 With few physical nodes on the ring, the ranges are uneven, so the load is uneven. Mapping each physical node to many virtual positions evens out the ranges statistically, spreads a failed node's keys across many nodes instead of one neighbour, and supports heterogeneous capacity through different vnode counts.
 
-**Q3. How does a Dynamo-style database use consistent hashing for replication?** ⭐
+**Q3. How does a Dynamo-style database use consistent hashing for replication?** ⭐⭐
 A key's position on the ring determines its coordinator node; the key is replicated to the next N−1 distinct physical nodes clockwise (the preference list, skipping vnodes of the same physical node and ideally spanning racks or AZs). Reads and writes use quorums across this list; membership changes only shift adjacent ranges.
 
-**Q4. What problems remain with consistent hashing?**
+**Q4. What problems remain with consistent hashing?** ⭐
 Hot keys (one popular key still lands on one node; consistent hashing balances key *counts*, not traffic), the need for rebalancing data transfer when nodes join, membership agreement across clients (via gossip or a coordination service), and uneven load without enough vnodes. Mitigate with key replication, caching, bounded loads and monitoring.
 
 **Q5. Consistent hashing vs Redis Cluster's hash slots?**
@@ -4166,7 +4173,7 @@ Redis Cluster uses 16,384 fixed slots (`CRC16(key) % 16384`) assigned to nodes. 
 
 ---
 
-## 82. Consensus: Raft & Paxos
+## 82. Consensus: Raft & Paxos ⭐⭐
 
 **What it is:** **Consensus** algorithms let a group of nodes agree on a single value or an ordered log of operations despite failures, as long as a **majority (quorum)** is up. **Paxos** (Lamport) is the classic and is notoriously hard to understand; **Raft** was designed for understandability: leader election + log replication + safety. They're used in etcd, Consul, ZooKeeper (ZAB, a similar protocol), CockroachDB, TiKV, Kafka KRaft and Spanner (Paxos).
 
@@ -4194,13 +4201,13 @@ Roles: Leader | Followers | Candidates      Time divided into terms (1, 2, 3...)
 
 ### Interview Questions
 
-**Q1. What is distributed consensus, and why is it hard?** ⭐
+**Q1. What is distributed consensus, and why is it hard?** ⭐⭐
 Getting multiple nodes to agree on a value or a sequence of operations even when nodes crash, messages are delayed or lost, and there's no reliable global clock. It's hard because you can't distinguish a slow node from a dead one (FLP impossibility in fully asynchronous systems), and the protocol must never let two leaders commit conflicting decisions. Practical algorithms rely on majorities and timeouts.
 
-**Q2. Explain how Raft works.** ⭐
+**Q2. Explain how Raft works.** ⭐⭐
 Nodes are followers, candidates or the leader, in numbered terms. If followers stop hearing heartbeats, one times out (randomized timeouts avoid split votes), becomes a candidate and requests votes; a majority makes it leader. The leader accepts client commands, appends them to its log and replicates them to followers; once a majority stores an entry, it's committed and applied. Election restrictions make sure a new leader has all committed entries.
 
-**Q3. Why do consensus clusters have an odd number of nodes?** ⭐
+**Q3. Why do consensus clusters have an odd number of nodes?** ⭐⭐
 Progress requires a majority. 3 nodes tolerate 1 failure (majority 2); 4 nodes still tolerate only 1 (majority 3) but cost more and have a higher chance of some failure; 5 tolerate 2. Odd sizes maximize fault tolerance per node and avoid ties during network splits.
 
 **Q4. What happens to a Raft cluster during a network partition?** ⭐
@@ -4211,7 +4218,7 @@ Coordination services (etcd for Kubernetes, ZooKeeper for older Kafka and Hadoop
 
 ---
 
-## 83. Leader Election
+## 83. Leader Election ⭐⭐
 
 **What it is:** Choosing exactly one node among several to perform a role (primary database, job scheduler, partition owner, cluster coordinator), and electing a replacement when it fails, without ever having **two leaders acting at once** (split brain).
 
@@ -4237,13 +4244,13 @@ Coordination services (etcd for Kubernetes, ZooKeeper for older Kafka and Hadoop
 
 ### Interview Questions
 
-**Q1. How do you implement leader election in a distributed system?** ⭐
+**Q1. How do you implement leader election in a distributed system?** ⭐⭐⭐
 Use a consensus-backed coordination service: in etcd, create a key with a lease (TTL) using a compare-and-set that succeeds only if the key doesn't exist; the winner is leader and keeps renewing the lease; followers watch the key and compete when it disappears. In ZooKeeper, ephemeral sequential nodes (the lowest sequence number wins). In Kubernetes, the Lease API. Combine it with fencing tokens and idempotent actions.
 
-**Q2. What is split brain, and how do you prevent it?** ⭐
+**Q2. What is split brain, and how do you prevent it?** ⭐⭐
 Two nodes simultaneously believe they're the leader (e.g., after a network partition or a long pause) and both perform leader actions: conflicting writes, corruption. Prevent it with majority-based elections (only a quorum side can elect), leases with expiry, fencing tokens checked by the resources being written, and STONITH ("shoot the other node in the head") in traditional HA clusters.
 
-**Q3. What are fencing tokens?** ⭐
+**Q3. What are fencing tokens?** ⭐⭐
 Monotonically increasing numbers issued with each lease or leadership grant. Every write from the leader includes its token, and the storage system rejects any write with a token lower than the highest it has seen. A stale leader waking up after a GC pause with token 33 is rejected because the new leader already wrote with token 34.
 
 **Q4. How do you choose lease and heartbeat timeouts?**
@@ -4254,7 +4261,7 @@ Partition the work so each partition has its own owner (Kafka consumer groups), 
 
 ---
 
-## 84. Distributed Locks
+## 84. Distributed Locks ⭐⭐⭐
 
 **What it is:** A mechanism ensuring that only one process across many machines performs a critical section at a time (e.g., processing a specific order, refreshing a token), implemented with Redis (`SET NX PX`), ZooKeeper/etcd, or database row locks or advisory locks.
 
@@ -4283,10 +4290,10 @@ if redis.call("GET", KEYS[1]) == ARGV[1] then return redis.call("DEL", KEYS[1]) 
 
 ### Interview Questions
 
-**Q1. How would you implement a distributed lock?** ⭐
+**Q1. How would you implement a distributed lock?** ⭐⭐⭐
 For efficiency (preventing duplicate work): Redis `SET key uniqueToken NX PX ttl`, released with an atomic check-and-delete script, with a TTL longer than the expected work and lock renewal for long tasks. For correctness: a consensus-based store (etcd/ZooKeeper) with leases and **fencing tokens** validated by the protected resource. Even better, use DB transactions or constraints where possible.
 
-**Q2. What are the problems with Redis-based distributed locks?** ⭐
+**Q2. What are the problems with Redis-based distributed locks?** ⭐⭐
 - TTL expiry during long GC pauses or slow operations lets two holders overlap.
 - Asynchronous replication: a lock written to the primary can be lost on failover, letting another client acquire it.
 - Clock and timing assumptions in Redlock.
@@ -4294,18 +4301,18 @@ For efficiency (preventing duplicate work): Redis `SET key uniqueToken NX PX ttl
 
 They're fine for efficiency, risky for correctness.
 
-**Q3. What is a fencing token, and why is it needed with locks?** ⭐
+**Q3. What is a fencing token, and why is it needed with locks?** ⭐⭐
 A monotonically increasing number returned with each lock acquisition. The client passes it to the storage or service it modifies, which rejects requests with a token lower than one already seen. If an old lock holder resumes after its lock expired, its stale token gets its writes rejected. Without fencing, lock expiry can't guarantee mutual exclusion.
 
-**Q4. When can you avoid distributed locks entirely?** ⭐
+**Q4. When can you avoid distributed locks entirely?** ⭐⭐
 When the database can enforce the invariant: unique constraints, atomic conditional updates (`UPDATE … WHERE status = 'X'`), optimistic concurrency with versions, row locks within a transaction. When work can be partitioned so a single consumer owns each key (Kafka partitions). When operations are idempotent, so duplicates are harmless. These are simpler and more reliable than external locks.
 
-**Q5. How do you handle a lock holder that crashes or takes too long?**
+**Q5. How do you handle a lock holder that crashes or takes too long?** ⭐
 TTLs or leases release the lock after expiry; long-running holders renew the lease periodically (a watchdog) and stop working if renewal fails; work is designed to be resumable and idempotent so a new holder can safely redo or continue it; and fencing protects against the old holder's late writes.
 
 ---
 
-## 85. Idempotency & Exactly-Once Semantics
+## 85. Idempotency & Exactly-Once Semantics ⭐⭐⭐
 
 **What it is:** An operation is **idempotent** if performing it multiple times has the same effect as performing it once. **Exactly-once semantics** means each logical operation takes effect exactly once despite retries and redeliveries. In practice it's achieved as **at-least-once delivery + idempotent processing** (deduplication).
 
@@ -4344,27 +4351,27 @@ Server:
 
 ### Interview Questions
 
-**Q1. What is idempotency, and why is it critical in distributed systems?** ⭐
+**Q1. What is idempotency, and why is it critical in distributed systems?** ⭐⭐⭐
 An operation is idempotent if repeating it yields the same result and side effects as doing it once. Networks fail ambiguously: a timeout doesn't tell you whether the operation happened, so clients, gateways and queues retry. Without idempotency, retries cause duplicate payments, orders, emails or counts. Idempotency makes retries safe and enables at-least-once delivery to achieve exactly-once *effects*.
 
-**Q2. How do you implement an idempotent payment API?** ⭐
+**Q2. How do you implement an idempotent payment API?** ⭐⭐⭐
 Require an `Idempotency-Key` header. Atomically insert the key with an in-progress status (a unique constraint); if it already exists and completed, return the stored response; if in progress, reject or wait; if the payload differs, reject. Perform the charge, passing the key or a derived reference to the payment provider (which also deduplicates), store the result against the key, and expire keys after a retention window.
 
-**Q3. Is exactly-once delivery possible?** ⭐
+**Q3. Is exactly-once delivery possible?** ⭐⭐⭐
 Not in general across unreliable networks: you can't distinguish "the message was lost" from "the acknowledgement was lost" without retrying, which may duplicate. Practical systems use at-least-once delivery plus deduplication or idempotent processing to get exactly-once *effects*. Some platforms provide exactly-once within their boundaries (Kafka transactions, Flink checkpoints with transactional sinks).
 
-**Q4. How do you make a message consumer idempotent?** ⭐
+**Q4. How do you make a message consumer idempotent?** ⭐⭐
 Record processed message IDs in a table with a unique constraint, in the same database transaction as the business update (the inbox pattern), skipping already-seen IDs. Or make the operation inherently idempotent: upserts, conditional state transitions, setting absolute values instead of increments, using version numbers to ignore older events. Include a stable ID in every message.
 
-**Q5. Which HTTP methods are idempotent?**
+**Q5. Which HTTP methods are idempotent?** ⭐⭐
 GET, HEAD, OPTIONS, PUT and DELETE are idempotent by specification (repeating them leaves the server in the same state). POST and PATCH are not inherently idempotent; POST is made idempotent with idempotency keys. Idempotent doesn't mean "same response": a repeated DELETE may return 404 the second time, but the state is the same.
 
-**Q6. How long should idempotency keys be stored?**
+**Q6. How long should idempotency keys be stored?** ⭐
 Longer than the maximum time a client or system might retry the same operation, plus margin: often 24 hours to a few days for APIs, longer for financial operations where reconciliation may replay requests. Store them with TTLs, and for payment systems also enforce uniqueness via a business key (merchant transaction ID) in the permanent records.
 
 ---
 
-## 86. Distributed Transactions: 2PC & 3PC
+## 86. Distributed Transactions: 2PC & 3PC ⭐⭐
 
 **What it is:** Protocols for an atomic commit across multiple databases or services.
 - **Two-phase commit (2PC)**: a coordinator asks all participants to **prepare** (vote yes or no, locking resources), then tells everyone to **commit** or **abort**.
@@ -4396,13 +4403,13 @@ Failure: if the coordinator crashes after participants voted YES, they are BLOCK
 
 ### Interview Questions
 
-**Q1. How does two-phase commit work?** ⭐
+**Q1. How does two-phase commit work?** ⭐⭐⭐
 A coordinator sends *prepare* to all participants; each makes the transaction durable-but-uncommitted (logs it, locks resources) and votes yes or no. If all vote yes, the coordinator records the commit decision and tells everyone to commit; otherwise it tells them to abort. Participants release their locks after the final decision.
 
-**Q2. What are the problems with 2PC?** ⭐
+**Q2. What are the problems with 2PC?** ⭐⭐
 It's a blocking protocol: if the coordinator fails after participants vote yes, they must wait (holding locks) until it recovers, since they can't decide alone. It adds latency (extra round trips while locks are held), reduces availability (every participant must be up), scales poorly under contention, and requires all participants to support the protocol, which external APIs and many NoSQL stores don't.
 
-**Q3. Why aren't distributed transactions used across microservices?** ⭐
+**Q3. Why aren't distributed transactions used across microservices?** ⭐⭐⭐
 Services own heterogeneous databases and expose APIs, not transaction-protocol participation. Coupling them with 2PC creates tight runtime dependencies, long-held locks across the network and availability loss (any service down blocks all), which contradicts microservice autonomy. Sagas with compensations, outbox and idempotency give eventual consistency with better availability.
 
 **Q4. How do distributed SQL databases provide ACID across nodes if 2PC is problematic?**
@@ -4413,7 +4420,7 @@ A business-level two-phase pattern: **Try** reserves resources (hold seats, free
 
 ---
 
-## 87. Saga Pattern
+## 87. Saga Pattern ⭐⭐⭐
 
 **What it is:** A **saga** implements a business transaction spanning multiple services as a **sequence of local transactions**. Each step commits in its own service and publishes an event or triggers the next step; if a step fails, **compensating transactions** undo the effects of the completed steps (semantically, e.g., a refund, not a database rollback).
 
@@ -4448,24 +4455,24 @@ Order saga (orchestrated):
 
 ### Interview Questions
 
-**Q1. What is the saga pattern?** ⭐
+**Q1. What is the saga pattern?** ⭐⭐⭐
 A way to manage a distributed transaction across services as a series of local transactions, each followed by an event or command that triggers the next step. If a step fails, previously completed steps are undone by compensating actions. It gives eventual consistency without distributed locks or 2PC.
 
-**Q2. Choreography vs orchestration sagas?** ⭐
+**Q2. Choreography vs orchestration sagas?** ⭐⭐⭐
 In choreography, each service listens for events and performs its step, emitting the next event. It's decentralized and loosely coupled, but the flow is implicit and hard to trace as it grows. In orchestration, a central coordinator sends commands and handles replies and compensations, so the flow is explicit, observable and easier to change. Use choreography for short, simple flows and orchestration for complex or critical ones.
 
-**Q3. How do you design compensating transactions?** ⭐
+**Q3. How do you design compensating transactions?** ⭐⭐
 For each step, define a semantic undo (refund for charge, release for reserve, cancel for create) that's idempotent and retryable. Prefer reservation-style steps (authorize/hold first, then capture/confirm) to make undos clean. Order steps so non-compensatable ones (shipping, external emails) happen after the point of no return, and design forward recovery (retry until success) for steps after that point.
 
 **Q4. What isolation problems do sagas have, and how do you mitigate them?** ⭐
 Since each local transaction commits immediately, other operations can see intermediate states: a pending order that later gets cancelled, inventory reserved then released. Mitigations: semantic locks (flags like `PENDING` that other operations respect), commutative updates, re-reading and validating values before acting, version checks, and UX that shows pending states clearly.
 
-**Q5. What happens if a compensation itself fails?**
+**Q5. What happens if a compensation itself fails?** ⭐
 Retry it with backoff (it's idempotent); persist the saga state so retries survive crashes; alert after repeated failures and send it to a manual-intervention queue (human operations) with full context; and design compensations to be simple and likely to succeed. The orchestrator must never silently drop a failed compensation.
 
 ---
 
-## 88. Transactional Outbox & Inbox Patterns
+## 88. Transactional Outbox & Inbox Patterns ⭐⭐
 
 **What it is:**
 - **Transactional outbox**: when a service changes its database and must publish an event, it writes the event into an **outbox table in the same local transaction**; a separate **relay** (a poller, or CDC on the outbox table) publishes the events to the broker and marks them sent. That guarantees the event is published if and only if the business change committed.
@@ -4502,7 +4509,7 @@ COMMIT;
 
 ### Interview Questions
 
-**Q1. What is the transactional outbox pattern, and what problem does it solve?** ⭐
+**Q1. What is the transactional outbox pattern, and what problem does it solve?** ⭐⭐⭐
 It solves the dual-write problem: you can't atomically update a database and publish to a message broker. The service writes the business change and an event record to an outbox table in the same DB transaction; a relay process reliably publishes outbox records to the broker afterwards. The event is guaranteed to be published if (and only if) the transaction committed.
 
 **Q2. How is the outbox relayed to the message broker?** ⭐
@@ -4511,7 +4518,7 @@ Either a poller that periodically selects unpublished rows (using `FOR UPDATE SK
 **Q3. What is the inbox pattern?** ⭐
 The consumer-side counterpart: when processing a message, insert its ID into an inbox (processed messages) table with a unique constraint in the same transaction as the business update. A redelivered duplicate fails the unique insert and is skipped. It gives exactly-once effects on top of at-least-once delivery.
 
-**Q4. Why not just publish to Kafka inside the DB transaction?**
+**Q4. Why not just publish to Kafka inside the DB transaction?** ⭐
 The broker isn't part of the database transaction. If you publish and then the DB commit fails, consumers see an event for a change that never happened; if you commit and the publish fails (or the process crashes before publishing), the event is lost. Rolling back a published message isn't possible. Kafka transactions only cover Kafka, not your DB.
 
 **Q5. How do you preserve event ordering with an outbox?**
@@ -4519,7 +4526,7 @@ Store a monotonically increasing sequence (or rely on the commit order via CDC),
 
 ---
 
-## 89. Time & Ordering: Clock Skew, Lamport & Vector Clocks, HLC
+## 89. Time & Ordering: Clock Skew, Lamport & Vector Clocks, HLC ⭐
 
 **What it is:** In distributed systems, machine clocks drift and are never perfectly synchronized (**clock skew**), so wall-clock timestamps can't reliably order events across nodes.
 - **Logical clocks** order events by causality: **Lamport timestamps** give a total order consistent with causality; **vector clocks** detect concurrency.
@@ -4545,7 +4552,7 @@ Store a monotonically increasing sequence (or rely on the commit order via CDC),
 
 ### Interview Questions
 
-**Q1. Why can't you rely on timestamps to order events in a distributed system?** ⭐
+**Q1. Why can't you rely on timestamps to order events in a distributed system?** ⭐⭐
 Clocks on different machines drift and are only approximately synchronized (NTP gives milliseconds of skew, worse during failures), and they can jump backwards after corrections. Two events on different nodes can get timestamps that contradict their true causal order, which breaks last-write-wins conflict resolution and message ordering. Use logical clocks, sequence numbers or a single sequencer for ordering.
 
 **Q2. What are Lamport timestamps?** ⭐
@@ -4554,7 +4561,7 @@ A logical counter per process: increment before each event; attach it to message
 **Q3. What do vector clocks provide beyond Lamport clocks?** ⭐
 Each node keeps a vector of counters, one per node. By comparing vectors element-wise you can tell whether A happened before B, B before A, or whether they're **concurrent** (neither dominates). Dynamo-style stores use this to detect conflicting concurrent writes so they can be merged instead of silently overwritten. The cost is vector size proportional to the number of participants.
 
-**Q4. How would you order messages in a chat application?** ⭐
+**Q4. How would you order messages in a chat application?** ⭐⭐
 Assign a monotonically increasing sequence number per conversation at the server: a single sequencer per conversation (an atomic counter or the partition offset when the conversation maps to one Kafka partition). Clients display by sequence number, use it to detect gaps (missing messages) and fetch missing ones. Timestamps are for display only, never for ordering.
 
 **Q5. What is TrueTime, and how does Spanner use it?**
@@ -4562,7 +4569,7 @@ Google's API that returns the current time as an interval [earliest, latest] wit
 
 ---
 
-## 90. Conflict Resolution: Last-Write-Wins & CRDTs
+## 90. Conflict Resolution: Last-Write-Wins & CRDTs ⭐
 
 **What it is:** When replicas accept concurrent writes (multi-leader, leaderless, offline clients), the system must **resolve conflicts**.
 - **Last-write-wins (LWW)**: keep the write with the highest timestamp.
@@ -4595,7 +4602,7 @@ Google's API that returns the current time as an interval [earliest, latest] wit
 
 ### Interview Questions
 
-**Q1. How do you resolve write conflicts in a multi-leader or leaderless system?** ⭐
+**Q1. How do you resolve write conflicts in a multi-leader or leaderless system?** ⭐⭐
 Options: last-write-wins by timestamp (simple, but loses concurrent updates and depends on clocks); detect conflicts with version vectors and keep siblings for the application or user to merge; domain-specific merges (union of sets, max of values); or CRDTs that merge automatically and deterministically. Better still, avoid conflicts by giving each record a single home for writes.
 
 **Q2. What is a CRDT?** ⭐
@@ -4607,12 +4614,12 @@ It silently discards all but one of the concurrent writes, causing data loss wit
 **Q4. How would you implement a distributed counter across regions without coordination?**
 A PN-Counter CRDT: each region keeps its own increment and decrement totals. The counter value is the sum of all regions' increments minus their decrements, and merging takes the per-region maximum. Concurrent updates never conflict, and all replicas converge. It suits likes, views and reaction counts.
 
-**Q5. How do collaborative editors like Google Docs handle concurrent edits?**
+**Q5. How do collaborative editors like Google Docs handle concurrent edits?** ⭐
 With operational transformation (a central server transforms concurrent operations, e.g., adjusting insert positions, so they apply consistently), or with sequence CRDTs (each character gets a unique, ordered identifier so concurrent inserts and deletes merge deterministically, even peer-to-peer or offline). Both preserve every user's intent rather than overwriting.
 
 ---
 
-## 91. Heartbeats, Failure Detection, Gossip & Split Brain
+## 91. Heartbeats, Failure Detection, Gossip & Split Brain ⭐
 
 **What it is:**
 - **Heartbeats**: periodic "I'm alive" messages; missing heartbeats lead to suspected failure.
@@ -4638,13 +4645,13 @@ With operational transformation (a central server transforms concurrent operatio
 
 ### Interview Questions
 
-**Q1. How do distributed systems detect node failures?** ⭐
+**Q1. How do distributed systems detect node failures?** ⭐⭐
 Through heartbeats or periodic probes with timeouts. When a node hasn't been heard from within the threshold, it's suspected or declared dead. Better detectors adapt to observed latency (phi-accrual) or use indirect probing via other nodes (SWIM) to avoid false positives. Membership changes are then propagated via gossip or a coordination service.
 
 **Q2. What is a gossip protocol, and why is it used?** ⭐
 A decentralized communication pattern where each node periodically shares its state (membership, heartbeats, metadata versions) with a few random peers, who pass it on, so information reaches every node quickly (logarithmic rounds) without a central coordinator. It's scalable, fault-tolerant and eventually consistent. Cassandra uses it for cluster membership and state; Consul/Serf for membership and failure detection.
 
-**Q3. What is split brain, and how do you prevent it?** ⭐
+**Q3. What is split brain, and how do you prevent it?** ⭐⭐
 A network partition (or a false failure detection) leads two sides of a cluster to each act as primary, causing conflicting writes and corruption. Prevent it by requiring a majority quorum to elect or act (odd-numbered clusters or a witness node), using leases with expiry, fencing tokens on shared resources, and STONITH in HA pairs. The minority side must stop serving writes.
 
 **Q4. How do you choose failure-detection timeouts?**
@@ -4693,7 +4700,7 @@ Each replica builds Merkle trees over its key ranges. During anti-entropy repair
 **Q3. What is anti-entropy, and how does it differ from read repair?**
 Anti-entropy is a proactive background process that compares replicas (via Merkle trees) and fixes all divergences, including data that's never read. Read repair is opportunistic: it fixes inconsistencies only for keys that happen to be read with enough replicas consulted. Systems use both, plus hinted handoff.
 
-**Q4. Where else are Merkle trees used?** ⭐
+**Q4. Where else are Merkle trees used?**
 Git (commits, trees and blobs are content-addressed hashes, enabling efficient comparison and integrity), blockchains (Merkle roots in block headers allow light clients to verify that a transaction is included), file synchronization and backup tools (detecting changed chunks), certificate transparency logs (append-only, verifiable logs), and content-addressed storage (IPFS).
 
 **Q5. Why must Cassandra repairs run regularly within `gc_grace_seconds`?**
@@ -4705,7 +4712,7 @@ Deletes are tombstones, which are purged after `gc_grace_seconds`. If a replica 
 
 ---
 
-## 93. Redundancy & Failover: Active-Active vs Active-Passive
+## 93. Redundancy & Failover: Active-Active vs Active-Passive ⭐⭐
 
 **What it is:** **Redundancy** means running extra capacity or copies so a failure doesn't cause an outage. **Failover** shifts traffic or responsibility from a failed component to a healthy one.
 - **Active-passive**: a standby takes over when the primary fails.
@@ -4733,10 +4740,10 @@ Deletes are tombstones, which are purged after `gc_grace_seconds`. If a replica 
 
 ### Interview Questions
 
-**Q1. Active-active vs active-passive: when do you choose each?** ⭐
+**Q1. Active-active vs active-passive: when do you choose each?** ⭐⭐⭐
 Active-active for stateless tiers and globally distributed services where you want instant failover and full utilization, provided the data layer supports multi-writer or partitioned writes. Active-passive for components with a single writer (most relational databases), or when consistency and simplicity matter more than instant failover. Many systems mix them: active-active app tiers, an active-passive DB.
 
-**Q2. How do you eliminate single points of failure?** ⭐
+**Q2. How do you eliminate single points of failure?** ⭐⭐⭐
 Map every component on the request path and give each redundancy across failure domains: multiple instances in multiple AZs behind health-checked load balancers, replicated databases with automated failover, clustered caches and brokers, redundant DNS and networking, multiple dependency providers where critical. Also remove "soft" SPOFs: single deploy pipelines, single on-call experts, shared config stores.
 
 **Q3. How much spare capacity do you need for AZ failure?** ⭐
@@ -4750,7 +4757,7 @@ Untested scripts, configuration drift between primary and standby, standby capac
 
 ---
 
-## 94. Timeouts & Retries with Exponential Backoff and Jitter
+## 94. Timeouts & Retries with Exponential Backoff and Jitter ⭐⭐⭐
 
 **What it is:**
 - **Timeouts** bound how long a caller waits for a response.
@@ -4789,24 +4796,24 @@ for attempt in range(MAX_ATTEMPTS):           # e.g., 3 attempts
 
 ### Interview Questions
 
-**Q1. Why are timeouts important?** ⭐
+**Q1. Why are timeouts important?** ⭐⭐⭐
 Without them, a slow or hung dependency holds threads, connections and memory indefinitely; pools exhaust, the caller becomes slow or unresponsive, and the failure cascades upstream. Timeouts bound resource usage, free capacity for other requests, and give callers a chance to retry or degrade. Every network call needs connect and request timeouts aligned to a latency budget.
 
-**Q2. What is exponential backoff with jitter, and why add jitter?** ⭐
+**Q2. What is exponential backoff with jitter, and why add jitter?** ⭐⭐⭐
 Waiting progressively longer between retries (base × 2^attempt, capped) gives a struggling service time to recover. Jitter randomizes each delay so clients that failed at the same moment don't retry at the same moments, which would otherwise create synchronized load spikes (thundering herds) that re-overload the recovering service.
 
-**Q3. Which errors should you retry, and which not?** ⭐
+**Q3. Which errors should you retry, and which not?** ⭐⭐
 Retry transient failures: timeouts, connection errors, 502/503/504, 429 (honouring `Retry-After`), and leader-change or throttling errors, and only for idempotent operations or with idempotency keys. Don't retry client errors (400, 401, 403, 404, 422), business rejections, or non-idempotent operations without dedup. Cap the attempts.
 
-**Q4. What is retry amplification, and how do you prevent it?** ⭐
+**Q4. What is retry amplification, and how do you prevent it?** ⭐⭐
 When several layers each retry, attempts multiply (3 retries at each of 4 layers gives up to 81 attempts at the bottom), massively amplifying load exactly when the system is struggling. Prevent it by retrying at a single layer, using retry budgets (cap retries as a percentage of traffic), circuit breakers, and deadline propagation so deep layers don't retry after the caller has given up.
 
-**Q5. How do you choose a timeout value?**
+**Q5. How do you choose a timeout value?** ⭐
 From the dependency's measured latency distribution and the caller's overall latency budget: typically slightly above the dependency's p99 or p99.9 for that operation, and less than the remaining budget for the caller's own SLO. Use shorter connect timeouts (fail fast if unreachable), and revisit them as performance changes. Propagate deadlines so the total stays bounded.
 
 ---
 
-## 95. Circuit Breaker & Bulkhead
+## 95. Circuit Breaker & Bulkhead ⭐⭐⭐
 
 **What it is:**
 - A **circuit breaker** stops calling a failing dependency after errors exceed a threshold (**open** state: fail fast), then periodically lets a few test requests through (**half-open**) and resumes normal calls when they succeed (**closed**).
@@ -4846,13 +4853,13 @@ From the dependency's measured latency distribution and the caller's overall lat
 
 ### Interview Questions
 
-**Q1. What is the circuit breaker pattern?** ⭐
+**Q1. What is the circuit breaker pattern?** ⭐⭐⭐
 A proxy around calls to a dependency that tracks failures. When failures exceed a threshold, the circuit opens and calls fail immediately (or use a fallback) without contacting the dependency. After a cooldown it goes half-open and lets trial requests through; on success it closes and normal calls resume; on failure it opens again. It prevents wasting resources on a failing service and gives it time to recover.
 
-**Q2. What is the bulkhead pattern?** ⭐
+**Q2. What is the bulkhead pattern?** ⭐⭐
 Isolating resources into separate compartments (like a ship's watertight bulkheads) so a failure in one doesn't sink everything: separate thread or connection pools per downstream dependency, separate worker pools per queue priority, separate deployments per workload or tenant. A slow dependency can then only exhaust its own compartment.
 
-**Q3. How do circuit breakers and retries work together?** ⭐
+**Q3. How do circuit breakers and retries work together?** ⭐⭐
 Retries handle brief transient failures; the circuit breaker detects sustained failure and stops the retries (and new calls) from hammering a dependency that's down. Typically: timeout → retry with backoff a limited number of times → the breaker counts failures → once open, fail fast with a fallback. Without a breaker, retries amplify load during outages.
 
 **Q4. What makes a good fallback?** ⭐
@@ -4863,7 +4870,7 @@ Base them on the dependency's normal error rate and latency: e.g., open when mor
 
 ---
 
-## 96. Graceful Degradation, Load Shedding & Fallbacks
+## 96. Graceful Degradation, Load Shedding & Fallbacks ⭐⭐
 
 **What it is:**
 - **Graceful degradation**: under failure or overload, the system keeps its core functions working by disabling or simplifying non-essential features.
@@ -4893,13 +4900,13 @@ Base them on the dependency's normal error rate and latency: e.g., open when mor
 
 ### Interview Questions
 
-**Q1. What is graceful degradation? Give examples.** ⭐
+**Q1. What is graceful degradation? Give examples.** ⭐⭐
 Keeping the core function working when parts of the system fail or are overloaded, by turning off or simplifying non-essential features. Examples: a product page without reviews when the reviews service is down; showing cached recommendations instead of personalized ones; disabling search autocomplete during peak; streaming at a lower bitrate; accepting orders but delaying confirmation emails.
 
-**Q2. What is load shedding, and how should it be done?** ⭐
+**Q2. What is load shedding, and how should it be done?** ⭐⭐
 Deliberately rejecting excess requests to keep the system within capacity so the accepted requests succeed with good latency, instead of everything slowing down and timing out. Do it as early as possible (edge/LB), prioritize by request criticality (shed bots, analytics and prefetch before checkout), return fast 429/503 responses with `Retry-After`, and trigger on saturation signals (concurrency, queue time, CPU).
 
-**Q3. How would you prepare a system for a flash sale with 10× normal traffic?** ⭐
+**Q3. How would you prepare a system for a flash sale with 10× normal traffic?** ⭐⭐
 - **Capacity**: load test to 10× and beyond, pre-scale, warm caches, prepare the DB.
 - **Waiting room or queue** for admission control.
 - **CDN and caching** for product and category pages.
@@ -4910,7 +4917,7 @@ Deliberately rejecting excess requests to keep the system within capacity so the
 - **Rate limits** per user and against bots.
 - **Code freeze**, plus a war room with dashboards and runbooks.
 
-**Q4. How do you decide which features to degrade first?**
+**Q4. How do you decide which features to degrade first?** ⭐
 Rank features by business criticality and cost: revenue-critical paths (login, cart, checkout, payment) are protected last; expensive, non-essential features (recommendations, recently viewed, rich analytics, social widgets) go first. Pre-define the degradation levels and their triggers with the product team before peak events.
 
 **Q5. Why does a system's throughput collapse when overloaded, and how does shedding help?**
@@ -4918,7 +4925,7 @@ Past saturation, queues grow, latency rises, clients time out and retry (adding 
 
 ---
 
-## 97. Multi-Region Architecture
+## 97. Multi-Region Architecture ⭐⭐
 
 **What it is:** Deploying a system across multiple geographic regions to improve **latency** for global users, **availability** (surviving a regional outage), and **compliance** (data residency). Patterns range from **active-passive** (one region serves, others stand by) to **active-active** (all regions serve traffic).
 
@@ -4944,24 +4951,24 @@ Past saturation, queues grow, latency rises, clients time out and retry (adding 
 
 ### Interview Questions
 
-**Q1. How would you design a system to serve users globally with low latency?** ⭐
+**Q1. How would you design a system to serve users globally with low latency?** ⭐⭐⭐
 Deploy in multiple regions near the user populations; route users to the nearest healthy region (latency-based DNS, anycast); use CDNs for static and cacheable content; keep each region's request path local (regional caches, read replicas); choose a data strategy: home-region partitioning for writes, globally replicated stores for read-heavy data, or distributed SQL for globally consistent data; and replicate asynchronously across regions where consistency allows.
 
-**Q2. Active-active vs active-passive multi-region?** ⭐
+**Q2. Active-active vs active-passive multi-region?** ⭐⭐
 Active-passive: one region serves traffic, the other(s) hold replicas and standby capacity. It's simpler, with single-writer consistency, but failover takes time and async replication risks losing recent data. Active-active: all regions serve users, giving low latency everywhere and fast failover, but it requires solving multi-region writes (partitioned ownership, conflict resolution or global consensus) and costs more.
 
-**Q3. How do you handle writes in an active-active multi-region database?** ⭐
+**Q3. How do you handle writes in an active-active multi-region database?** ⭐⭐
 Options: (1) partition write ownership (each record has a home region, so no conflicts); (2) multi-leader replication with conflict resolution (LWW, CRDTs, custom merges), accepting the edge cases; (3) globally consistent databases using consensus across regions (Spanner, CockroachDB), accepting higher write latency. Choose per data type based on its consistency needs.
 
 **Q4. What are the challenges of multi-region architectures?** ⭐
 Data consistency and replication lag, write conflicts, cross-region latency for any synchronous dependency, data-residency laws, global uniqueness (IDs, usernames), failover orchestration and testing, avoiding global SPOFs (DNS, auth, config), deployment coordination across regions, observability across regions, and roughly doubled cost.
 
-**Q5. How do you route users to the right region?**
+**Q5. How do you route users to the right region?** ⭐
 Use DNS-based geo or latency routing or an anycast global load balancer for the nearest-region case, with health checks so unhealthy regions are removed. For home-region models, an edge routing layer (CDN edge worker or global gateway) looks up the user's or tenant's home region (from a token claim or cached directory) and forwards there, ideally embedding the region in session tokens to avoid lookups.
 
 ---
 
-## 98. Disaster Recovery: RPO, RTO & DR Strategies
+## 98. Disaster Recovery: RPO, RTO & DR Strategies ⭐
 
 **What it is:** Planning to recover from major disasters: region outages, data corruption, ransomware, accidental deletion.
 - **RPO (Recovery Point Objective)**: how much data loss is acceptable (time between the last good copy and the disaster).
@@ -4990,16 +4997,16 @@ Use DNS-based geo or latency routing or an anycast global load balancer for the 
 
 ### Interview Questions
 
-**Q1. What are RPO and RTO?** ⭐
+**Q1. What are RPO and RTO?** ⭐⭐
 RPO (Recovery Point Objective) is the maximum acceptable data loss, measured in time: an RPO of 5 minutes means you must be able to restore data from at most 5 minutes before the incident. RTO (Recovery Time Objective) is the maximum acceptable downtime until service is restored. Together they determine the DR strategy and its cost. Lower values cost more.
 
-**Q2. Describe the DR strategies and their trade-offs.** ⭐
+**Q2. Describe the DR strategies and their trade-offs.** ⭐⭐
 Backup & restore: cheapest; hours of RPO and RTO. Pilot light: data continuously replicated, minimal core infrastructure ready to scale; RTO of tens of minutes. Warm standby: a scaled-down full environment running; RTO of minutes. Multi-site active-active: full redundancy; near-zero RPO and RTO; most expensive and complex. Choose per system based on business impact.
 
 **Q3. Is replication enough for disaster recovery?** ⭐
 No. Replication protects against hardware and site failures, but it copies logical errors, corruption, ransomware encryption and accidental deletes to every replica within seconds. DR also needs point-in-time backups (WAL archiving / PITR), immutable offsite copies, possibly delayed replicas, and tested restore procedures.
 
-**Q4. How do you protect backups against ransomware?** ⭐
+**Q4. How do you protect backups against ransomware?**
 Store backups in a separate account or subscription with separate credentials, use immutable storage (S3 Object Lock in compliance mode / WORM), encrypt them, restrict and monitor access (MFA, least privilege), keep multiple generations and retention periods, and regularly test restores in an isolated environment.
 
 **Q5. How do you validate that your DR plan works?**
@@ -5045,10 +5052,10 @@ Regular DR drills: actually fail over to the DR region or restore backups into a
 **Q1. What is chaos engineering?** ⭐
 Deliberately and safely injecting failures into a system (instance crashes, latency, dependency errors, network partitions, zone outages) to test hypotheses about its resilience against defined steady-state metrics. The goal is to find weaknesses (missing timeouts, untested failovers, hidden dependencies) proactively, before real incidents expose them.
 
-**Q2. How would you run a chaos experiment safely in production?** ⭐
+**Q2. How would you run a chaos experiment safely in production?**
 Define steady-state metrics and a clear hypothesis; start in staging; in production, limit the blast radius (a small percentage of traffic, one instance or cell); set automatic abort conditions (error rate or latency thresholds); run during business hours with the owning team present; communicate beforehand; monitor closely; and roll back immediately if steady state breaks. Then fix the findings and automate the experiment.
 
-**Q3. What kinds of failures would you inject into a microservices system?** ⭐
+**Q3. What kinds of failures would you inject into a microservices system?**
 Instance or pod termination, latency injection and error responses from dependencies, DNS failures, cache or queue outages, network partitions between services or AZs, resource exhaustion (CPU, memory, disk, file descriptors), clock skew, expired certificates, and full AZ or region evacuation. Each validates specific resilience mechanisms (timeouts, circuit breakers, failover, capacity).
 
 **Q4. What is a game day?**
@@ -5063,7 +5070,7 @@ Traditional tests verify known behaviour against expected outputs, usually in pr
 
 ---
 
-## 100. Authentication: Sessions, JWT, OAuth 2.0, OIDC, SSO
+## 100. Authentication: Sessions, JWT, OAuth 2.0, OIDC, SSO ⭐⭐⭐
 
 **What it is:** **Authentication (AuthN)** verifies *who* a user or service is.
 - **Sessions/cookies** and **JWTs** carry the authenticated identity.
@@ -5109,27 +5116,27 @@ App ──Bearer access token──► API ──validates signature/expiry/audi
 
 ### Interview Questions
 
-**Q1. What's the difference between authentication and authorization?** ⭐
+**Q1. What's the difference between authentication and authorization?** ⭐⭐⭐
 Authentication verifies identity (who you are), via passwords, MFA, SSO or tokens. Authorization decides what an authenticated identity is allowed to do (permissions, roles, policies). Authentication comes first; authorization is evaluated per action and resource.
 
-**Q2. OAuth 2.0 vs OpenID Connect?** ⭐
+**Q2. OAuth 2.0 vs OpenID Connect?** ⭐⭐⭐
 OAuth 2.0 is for delegated authorization: an app obtains an access token to call an API on the user's behalf, with specific scopes. It doesn't define how to identify the user. OIDC adds authentication on top: a standardized ID token (JWT) with identity claims, a userinfo endpoint and discovery, which enables "Login with X" and SSO.
 
-**Q3. How does the OAuth 2.0 Authorization Code flow with PKCE work?** ⭐
+**Q3. How does the OAuth 2.0 Authorization Code flow with PKCE work?** ⭐⭐
 The app redirects the user to the authorization server with a code challenge (a hash of a random verifier). The user logs in and consents; the server redirects back with a one-time authorization code. The app exchanges the code plus the original verifier at the token endpoint for tokens. PKCE ensures that an intercepted code is useless without the verifier, which protects public clients (mobile apps, SPAs).
 
-**Q4. What are the pros and cons of JWTs?** ⭐
+**Q4. What are the pros and cons of JWTs?** ⭐⭐⭐
 Pros: self-contained and signed, so any service can verify them locally without a lookup (scalable, works across services), and they carry claims (user ID, roles, tenant). Cons: hard to revoke before expiry (use short expiry + refresh tokens, or denylists), payload visible to anyone (no secrets), size overhead on every request, and security pitfalls (algorithm confusion, missing audience checks).
 
-**Q5. How do you handle authentication in a microservices architecture?** ⭐
+**Q5. How do you handle authentication in a microservices architecture?** ⭐⭐
 A central identity provider issues tokens. The API gateway validates incoming tokens (signature, expiry, audience) and rejects unauthenticated requests early; verified identity is propagated to services (the original JWT or an internal token). Each service still enforces authorization for its own resources. Service-to-service calls authenticate with client-credentials tokens or mTLS-based workload identities. Never trust identity headers coming from outside.
 
-**Q6. Where should a web app store tokens?**
+**Q6. Where should a web app store tokens?** ⭐
 Ideally not in JavaScript-accessible storage. Use a backend-for-frontend that keeps tokens server-side and gives the browser an `HttpOnly`, `Secure`, `SameSite` session cookie, protecting against token theft via XSS. If tokens must live in the browser, keep access tokens in memory, short-lived, with refresh-token rotation. `localStorage` is readable by any injected script.
 
 ---
 
-## 101. Authorization: RBAC, ABAC, ReBAC & Policy Engines
+## 101. Authorization: RBAC, ABAC, ReBAC & Policy Engines ⭐⭐
 
 **What it is:** **Authorization (AuthZ)** decides whether an identity may perform an action on a resource.
 - **RBAC**: permissions via roles.
@@ -5158,13 +5165,13 @@ Ideally not in JavaScript-accessible storage. Use a backend-for-frontend that ke
 
 ### Interview Questions
 
-**Q1. RBAC vs ABAC: when do you use each?** ⭐
+**Q1. RBAC vs ABAC: when do you use each?** ⭐⭐⭐
 RBAC when permissions map cleanly to job functions (admin, editor, viewer): simple, auditable, easy to explain. ABAC when decisions depend on context and attributes (department, resource owner, region, time, data classification), giving fine-grained rules without endless roles, but it's harder to audit. Many systems combine them: roles for broad capabilities, attributes for constraints like tenant and ownership.
 
 **Q2. How would you design permissions for a Google Docs–like sharing system?** ⭐
 Use relationship-based access control: store tuples like (document, viewer, user), (folder, editor, group), (document, parent, folder), and define rules (editors are also viewers; viewers of a parent folder can view its children). Answer checks with a graph-evaluation service (Zanzibar-style: SpiceDB, OpenFGA) with caching and consistency tokens. Also support link sharing and inheritance.
 
-**Q3. Where should authorization be enforced in a microservices system?** ⭐
+**Q3. Where should authorization be enforced in a microservices system?** ⭐⭐
 In layers. The gateway does coarse checks (authenticated? has the required scope or role for this API?). Each service enforces fine-grained, resource-level authorization for data it owns (ownership, tenant, relationships), because only it knows the resource. Use a shared policy engine or library for consistency, and propagate trustworthy identity (verified tokens, mTLS).
 
 **Q4. What is IDOR, and how do you prevent it?** ⭐
@@ -5175,7 +5182,7 @@ Policies are defined once, in a declarative language, decoupled from application
 
 ---
 
-## 102. Encryption & Secrets Management
+## 102. Encryption & Secrets Management ⭐
 
 **What it is:**
 - **Encryption in transit** protects data moving over networks (TLS, mTLS).
@@ -5203,7 +5210,7 @@ Policies are defined once, in a declarative language, decoupled from application
 
 ### Interview Questions
 
-**Q1. How do you protect sensitive data in a system?** ⭐
+**Q1. How do you protect sensitive data in a system?** ⭐⭐
 Classify the data first. Then: TLS for all traffic (mTLS internally); encryption at rest for databases, object stores, backups and logs; field-level encryption or tokenization for the most sensitive fields; KMS-managed keys with rotation and audit; least-privilege access with logging; masking in logs and non-prod environments; data minimization and retention limits; and secure deletion processes.
 
 **Q2. What is envelope encryption?** ⭐
@@ -5212,7 +5219,7 @@ Data is encrypted locally with a data encryption key (DEK), and the DEK itself i
 **Q3. How should applications manage secrets like database passwords?** ⭐
 Store them in a secrets manager (Vault, AWS Secrets Manager), not in code, config files or images; let applications fetch them at runtime using workload identity (IAM roles, Kubernetes service accounts); grant least-privilege access per service; rotate automatically, or use short-lived dynamic credentials; audit access; and scan repositories and CI for leaked secrets.
 
-**Q4. What's the difference between encryption, hashing and tokenization?** ⭐
+**Q4. What's the difference between encryption, hashing and tokenization?** ⭐⭐
 Encryption is reversible with a key (for data you need back: PII, documents). Hashing is one-way (for verification without storing the original: passwords with slow salted hashes, integrity checks). Tokenization replaces sensitive data with a random token mapped to the original in a secure vault (card numbers, removing the systems that only see tokens from compliance scope).
 
 **Q5. Why is encryption at rest alone not enough?**
@@ -5220,7 +5227,7 @@ Storage-level encryption protects against stolen disks or snapshots, but the dat
 
 ---
 
-## 103. API Security: Validation, CORS, CSRF, SSRF, Injection & OWASP API Top 10
+## 103. API Security: Validation, CORS, CSRF, SSRF, Injection & OWASP API Top 10 ⭐⭐
 
 **What it is:** Protecting APIs against common attacks: **injection** (SQL, NoSQL, command), **broken authentication and authorization** (BOLA/IDOR), **excessive data exposure**, **mass assignment**, **SSRF**, **CSRF**, misconfigured **CORS**, missing rate limits, and insecure deserialization. The **OWASP API Security Top 10** catalogues these.
 
@@ -5250,16 +5257,16 @@ Storage-level encryption protects against stolen disks or snapshots, but the dat
 
 ### Interview Questions
 
-**Q1. How do you secure a public REST API?** ⭐
+**Q1. How do you secure a public REST API?** ⭐⭐
 HTTPS only; strong authentication (OAuth2/OIDC tokens or API keys with scopes); object-level authorization on every request; input validation against schemas with size limits; parameterized queries; rate limiting and quotas; minimal response data; proper CORS; security headers; no sensitive data in URLs or logs; WAF at the edge; audit logging; and regular security testing (SAST/DAST, pen tests).
 
 **Q2. What is SSRF, and how do you prevent it?** ⭐
 Server-side request forgery: an attacker makes your server send requests to URLs they choose, reaching internal services, admin endpoints or cloud metadata (credentials). Prevent it by allow-listing destinations, resolving and blocking private, loopback and link-local IP ranges (and re-checking after redirects), requiring IMDSv2, routing outbound requests through an egress proxy, and giving the service minimal network access.
 
-**Q3. CSRF vs CORS: what's the difference?** ⭐
+**Q3. CSRF vs CORS: what's the difference?** ⭐⭐
 CSRF is an attack where another site causes the victim's browser to send authenticated requests (with cookies) to your app. Defend with `SameSite` cookies, anti-CSRF tokens and Origin checks. CORS is a browser mechanism that controls which other origins may *read* responses from your API via JavaScript. Misconfigured CORS can leak data, but CORS isn't a CSRF defence or an authentication mechanism.
 
-**Q4. How do you prevent SQL injection?** ⭐
+**Q4. How do you prevent SQL injection?** ⭐⭐
 Use parameterized queries or prepared statements (or ORMs that parameterize) so user input is never concatenated into SQL; validate and allow-list identifiers when dynamic table or column names are unavoidable; give least-privilege DB accounts to applications; and add WAF rules and monitoring as extra layers. Escaping input manually is error-prone and not a primary defence.
 
 **Q5. What is mass assignment, and how do you prevent it?**
@@ -5299,7 +5306,7 @@ A model that removes implicit trust in network location: every access request (u
 **Q2. What is mTLS, and why use it between services?** ⭐
 Mutual TLS: both client and server present and verify certificates during the TLS handshake, so traffic is encrypted and both sides cryptographically know each other's identity. Between services it prevents eavesdropping and spoofing inside the network and enables identity-based authorization policies (which service may call which), a core zero-trust control.
 
-**Q3. How do you manage certificates for mTLS at scale?** ⭐
+**Q3. How do you manage certificates for mTLS at scale?**
 Automate it. Use an internal CA integrated with a service mesh or SPIFFE/SPIRE to issue short-lived certificates (hours) to workloads based on their platform identity (Kubernetes service account, cloud IAM), rotate them automatically, and distribute trust bundles. Manual certificate management doesn't scale and leads to expiry outages.
 
 **Q4. How does zero trust change remote employee access compared with VPNs?**
@@ -5310,7 +5317,7 @@ Establishing strong identities for every user, device and workload; certificate 
 
 ---
 
-## 105. Abuse, Fraud & Bot Prevention
+## 105. Abuse, Fraud & Bot Prevention ⭐
 
 **What it is:** Protecting systems from malicious *use* of legitimate functionality: account takeover (credential stuffing), fake account creation, spam, scraping, promo or coupon abuse, payment fraud, OTP/SMS pumping, ticket scalping bots, and fake reviews or likes.
 
@@ -5337,7 +5344,7 @@ Establishing strong identities for every user, device and workload; certificate 
 
 ### Interview Questions
 
-**Q1. How would you protect a login endpoint from credential stuffing?** ⭐
+**Q1. How would you protect a login endpoint from credential stuffing?** ⭐⭐
 Layered defences: rate limiting per IP, per account and per device fingerprint; bot detection and adaptive challenges (CAPTCHA only for risky traffic); checking passwords against known-breached lists; MFA and risk-based step-up for new devices or locations; generic error messages (no account enumeration); monitoring login failure spikes; and notifying users of new-device logins.
 
 **Q2. How would you design a real-time fraud detection system for payments?** ⭐
@@ -5354,7 +5361,7 @@ Every extra step (CAPTCHA, MFA, verification) reduces abuse but also lowers conv
 
 ---
 
-## 106. Data Privacy & Compliance: PII, GDPR, Data Residency, Audit Logs
+## 106. Data Privacy & Compliance: PII, GDPR, Data Residency, Audit Logs ⭐
 
 **What it is:** Designing systems to handle personal data lawfully and safely:
 - Identifying **PII** (personally identifiable information).
@@ -5386,7 +5393,7 @@ Every extra step (CAPTCHA, MFA, verification) reduces abuse but also lowers conv
 
 ### Interview Questions
 
-**Q1. How would you design a system to comply with GDPR's "right to be forgotten"?** ⭐
+**Q1. How would you design a system to comply with GDPR's "right to be forgotten"?** ⭐⭐
 Maintain a data inventory of every store holding personal data. On a deletion request, publish a `UserDeletionRequested` event; each service deletes or anonymizes the user's data (DBs, caches, search indexes, object storage, analytics/warehouse), reports completion, and an orchestrator tracks it to the deadline. For backups and immutable logs, use crypto-shredding (delete the per-user encryption keys) or let backups expire within the retention window. Keep a minimal audit record of the deletion itself.
 
 **Q2. What is data residency, and how does it affect architecture?** ⭐
@@ -5407,7 +5414,7 @@ Don't let card data touch your systems: use the payment provider's hosted paymen
 
 ---
 
-## 107. Logs, Metrics, Traces & OpenTelemetry
+## 107. Logs, Metrics, Traces & OpenTelemetry ⭐⭐
 
 **What it is:** **Observability** is the ability to understand a system's internal state from its outputs. It rests on three pillars:
 - **Logs**: discrete event records.
@@ -5438,13 +5445,13 @@ Don't let card data touch your systems: use the payment provider's hosted paymen
 
 ### Interview Questions
 
-**Q1. What are the three pillars of observability?** ⭐
+**Q1. What are the three pillars of observability?** ⭐⭐⭐
 Metrics (numeric time series for trends, dashboards and alerting), logs (detailed event records for debugging context) and traces (request flows across services showing latency and errors per hop). They're most powerful when correlated through shared identifiers (trace IDs) and consistent metadata (service, version, region).
 
-**Q2. How would you add observability to a microservices system?** ⭐
+**Q2. How would you add observability to a microservices system?** ⭐⭐
 Instrument services with OpenTelemetry (auto-instrumentation for HTTP, gRPC, DB and messaging clients, plus custom spans); propagate trace context through all calls and message headers; emit structured JSON logs including trace IDs; record RED metrics per endpoint with histograms; ship everything through the OTel Collector to backends; build per-service dashboards and SLO-based alerts; and use tail-based sampling to keep error and slow traces.
 
-**Q3. What is distributed tracing, and how does it work?** ⭐
+**Q3. What is distributed tracing, and how does it work?** ⭐⭐
 Each request gets a trace ID at the edge. Each unit of work (service call, DB query) creates a span with a start and end time, a parent span ID and attributes. Context propagates through headers (`traceparent`) to downstream services and through message metadata in async flows. A tracing backend assembles the spans into a tree or timeline showing where time was spent and which hop failed.
 
 **Q4. Why is high cardinality a problem for metrics?** ⭐
@@ -5455,7 +5462,7 @@ Head-based sampling decides at the start of a trace (e.g., keep 1%): cheap and s
 
 ---
 
-## 108. Monitoring & Alerting: Golden Signals & SLO Burn-Rate Alerts
+## 108. Monitoring & Alerting: Golden Signals & SLO Burn-Rate Alerts ⭐⭐
 
 **What it is:** **Monitoring** continuously tracks system health; **alerting** notifies humans when action is needed.
 - **The four golden signals** (Google SRE): **latency, traffic, errors, saturation**.
@@ -5483,10 +5490,10 @@ Head-based sampling decides at the start of a trace (e.g., keep 1%): cheap and s
 
 ### Interview Questions
 
-**Q1. What are the four golden signals?** ⭐
+**Q1. What are the four golden signals?** ⭐⭐⭐
 Latency (how long requests take, separating successful from failed), traffic (demand, e.g., requests per second), errors (rate of failed requests, explicit or implicit), and saturation (how "full" the service is: CPU, memory, queue depth, connection pools, often the leading indicator). Monitoring these for every service covers most user-impacting problems.
 
-**Q2. What would you monitor and alert on for a payment service?** ⭐
+**Q2. What would you monitor and alert on for a payment service?** ⭐⭐
 - **Page** on SLO burn rate for payment API availability and latency.
 - **Business metrics**: payment success rate by provider and method, transactions per minute versus expected.
 - **Dependencies**: provider error rate and latency, with circuit breaker state.
@@ -5502,12 +5509,12 @@ It alerts on how fast the error budget is being consumed relative to the SLO per
 **Q4. Symptom-based vs cause-based alerting?** ⭐
 Symptom-based alerts fire on user-visible problems (high error rate, slow responses, failing business flows) and should page. Cause-based signals (high CPU, a disk filling, one instance down) belong on dashboards or in lower-priority tickets, because they often don't affect users (redundancy absorbs them), and paging on them causes alert fatigue. Exception: imminent-failure causes, like a disk about to fill.
 
-**Q5. How do you reduce alert fatigue?**
+**Q5. How do you reduce alert fatigue?** ⭐
 Only page for actionable, user-impacting conditions; link every alert to a runbook and an owner; consolidate duplicates (alert on the service SLO, not every instance); tune thresholds with burn rates and multi-window checks; review alerts after every on-call shift and delete the ones that weren't acted on; and route non-urgent signals to tickets or chat.
 
 ---
 
-## 109. Deployment Strategies: Rolling, Blue-Green, Canary
+## 109. Deployment Strategies: Rolling, Blue-Green, Canary ⭐⭐
 
 **What it is:** Ways to release new versions with minimal risk and downtime.
 - **Rolling**: replace instances gradually.
@@ -5537,10 +5544,10 @@ Only page for actionable, user-impacting conditions; link every alert to a runbo
 
 ### Interview Questions
 
-**Q1. Blue-green vs canary vs rolling deployment?** ⭐
+**Q1. Blue-green vs canary vs rolling deployment?** ⭐⭐⭐
 Rolling replaces instances in batches: cheap and zero downtime, but rollback is slow and problems spread progressively. Blue-green deploys the new version to a separate environment and switches all traffic at once: instant rollback, but double infrastructure and all users exposed simultaneously. Canary exposes a small slice of traffic first and promotes it based on metrics: the smallest blast radius and data-driven, but it needs traffic splitting and good observability. Large systems typically use canaries plus feature flags.
 
-**Q2. How do you deploy with zero downtime?** ⭐
+**Q2. How do you deploy with zero downtime?** ⭐⭐⭐
 Run multiple instances behind a load balancer; roll out gradually (rolling or canary) with readiness probes so new instances only receive traffic when ready; drain connections on old instances (graceful shutdown handling SIGTERM); keep the new version backward compatible with the old (API contracts, message formats, DB schema via expand/contract migrations); and automate rollback on failing health metrics.
 
 **Q3. How does automated canary analysis work?** ⭐
@@ -5554,7 +5561,7 @@ Duplicating real production traffic to the new version without returning its res
 
 ---
 
-## 110. Feature Flags & Progressive Delivery
+## 110. Feature Flags & Progressive Delivery ⭐
 
 **What it is:** **Feature flags (toggles)** let you turn functionality on or off at runtime without deploying code, targeting specific users, segments or percentages. **Progressive delivery** combines flags, canaries and observability to release features gradually and safely.
 
@@ -5579,7 +5586,7 @@ Duplicating real production traffic to the new version without returning its res
 
 ### Interview Questions
 
-**Q1. What are feature flags, and why use them?** ⭐
+**Q1. What are feature flags, and why use them?** ⭐⭐
 Runtime switches controlling whether code paths are active, targeted by user, segment or percentage. They decouple deploying code from releasing features (ship dark, enable gradually), enable instant rollback without redeploying (kill switches), support A/B testing and beta programs, and allow trunk-based development with incomplete features hidden.
 
 **Q2. How do you roll out a risky feature gradually?** ⭐
@@ -5596,7 +5603,7 @@ Canary deployments gradually expose a new *version of the binary* (all of its ch
 
 ---
 
-## 111. Zero-Downtime Schema Migrations
+## 111. Zero-Downtime Schema Migrations ⭐
 
 **What it is:** Changing database schemas (adding, renaming or removing columns and tables, changing types, adding indexes) **without downtime or broken deployments**, using the **expand → migrate → contract** pattern (also called parallel change), with online tools for large tables.
 
@@ -5628,7 +5635,7 @@ Canary deployments gradually expose a new *version of the binary* (all of its ch
 
 ### Interview Questions
 
-**Q1. How do you change a database schema without downtime?** ⭐
+**Q1. How do you change a database schema without downtime?** ⭐⭐
 Use expand and contract: make additive, backward-compatible changes first (new nullable columns or tables); deploy code that writes both the old and new structures; backfill existing data in throttled batches; switch reads to the new structure; stop writing the old one; and finally drop it in a later release. Use online DDL or tools for big tables and concurrent index creation, and set lock timeouts.
 
 **Q2. Why can't you rename a column in a single step during a rolling deploy?** ⭐
@@ -5645,7 +5652,7 @@ Destructive changes (dropping columns, changing types) make rolling back the app
 
 ---
 
-## 112. Capacity Planning & Load Testing
+## 112. Capacity Planning & Load Testing ⭐
 
 **What it is:**
 - **Capacity planning** forecasts the resources needed (compute, storage, DB throughput, network, third-party quotas) for expected load plus headroom, and over time.
@@ -5673,7 +5680,7 @@ Destructive changes (dropping columns, changing types) make rolling back the app
 
 ### Interview Questions
 
-**Q1. How would you prepare a system for an expected 10× traffic event?** ⭐
+**Q1. How would you prepare a system for an expected 10× traffic event?** ⭐⭐
 Estimate the peak per component; load test to that level and beyond with a realistic traffic mix and data; find and fix the bottlenecks (DB queries, connection pools, hot keys, third-party limits); pre-scale capacity and raise cloud quotas; warm caches and CDNs; add queues, rate limits and graceful degradation (feature flags, waiting rooms); freeze risky changes; set up dashboards, runbooks and a war room; and agree on rollback and degradation decisions in advance.
 
 **Q2. What's the difference between load, stress, spike and soak testing?** ⭐
@@ -5720,7 +5727,7 @@ Enough to absorb peak traffic plus the loss of a failure domain (e.g., one AZ: t
 **Q1. How would you reduce the cloud costs of a system?** ⭐
 First get visibility: tag resources and break down cost by service and team, and find the top drivers. Then: right-size and remove idle resources, buy savings plans or reservations for the baseline, use spot for fault-tolerant workloads, autoscale and schedule non-prod, tier and expire storage, cut data-transfer costs (CDN, VPC endpoints, AZ locality), reduce observability waste, and cache to shrink expensive DB tiers. Track unit costs over time.
 
-**Q2. When would you use spot instances?** ⭐
+**Q2. When would you use spot instances?**
 For fault-tolerant, interruptible, stateless or checkpointable workloads: batch processing, CI builds, data pipelines, queue workers, stateless web tiers mixed with on-demand capacity, rendering, ML training with checkpoints. Not for single-instance stateful databases or anything that can't handle a 2-minute interruption notice. Diversify instance types and AZs to reduce interruptions.
 
 **Q3. What are hidden cost drivers in cloud architectures?** ⭐
@@ -5761,13 +5768,13 @@ Expressing infrastructure cost per business unit (cost per order, per active use
 **Q1. What is infrastructure as code, and what are its benefits?** ⭐
 Managing infrastructure through machine-readable definition files in version control instead of manual console changes. Benefits: reproducible and consistent environments, code review and audit trails for changes, automated and repeatable provisioning (including disaster recovery), easier testing and policy enforcement, reuse via modules, and detection and prevention of configuration drift.
 
-**Q2. What is configuration drift, and how do you prevent it?** ⭐
+**Q2. What is configuration drift, and how do you prevent it?**
 When the actual infrastructure or configuration diverges from its declared definition, usually through manual changes, hotfixes or out-of-band scripts. It causes "works in staging, fails in prod" bugs and failed DR. Prevent it by making IaC the only change path (restrict console write access), running scheduled drift detection, using immutable infrastructure, and GitOps reconciliation that automatically reverts manual changes.
 
-**Q3. What is GitOps?** ⭐
+**Q3. What is GitOps?**
 An operating model where the desired state of systems (Kubernetes manifests, Helm values, sometimes infrastructure) lives in git, and automated agents (Argo CD, Flux) continuously reconcile the live environment to match. Changes happen through pull requests (review, audit), deployments become git merges, rollbacks become reverts, and drift is automatically corrected.
 
-**Q4. Why are configuration changes risky, and how do you make them safer?** ⭐
+**Q4. Why are configuration changes risky, and how do you make them safer?**
 They often take effect instantly and globally (no gradual rollout), bypass the testing that code gets, and can disable critical behaviour (wrong limits, bad routes, invalid values). Make them safer with validation (schemas, linting), review, staged rollouts (canary by region or cell), automatic rollback on health regression, versioning, and treating config with the same rigour as code.
 
 **Q5. Terraform vs CloudFormation vs Pulumi?**
@@ -5779,7 +5786,7 @@ Terraform/OpenTofu: cloud-agnostic, a huge provider ecosystem, HCL declarative l
 
 ---
 
-## 115. Search Systems: Inverted Index, Ranking, Elasticsearch
+## 115. Search Systems: Inverted Index, Ranking, Elasticsearch ⭐⭐
 
 **What it is:** Full-text search engines build an **inverted index** (term → list of documents containing it) to find matching documents quickly, then **rank** them by relevance (BM25, boosts, business signals, ML re-ranking). **Elasticsearch/OpenSearch** (built on Lucene) and Solr are the common engines; managed search (Algolia, Typesense) also exists.
 
@@ -5808,24 +5815,24 @@ Query "red jacket" → intersect/union postings → score (BM25) → d3 ranks fi
 
 ### Interview Questions
 
-**Q1. How does an inverted index work?** ⭐
+**Q1. How does an inverted index work?** ⭐⭐⭐
 Text is analyzed into normalized terms (tokens, lowercased, stemmed). For each term, the index stores a postings list of the documents (and positions or frequencies) containing it. A query is analyzed the same way, the postings lists of its terms are looked up and combined (AND/OR), and the matching documents are scored for relevance. It's like a book's index: find terms first, then the pages.
 
-**Q2. How would you design product search for an e-commerce site?** ⭐
+**Q2. How would you design product search for an e-commerce site?** ⭐⭐
 The DB is the source of truth; CDC/events feed an indexing pipeline that builds denormalized product documents (title, brand, category, attributes, price, stock, popularity) in Elasticsearch/OpenSearch. Use analyzers for stemming, synonyms and typo tolerance; filters and facets for attributes; and ranking with BM25 + boosts + business signals + learning to rank. Add autocomplete (§116), caching for popular queries, index aliases for reindexing, and monitoring of zero-result queries.
 
-**Q3. How do you keep a search index consistent with the database?** ⭐
+**Q3. How do you keep a search index consistent with the database?** ⭐⭐
 Avoid dual writes from the app. Use CDC (Debezium) or outbox events into Kafka, and an idempotent indexer that upserts by document ID and handles deletes. Accept near-real-time lag (seconds). Build reindex capability by bulk-loading from a snapshot or replaying into a new index, then swapping an alias. Run reconciliation jobs comparing counts and checksums.
 
 **Q4. How does Elasticsearch scale?** ⭐
 Each index is divided into primary shards distributed across nodes, each with replica shards for redundancy and read throughput. Queries fan out to one copy of each shard and the results are merged (scatter-gather). Scale by adding nodes (shards rebalance), sizing shards appropriately (tens of GB), using time-based indices for logs with rollover and lifecycle policies, and adding replicas for query load.
 
-**Q5. Why shouldn't Elasticsearch be your primary database?**
+**Q5. Why shouldn't Elasticsearch be your primary database?** ⭐
 It's optimized for search, not as a system of record: near-real-time visibility (not immediately consistent), no multi-document transactions, mapping changes often require reindexing, and historically weaker durability and consistency guarantees during failures. Keep the source of truth in a transactional DB and treat the index as a rebuildable derived view.
 
 ---
 
-## 116. Typeahead / Autocomplete
+## 116. Typeahead / Autocomplete ⭐⭐
 
 **What it is:** Suggesting completions as a user types ("iph" → "iphone 16", "iphone case"), typically returning the **top-k most popular** completions for a prefix within **tens of milliseconds**. It uses a **trie** (prefix tree) with precomputed top-k per node, or a search engine's edge n-gram / completion suggesters.
 
@@ -5859,16 +5866,16 @@ Client (debounce ~100–200 ms) ─► CDN/edge cache for popular prefixes ─�
 
 ### Interview Questions
 
-**Q1. Design a search autocomplete system.** ⭐
+**Q1. Design a search autocomplete system.** ⭐⭐⭐
 - **Requirements**: top 5–10 suggestions per prefix, under 100 ms, high QPS, updated at least daily, with trending.
 - **Offline**: aggregate query logs with counts and time decay, filter bad terms, and build a trie (or prefix → top-k map) with top-k precomputed per prefix.
 - **Online**: in-memory suggestion servers (replicated, sharded by prefix if large), CDN/edge caching for short popular prefixes, and client debouncing and caching.
 - **Freshness**: a streaming pipeline merges trending queries.
 
-**Q2. Why precompute top-k at each trie node?** ⭐
+**Q2. Why precompute top-k at each trie node?** ⭐⭐
 Without precomputation, answering a prefix query requires traversing the entire subtree under that prefix and sorting all completions, which is too slow for short prefixes with millions of descendants. Storing the top-k completions at each node makes a lookup O(length of prefix) plus O(k), at the cost of extra memory and rebuild work when counts change.
 
-**Q3. How do you keep suggestions fresh with trending queries?** ⭐
+**Q3. How do you keep suggestions fresh with trending queries?** ⭐⭐
 Combine a periodically rebuilt base trie (daily, from historical counts) with a real-time layer: stream processing computes recent query counts over sliding windows, detects spikes relative to the baseline, and pushes trending terms into a small fast-updating structure merged at query time (or into hourly incremental updates of the top-k lists).
 
 **Q4. How do you reduce load on the autocomplete service?** ⭐
@@ -5879,7 +5886,7 @@ Blend the global top-k for the prefix with the user's own recent and frequent qu
 
 ---
 
-## 117. Geospatial Systems: Geohash, Quadtree, S2/H3, Proximity Search
+## 117. Geospatial Systems: Geohash, Quadtree, S2/H3, Proximity Search ⭐⭐
 
 **What it is:** Indexing and querying location data efficiently: "find drivers within 2 km", "restaurants near me", "which zone is this point in". Techniques map 2-D coordinates to searchable keys or tree structures: **geohash**, **quadtrees**, **R-trees**, and the **Google S2** and **Uber H3** cell systems.
 
@@ -5910,24 +5917,24 @@ Nearby search with geohash (precision ~ 5–6 chars ≈ 1–5 km cells):
 
 ### Interview Questions
 
-**Q1. How would you find all drivers within 2 km of a rider?** ⭐
+**Q1. How would you find all drivers within 2 km of a rider?** ⭐⭐⭐
 Keep drivers' latest locations in an in-memory geospatial index (Redis GEO, or a service keyed by geohash/H3 cell), updated every few seconds with a TTL. For a query, compute the rider's cell, fetch candidates from that cell and its neighbours (expanding rings as needed), compute exact distances (haversine), filter to ≤ 2 km and availability, then rank by ETA (a routing engine) for dispatch.
 
-**Q2. What is a geohash, and what's its limitation?** ⭐
+**Q2. What is a geohash, and what's its limitation?** ⭐⭐
 A geohash encodes latitude and longitude into a string by interleaving bits, so longer shared prefixes generally mean closer locations, which allows proximity search via prefix queries in ordinary indexes. Limitations: points near cell boundaries can be close but have different prefixes (so you must query neighbouring cells), cell sizes vary with latitude, and precision is fixed per string length.
 
-**Q3. Quadtree vs geohash?** ⭐
+**Q3. Quadtree vs geohash?** ⭐⭐
 A geohash is a fixed grid: simple and storage-agnostic (works as a string index in any DB), but uniform cells don't adapt to density. A quadtree adapts: dense areas split into smaller cells, sparse areas stay large, giving balanced points per cell. It's good for static data like businesses, but it's an in-memory structure that's harder to maintain with rapidly moving objects and to distribute.
 
-**Q4. How do you handle millions of moving objects updating their location frequently?** ⭐
+**Q4. How do you handle millions of moving objects updating their location frequently?** ⭐⭐
 Treat the location stream as ephemeral, high-throughput data: drivers send updates to a location service (via WebSockets/UDP/HTTP) that updates an in-memory geo index sharded by region or cell (Redis GEO or a custom grid), with TTLs to expire stale drivers. Publish updates to Kafka for analytics and trip tracking, and persist only sampled or trip-relevant points to durable storage.
 
-**Q5. Why does Uber use hexagons (H3)?**
+**Q5. Why does Uber use hexagons (H3)?** ⭐
 In a hexagonal grid, every neighbour of a cell is the same distance from its centre (squares have diagonal neighbours farther away), which makes ring-based proximity searches, smoothing and aggregations (demand and supply per area, surge zones) more uniform and less biased. The hierarchical resolutions support analysis from city level down to blocks.
 
 ---
 
-## 118. Distributed Job Scheduler
+## 118. Distributed Job Scheduler ⭐⭐
 
 **What it is:** A system that runs jobs at specified times or intervals (cron), or after delays ("send a reminder in 24 h"), reliably across many machines: each job runs **once** (or at least once, idempotently), survives node failures, and scales to millions of scheduled jobs. Examples: Kubernetes CronJobs, Airflow, Temporal schedules, Quartz (clustered), AWS EventBridge Scheduler, internal schedulers (e.g., Netflix, Airbnb).
 
@@ -5956,28 +5963,28 @@ Executors (worker pools per job type) consume the queue, run the job (idempotent
 
 ### Interview Questions
 
-**Q1. Design a distributed job scheduler.** ⭐
+**Q1. Design a distributed job scheduler.** ⭐⭐⭐
 - **API**: create, update, delete jobs with cron or one-time schedules.
 - **Storage**: a durable job store indexed by `next_run_at` (sharded for scale).
 - **Scheduler workers**: poll for due jobs and claim them atomically (row locks with `SKIP LOCKED`, leases or partition ownership), push execution messages to a queue, and compute the next run time.
 - **Executors**: separate pools that run the jobs idempotently with retries, timeouts and a DLQ.
 - **Plus**: monitoring of lateness and failures, misfire policies, multi-tenant quotas.
 
-**Q2. How do you ensure a scheduled job runs only once?** ⭐
+**Q2. How do you ensure a scheduled job runs only once?** ⭐⭐
 Claim jobs atomically so only one scheduler instance can take a due job (DB row locking with `SKIP LOCKED`, compare-and-set on a version or status, or partition ownership via leader election). Because failures can still cause duplicates (a crash after enqueue but before marking), make execution idempotent with a key like `(job_id, scheduled_time)` checked by the executor.
 
 **Q3. How would you implement delayed jobs at large scale (e.g., millions of reminders)?** ⭐
 Store them in a time-indexed structure: DB tables partitioned by due time with an index, or Redis sorted sets scored by timestamp, sharded. Poller workers fetch due items in small batches per shard and push them to an execution queue. For short delays, use broker delay features; in-memory, hierarchical timing wheels handle massive numbers of timers efficiently. Handle clock skew by using DB or server time.
 
-**Q4. What happens if the scheduler is down when jobs were due?**
+**Q4. What happens if the scheduler is down when jobs were due?** ⭐
 Jobs remain in the store with `next_run_at` in the past. On recovery, workers pick them up according to a per-job misfire policy: run once immediately (most common), run every missed occurrence (for billing or catch-up semantics), or skip to the next scheduled time (for jobs where stale runs are useless). Alert on scheduling lag.
 
-**Q5. How do you avoid overload when many jobs are scheduled for the same time (e.g., midnight)?**
+**Q5. How do you avoid overload when many jobs are scheduled for the same time (e.g., midnight)?** ⭐
 Add jitter or spreading where business rules allow, rate-limit the dispatch into execution queues, scale executors on queue depth, prioritize critical jobs with separate queues, and process in batches. For tenant-defined schedules, apply per-tenant limits so one tenant's 1M jobs at midnight don't starve the others.
 
 ---
 
-## 119. LLM / GenAI System Design
+## 119. LLM / GenAI System Design ⭐⭐
 
 **What it is:** Designing production systems around large language models:
 - **An LLM gateway**: routing, auth, rate limits, cost tracking, failover between models and providers.
@@ -6020,12 +6027,12 @@ Observability: traces of each step, token usage & cost per tenant, latency (TTFT
 
 ### Interview Questions
 
-**Q1. Design a RAG-based question-answering system over company documents.** ⭐
+**Q1. Design a RAG-based question-answering system over company documents.** ⭐⭐⭐
 - **Ingestion**: connectors pull documents → parse → chunk (e.g., 300–800 tokens, overlapping, structure-aware) → embed → store in a vector DB with metadata and ACLs; re-index on change via events.
 - **Query**: authenticate → rewrite the query → hybrid retrieval filtered by the user's permissions → rerank → assemble the prompt with the top chunks and instructions → stream the LLM answer with citations.
 - **Plus**: caching, guardrails, tracing, feedback capture, and an offline evaluation set to measure retrieval recall and answer faithfulness.
 
-**Q2. How do you reduce the latency and cost of LLM features?** ⭐
+**Q2. How do you reduce the latency and cost of LLM features?** ⭐⭐
 Stream responses (users see tokens quickly); route tasks to the smallest adequate model; cache exact repeats and semantically similar queries (with care for personalization and freshness); use provider prompt caching for long, stable system prompts and context; trim context (better retrieval, summarizing history); limit max output tokens; batch offline workloads; and set per-tenant budgets with monitoring.
 
 **Q3. How do you handle LLM provider rate limits and outages?** ⭐
@@ -6042,7 +6049,7 @@ When data can't leave your environment (regulation, contracts), at very high ste
 
 ---
 
-## 120. ML System Design Basics
+## 120. ML System Design Basics ⭐
 
 **What it is:** Designing systems that **train, deploy, serve and monitor machine-learning models** in production: data pipelines, **feature stores**, training pipelines, a model registry, **online vs batch inference**, A/B testing, and monitoring for **data and model drift**.
 
@@ -6085,13 +6092,13 @@ Online inference when predictions depend on fresh, request-specific context and 
 **Q2. What is a feature store, and why use one?** ⭐
 A system that manages ML features centrally: shared definitions, computation pipelines, an offline store for training (historical, with point-in-time correct retrieval) and a low-latency online store for serving. It prevents training–serving skew, enables feature reuse across teams and models, and handles freshness and monitoring of features.
 
-**Q3. How would you design a recommendation system at a high level?** ⭐
+**Q3. How would you design a recommendation system at a high level?** ⭐⭐
 Collect interaction events (views, clicks, purchases) via streaming into a data lake; build features and embeddings. At request time, generate candidates from several sources (collaborative filtering via embedding ANN search, content similarity, popular and trending, recently viewed), rank them with an ML model using user, item and context features from the feature store, re-rank for business rules (diversity, availability, freshness) and cache the results. Evaluate with offline metrics and online A/B tests.
 
-**Q4. What is training–serving skew, and how do you prevent it?** ⭐
+**Q4. What is training–serving skew, and how do you prevent it?**
 A mismatch between the data or feature computations used during training and those used in production inference: different code paths, different time windows, data leakage of future information in training. The model performs worse in production than offline. Prevent it with a single feature definition shared between pipelines (a feature store), point-in-time joins for training data, logging the features actually served and using them for training, and monitoring feature distributions.
 
-**Q5. How do you safely deploy a new model?** ⭐
+**Q5. How do you safely deploy a new model?**
 Register the versioned model with its evaluation metrics; deploy in shadow mode to compare predictions against the current model on live traffic without affecting users; run a canary or A/B test measuring both model metrics and business KPIs (conversion, fraud loss, latency); roll out gradually with automated rollback triggers; and keep monitoring for drift and performance after launch.
 
 ---
@@ -6102,7 +6109,7 @@ Each case study follows the interview flow: **Requirements → Estimates → API
 
 ---
 
-## 121. Design a URL Shortener (TinyURL / Bitly)
+## 121. Design a URL Shortener (TinyURL / Bitly) ⭐⭐⭐
 
 **1. Requirements**
 - *Functional:* create a short URL for a long URL (optional custom alias and expiry); redirect short → long; basic click analytics; delete or disable links.
@@ -6154,24 +6161,24 @@ Client ─► API (auth, rate limit) ─► Create service ─► ID generator (
 
 ### Interview Questions
 
-**Q1. How do you generate unique short codes at scale?** ⭐
+**Q1. How do you generate unique short codes at scale?** ⭐⭐⭐
 Generate a globally unique integer without central contention (Snowflake-style IDs, or ranges of IDs pre-allocated to each app server from a sequence), then base62-encode it into ~7 characters. That gives no collisions and O(1) generation. To avoid guessable sequential codes, apply a reversible bit permutation or block cipher to the ID before encoding. Hash-based approaches need collision checks.
 
-**Q2. 301 or 302 redirect?** ⭐
+**Q2. 301 or 302 redirect?** ⭐⭐⭐
 A 301 (permanent) is cached by browsers and intermediaries: fewer server hits, but later clicks bypass you (no analytics) and the destination can't change. A 302/307 (temporary) sends every click through your service, enabling analytics, link editing and disabling, at the cost of more load (mitigated by caching on your side). Most commercial shorteners use 302 for analytics.
 
-**Q3. How do you make redirects fast and highly available?** ⭐
+**Q3. How do you make redirects fast and highly available?** ⭐⭐
 Serve them from memory: Redis (cache-aside, long TTLs) in front of a replicated KV store sharded by code, plus CDN/edge caching for popular links, stateless redirect services across AZs, and async analytics so writes never slow redirects. Mappings are immutable, so caching is simple and safe.
 
-**Q4. How would you implement click analytics without slowing redirects?** ⭐
+**Q4. How would you implement click analytics without slowing redirects?** ⭐⭐
 On each redirect, emit a lightweight event (code, timestamp, referrer, user agent, IP-derived geo) to a buffer or Kafka asynchronously (fire-and-forget with a local buffer), then aggregate with a stream processor into time-bucketed counters per code and dimension, stored in an OLAP or wide-column store. Approximate unique visitors with HyperLogLog.
 
-**Q5. How do you handle custom aliases and prevent abuse?**
+**Q5. How do you handle custom aliases and prevent abuse?** ⭐
 For custom aliases, validate them (charset, length, reserved words, offensive terms) and insert with a uniqueness constraint (conditional put); a conflict means "alias taken". Against abuse: authenticated creation with rate limits per user and IP, scanning long URLs against malware and phishing lists (and rescanning periodically), the ability to disable links, and CAPTCHAs for anonymous creation.
 
 ---
 
-## 122. Design a Rate Limiter Service
+## 122. Design a Rate Limiter Service ⭐⭐⭐
 
 **1. Requirements**
 - *Functional:* limit requests per client key (user, API key, IP) per rule (e.g., 100/min, 1,000/day per plan); return allow or deny with remaining quota; configurable rules per endpoint and plan.
@@ -6213,16 +6220,16 @@ Metrics: throttled counts per rule/key → monitoring; abuse detection consumers
 
 ### Interview Questions
 
-**Q1. Which algorithm would you use, and why?** ⭐
+**Q1. Which algorithm would you use, and why?** ⭐⭐⭐
 Token bucket for most API limits: it allows controlled bursts (capacity B) while enforcing the average rate R, uses O(1) state per key, and is easy to implement atomically. A sliding-window counter if strict per-window limits without boundary bursts are needed. Leaky bucket when the goal is smoothing outgoing traffic to a fixed rate (e.g., calls to a fragile partner API).
 
-**Q2. How do you keep the rate limiter fast?** ⭐
+**Q2. How do you keep the rate limiter fast?** ⭐⭐
 Do one round trip to Redis per check via an atomic Lua script (no multi-step races), keep Redis close (same AZ), use pipelining and connection pooling, cache rules locally in gateways, and for very hot keys use local in-memory buckets that sync periodically. Set tight timeouts so the limiter never adds unbounded latency.
 
-**Q3. How do you handle race conditions with concurrent requests for the same key?** ⭐
+**Q3. How do you handle race conditions with concurrent requests for the same key?** ⭐⭐
 Make the check-and-decrement atomic on the server side: a Redis Lua script (or `INCR` with `EXPIRE` for fixed windows) runs atomically, so concurrent requests can't both read the same remaining count and both pass. Avoid read-then-write logic in the application.
 
-**Q4. What if the rate limiter's datastore is down?** ⭐
+**Q4. What if the rate limiter's datastore is down?** ⭐⭐
 Decide per rule. Fairness or capacity limits fail open (allow) with conservative local in-memory limits per instance, so a Redis outage doesn't become an API outage. Security limits (login attempts, OTP sends) fail closed or use strict local limits. Alert immediately, and use Redis replicas with automatic failover to minimize the impact.
 
 **Q5. How would you rate limit globally across multiple regions?** ⭐
@@ -6230,7 +6237,7 @@ Options: split the global quota across regions (simple, but unused quota in one 
 
 ---
 
-## 123. Design a Chat Application (WhatsApp / Messenger)
+## 123. Design a Chat Application (WhatsApp / Messenger) ⭐⭐⭐
 
 **1. Requirements**
 - *Functional:* 1:1 and group chats (up to ~1,000 members), send and receive messages in real time, delivery and read receipts, online/last-seen presence, message history sync across devices, media (images, video), push notifications when offline.
@@ -6285,24 +6292,24 @@ Media: client ─► presigned upload to object storage ─► CDN for download
 
 ### Interview Questions
 
-**Q1. How do you deliver messages in real time to online users?** ⭐
+**Q1. How do you deliver messages in real time to online users?** ⭐⭐⭐
 Clients keep persistent WebSocket connections to gateway servers, and a registry maps each user (device) to their gateway. When a message is stored, the chat service looks up the recipients' gateways and publishes the message through a pub/sub layer to those gateways, which push it over the open sockets. Offline recipients get a push notification and sync on reconnect.
 
-**Q2. How do you guarantee messages aren't lost and are ordered?** ⭐
+**Q2. How do you guarantee messages aren't lost and are ordered?** ⭐⭐⭐
 Persist each message durably before acknowledging the sender, assign a monotonically increasing per-conversation sequence number from a single sequencer (the conversation's partition owner), and have recipients acknowledge receipt. Clients track their last received sequence per conversation and fetch gaps from storage after reconnects. The client's message IDs make sender retries idempotent.
 
-**Q3. How would you store chat messages at scale?** ⭐
+**Q3. How would you store chat messages at scale?** ⭐⭐⭐
 In a wide-column store (Cassandra/ScyllaDB) partitioned by conversation ID (plus a time bucket for very active conversations), clustered by sequence number descending, so "latest N messages" and paginating backwards are single-partition range reads. It handles the very high write throughput and scales horizontally. Media goes to object storage, referenced by ID.
 
-**Q4. How do you implement online presence efficiently?** ⭐
+**Q4. How do you implement online presence efficiently?** ⭐⭐
 Clients send heartbeats over their connection; the gateway updates `last_seen` (and online status with a short TTL) in Redis. Instead of broadcasting every status change to all contacts, publish presence only to users currently viewing that contact or conversation (subscriptions), and batch or debounce updates. Presence is eventually consistent and approximate by design.
 
-**Q5. How does group messaging differ from 1:1 at scale?** ⭐
+**Q5. How does group messaging differ from 1:1 at scale?** ⭐⭐
 Store the message once per group, not per member. Delivery fans out to all online members' gateways (cost proportional to group size), with offline members syncing later. For very large groups or broadcast channels, avoid pushing to everyone: members pull new messages when they open the channel, and notifications are batched or rate-limited. Read receipts in large groups are aggregated or limited.
 
 ---
 
-## 124. Design a News Feed (Twitter / Instagram)
+## 124. Design a News Feed (Twitter / Instagram) ⭐⭐⭐
 
 **1. Requirements**
 - *Functional:* post (text and media); follow users; home feed of followed users' posts (ranked or chronological), paginated; like and comment.
@@ -6354,24 +6361,24 @@ Media served via CDN.
 
 ### Interview Questions
 
-**Q1. Push vs pull model for the feed?** ⭐
+**Q1. Push vs pull model for the feed?** ⭐⭐⭐
 Push (fan-out on write) precomputes each follower's feed at post time, making reads fast, but it's expensive for high-follower accounts and wastes work on inactive users. Pull (fan-out on read) assembles the feed at read time from followees' posts, which is cheap to write but slow and expensive to read. Use a hybrid: push for most users, pull for celebrities, merged at read time.
 
-**Q2. How do you generate the feed quickly at read time?** ⭐
+**Q2. How do you generate the feed quickly at read time?** ⭐⭐⭐
 Read the precomputed list of post IDs from the user's Redis feed (one call), fetch recent posts from followed celebrities from their cached recent-post lists, merge and rank, then hydrate post and user details with batched cache lookups. Return a page with a cursor. Most data comes from memory; the DB is touched only on cache misses.
 
-**Q3. How do you handle a celebrity with 50M followers posting?** ⭐
+**Q3. How do you handle a celebrity with 50M followers posting?** ⭐⭐⭐
 Don't fan out their posts. Store each post in the celebrity's recent-posts cache, which is heavily replicated because it's hot. When followers load their feeds, the feed service pulls recent posts from the celebrities they follow and merges them. That turns 50M writes into reads from a few very hot, well-cached keys.
 
-**Q4. How would you rank the feed?** ⭐
+**Q4. How would you rank the feed?** ⭐⭐
 Candidate generation (followed users' posts, celebrities, possibly recommendations) → feature extraction (author affinity, post engagement velocity, recency, media type, the user's past interactions) → an ML ranking model scoring each candidate → re-ranking for diversity and business rules → cached results. Train on engagement signals, and A/B test changes to the ranking.
 
-**Q5. How do you ensure a user sees their own post immediately?**
+**Q5. How do you ensure a user sees their own post immediately?** ⭐
 Read-your-writes: after posting, the client inserts the post locally at the top of its feed (optimistic UI), and the feed service includes the user's own recent posts when building their feed, regardless of fan-out progress. Other followers see it as soon as the fan-out reaches them (seconds).
 
 ---
 
-## 125. Design a Notification System
+## 125. Design a Notification System ⭐⭐⭐
 
 **1. Requirements**
 - *Functional:* send notifications via push (iOS/Android/web), SMS, email and in-app; triggered by events (transactional) or campaigns (bulk); templates and localization; user preferences and opt-outs; scheduling; delivery tracking.
@@ -6423,24 +6430,24 @@ Scheduler (§118) for send_at and campaigns; Campaign service expands segments i
 
 ### Interview Questions
 
-**Q1. How do you design a scalable notification system?** ⭐
+**Q1. How do you design a scalable notification system?** ⭐⭐⭐
 Decouple producers via an event stream; a notification service handles preferences, templating, dedup and routing; per-channel, per-priority queues feed rate-limited channel workers that talk to providers (APNs/FCM, SMS, email) with retries, failover and circuit breakers; delivery status flows back via callbacks; a scheduler handles delayed and campaign sends; and everything is idempotent and observable.
 
-**Q2. How do you prevent marketing campaigns from delaying critical notifications like OTPs?** ⭐
+**Q2. How do you prevent marketing campaigns from delaying critical notifications like OTPs?** ⭐⭐
 Isolate by priority: separate queues, worker pools and even provider accounts or rate-limit budgets for critical transactional notifications vs bulk marketing. Reserve provider capacity for critical traffic, rate-limit campaign dispatch, and monitor queue age per priority with alerts.
 
-**Q3. How do you avoid sending duplicate notifications?** ⭐
+**Q3. How do you avoid sending duplicate notifications?** ⭐⭐⭐
 Assign an idempotency or dedup key per logical notification (source event ID + user + channel + template), enforce uniqueness in storage before sending, make workers idempotent (check status before calling providers, store provider message IDs), and use collapse keys for push. At-least-once queues will redeliver, so dedup is mandatory.
 
 **Q4. How do you handle user preferences and quiet hours?** ⭐
 Check preferences in the notification service before enqueueing: channel opt-ins per category (marketing vs transactional), unsubscribes, frequency caps, and quiet hours in the user's time zone. During quiet hours, defer non-urgent notifications via the scheduler, but always allow critical ones (security alerts, OTPs). Cache preferences for speed and invalidate them on update.
 
-**Q5. What happens when an SMS provider goes down?**
+**Q5. What happens when an SMS provider goes down?** ⭐
 Workers detect errors or timeouts, and circuit breakers open for that provider; traffic fails over to a secondary provider (pre-integrated, with templates approved); messages stay queued and retry with backoff if no provider is available; critical messages may fall back to other channels (push, email, voice); alerts fire for the on-call team. Track per-provider success rates for automated routing.
 
 ---
 
-## 126. Design a Video Streaming Platform (YouTube / Netflix)
+## 126. Design a Video Streaming Platform (YouTube / Netflix) ⭐⭐⭐
 
 **1. Requirements**
 - *Functional:* upload videos; process (transcode) into multiple resolutions; stream with adaptive quality on any device; video metadata, search and recommendations; view counts, likes and comments.
@@ -6489,26 +6496,26 @@ Views/engagement events ─► Kafka ─► counters, analytics, recommendations
 
 ### Interview Questions
 
-**Q1. How does adaptive bitrate streaming work?** ⭐
+**Q1. How does adaptive bitrate streaming work?** ⭐⭐
 The video is encoded at several bitrates and resolutions and cut into short segments (2–6 s), described by a manifest (HLS/DASH). The player downloads segments sequentially, measuring throughput and buffer health, and picks the best rendition for each next segment, dropping quality when bandwidth falls and raising it when bandwidth recovers. That minimizes rebuffering on variable networks.
 
-**Q2. Design the video upload and processing pipeline.** ⭐
+**Q2. Design the video upload and processing pipeline.** ⭐⭐⭐
 - **Upload**: resumable multipart uploads directly to object storage via presigned URLs; a completion event creates a processing job.
 - **Processing**: a workflow orchestrator splits the video into chunks; parallel workers transcode each chunk into all target renditions (spot fleets, retries per chunk); outputs are segmented and packaged (HLS/DASH, DRM); thumbnails, captions and moderation run in parallel.
 - **Finish**: write the manifests, update the status to READY, warm the CDN for expected-popular videos, and notify subscribers.
 
-**Q3. How do you serve video to millions of concurrent viewers?** ⭐
+**Q3. How do you serve video to millions of concurrent viewers?** ⭐⭐⭐
 Almost entirely from CDNs: segments are cacheable static files, served from edge PoPs (and ISP-embedded caches) near viewers, with origin shields protecting storage. Popular content is pre-positioned, adaptive bitrate adapts to each viewer's bandwidth, and only metadata and auth hit the application servers. Egress bandwidth, not compute, is the main challenge.
 
 **Q4. How would you design live streaming differently from video on demand?** ⭐
 The broadcaster pushes a stream (RTMP/SRT/WebRTC) to ingest servers; it's transcoded in real time into ABR renditions, segmented into short chunks (low-latency HLS/DASH with partial segments) and distributed via CDN, with a latency target of seconds. For ultra-low latency or interactivity, use WebRTC with SFU fan-out. Chat runs through a separate real-time system. Scaling spikes (sports finals) need pre-provisioned CDN and transcoding capacity.
 
-**Q5. How do you reduce storage and bandwidth costs?**
+**Q5. How do you reduce storage and bandwidth costs?** ⭐
 Efficient codecs (H.265/AV1, encoding per title or per scene), dropping rarely watched high-resolution renditions or transcoding them on demand, tiering older content to cheaper storage, deduplicating re-uploads (content hashing), CDN cache-efficiency tuning, ISP-embedded caches, and adaptive bitrate ladders tuned to content complexity.
 
 ---
 
-## 127. Design a Ride-Sharing Service (Uber / Ola)
+## 127. Design a Ride-Sharing Service (Uber / Ola) ⭐⭐⭐
 
 **1. Requirements**
 - *Functional:* riders request rides with pickup and drop; see nearby drivers and an ETA and fare estimate; match a rider to a nearby available driver; drivers accept or decline; real-time location tracking during the trip; trip lifecycle; payment at the end; ratings.
@@ -6561,13 +6568,13 @@ Pricing service (surge per H3 cell from supply/demand) · Payments (§128) at tr
 
 ### Interview Questions
 
-**Q1. How do you efficiently find nearby drivers?** ⭐
+**Q1. How do you efficiently find nearby drivers?** ⭐⭐⭐
 Maintain an in-memory geospatial index of available drivers' latest locations, bucketed by geohash or H3 cells and sharded by city or region, updated with every location ping (TTL to drop stale entries). For a request, look up the rider's cell and neighbouring rings to get candidates, filter by availability and vehicle type, compute road-based ETAs, and pick the best.
 
-**Q2. How do you handle 1M+ location updates per second?** ⭐
+**Q2. How do you handle 1M+ location updates per second?** ⭐⭐
 Treat locations as ephemeral streaming data: persistent connections from drivers to stateless location gateways, updates written to an in-memory sharded geo store (no relational writes per ping), and published to Kafka for downstream consumers (trip tracking, analytics), with sampling or compression for durable history. Partition by geography so each shard handles a bounded region.
 
-**Q3. How do you make sure a driver isn't assigned to two riders at once?** ⭐
+**Q3. How do you make sure a driver isn't assigned to two riders at once?** ⭐⭐⭐
 Driver assignment must be atomic: a conditional update on the driver's state (`UPDATE driver_state SET status='OFFERED', trip_id=? WHERE driver_id=? AND status='AVAILABLE'`, or a compare-and-set with a version), so only one dispatch can reserve the driver. Offers have timeouts that revert the state. The dispatch per city can also be single-threaded per driver partition.
 
 **Q4. How does surge pricing work technically?** ⭐
@@ -6578,7 +6585,7 @@ Strong: driver assignment, trip state transitions, payments and fare finalizatio
 
 ---
 
-## 128. Design a Payment System
+## 128. Design a Payment System ⭐⭐⭐
 
 **1. Requirements**
 - *Functional:* accept payments (cards, UPI, wallets, net banking) for orders via external payment service providers (PSPs, e.g., Stripe, Razorpay); refunds; payment status tracking; merchant payouts; ledger and reconciliation.
@@ -6629,27 +6636,27 @@ Card data never touches our servers: client-side tokenization / hosted fields (P
 
 ### Interview Questions
 
-**Q1. How do you prevent double charging a customer?** ⭐
+**Q1. How do you prevent double charging a customer?** ⭐⭐⭐
 Idempotency at every layer: the client sends an idempotency key per payment attempt, and the server stores it (unique) with the result and returns the stored result on retries; there's a unique constraint per order for successful payments; and a unique reference is passed to the PSP so its side deduplicates too. State transitions use conditional updates, so concurrent duplicates can't both proceed. Never blindly retry a call whose outcome is unknown; query the status first.
 
-**Q2. What happens if the PSP call times out?** ⭐
+**Q2. What happens if the PSP call times out?** ⭐⭐⭐
 The outcome is unknown: the charge might have succeeded. Keep the payment in `PENDING`, don't retry the charge with a new reference, query the PSP's status endpoint with our reference, and rely on the PSP webhook and reconciliation to reach the final state. Show the user "processing" rather than failure. Use the same idempotent reference on any retry so the PSP deduplicates.
 
-**Q3. Why use a double-entry ledger?** ⭐
+**Q3. Why use a double-entry ledger?** ⭐⭐
 Each transaction records equal debits and credits across accounts, so the books always balance. That makes errors detectable (imbalances), provides a complete immutable audit trail (corrections are new entries, not edits), and lets balances be derived reliably. It's standard accounting practice and what auditors and regulators expect for money movement.
 
-**Q4. How does reconciliation work, and why is it needed?** ⭐
+**Q4. How does reconciliation work, and why is it needed?** ⭐⭐
 Periodically (daily or more often), compare internal payment and ledger records with external sources (PSP transaction and settlement reports, bank statements) by reference IDs and amounts. Mismatches (missing on one side, amount differences, status differences) go to an investigation or auto-fix workflow. It's needed because distributed calls, webhooks and partner systems can fail or diverge; reconciliation is the safety net that guarantees financial correctness.
 
-**Q5. How do you keep the order and payment services consistent?** ⭐
+**Q5. How do you keep the order and payment services consistent?** ⭐⭐
 A saga: the order is created as `PENDING_PAYMENT`; the payment service processes the payment and emits `PaymentSucceeded` or `PaymentFailed` through the transactional outbox; the order service consumes the event idempotently and confirms the order, or cancels it and releases inventory. Timeouts trigger status checks and compensation (refunds if the order can't be fulfilled after payment).
 
-**Q6. How do you reduce PCI DSS scope?**
+**Q6. How do you reduce PCI DSS scope?** ⭐
 Never let raw card data reach your servers: use the PSP's hosted checkout or client-side SDKs that tokenize card details directly with the PSP, and store only tokens and the last 4 digits. Your backend then only handles tokens, keeping most systems out of PCI scope. Isolate the remaining in-scope components with strict network segmentation.
 
 ---
 
-## 129. Design E-Commerce Checkout, Inventory & Flash Sales
+## 129. Design E-Commerce Checkout, Inventory & Flash Sales ⭐⭐
 
 **1. Requirements**
 - *Functional:* cart; checkout (address, payment); inventory reservation and decrement; order creation; flash sales of limited stock (e.g., 10,000 phones at 12:00 to millions of users).
@@ -6700,10 +6707,10 @@ Client ─► CDN (static sale page, countdown) ─► Waiting room / token gate
 
 ### Interview Questions
 
-**Q1. How do you prevent overselling?** ⭐
+**Q1. How do you prevent overselling?** ⭐⭐⭐
 Make the decrement atomic and conditional on available stock: in the DB, a conditional `UPDATE … WHERE available >= qty` checking the affected row count (or row locks); for very hot items, an atomic Redis Lua script that checks and decrements stock as a gate before writing orders. Combine it with reservations (holds with TTL) during payment and reconciliation between Redis and the DB.
 
-**Q2. How would you design a flash sale for 10,000 items and 5M users?** ⭐
+**Q2. How would you design a flash sale for 10,000 items and 5M users?** ⭐⭐
 - **Before the sale**: serve static pages from the CDN, pre-load stock into Redis, and pre-scale everything.
 - **At the start**: a waiting room or token gate admits users at a controlled rate; bot protection and per-user limits apply.
 - **Reservation**: an atomic Redis decrement grants or denies instantly, and the sold-out state is cached at the edge so excess requests are rejected cheaply.
@@ -6713,15 +6720,15 @@ Make the decrement atomic and conditional on available stock: in the DB, a condi
 **Q3. Should inventory be reserved at add-to-cart or at checkout?** ⭐
 Usually at checkout (or payment initiation) with a short TTL hold. Reserving at add-to-cart locks stock in abandoned carts and invites hoarding abuse. For scarce items or flash sales, reserve at the "buy" click with a short payment window. Show real-time availability in the cart, but only guarantee it after reservation.
 
-**Q4. How do you handle payment failures after reserving inventory?** ⭐
+**Q4. How do you handle payment failures after reserving inventory?** ⭐⭐
 Treat it as a saga: if the payment fails or times out, compensate by releasing the reservation (incrementing available stock) and cancelling the pending order. The reservation's TTL is a safety net: a background job or expiry events release holds not confirmed in time. Every step is idempotent so retries don't double-release or double-decrement.
 
-**Q5. How do you keep the checkout fast and available during peak traffic?**
+**Q5. How do you keep the checkout fast and available during peak traffic?** ⭐
 Stateless, autoscaled services pre-scaled before peaks; caching of catalog and pricing; asynchronous non-critical steps (emails, analytics); circuit breakers and graceful degradation (disable recommendations); protection of the DB with queues and connection pooling; prioritizing checkout traffic in load shedding; and idempotent APIs so client retries are safe.
 
 ---
 
-## 130. Design a Ticket Booking System (BookMyShow / IRCTC)
+## 130. Design a Ticket Booking System (BookMyShow / IRCTC) ⭐⭐⭐
 
 **1. Requirements**
 - *Functional:* browse shows or trains; view the seat map with live availability; select seats and hold them for a few minutes; pay; confirm booking and issue tickets; cancellations and refunds; waitlists (trains).
@@ -6775,24 +6782,24 @@ COMMIT;
 
 ### Interview Questions
 
-**Q1. How do you prevent two users from booking the same seat?** ⭐
+**Q1. How do you prevent two users from booking the same seat?** ⭐⭐⭐
 Use an atomic conditional state transition on the seat rows: `AVAILABLE → HELD` only `WHERE status='AVAILABLE'`, done for all requested seats in one transaction (all or nothing) and checked by the affected row count. Or use a unique constraint on (show, seat) in the bookings table. The confirmation transitions only `HELD → BOOKED` for the same valid hold. No distributed lock is needed: the database enforces exclusivity.
 
-**Q2. How do seat holds and expiry work?** ⭐
+**Q2. How do seat holds and expiry work?** ⭐⭐⭐
 Selecting seats creates a hold with an expiry (e.g., 8–10 minutes) while the user pays. If payment completes in time, the hold converts to a booking; if not, the seats return to available. That's enforced by a scheduled expiry job (and/or lazy expiry checks in queries), with conditional updates so a late confirmation can't succeed on an expired or reassigned hold.
 
-**Q3. How do you handle massive traffic when popular tickets go on sale?** ⭐
+**Q3. How do you handle massive traffic when popular tickets go on sale?** ⭐⭐
 A virtual waiting room admits users at a sustainable rate (fair, first-come first-served); static content goes through the CDN; seat maps are cached and pushed; bot detection and per-user limits apply; services are pre-scaled; and data is partitioned by show so contention is isolated. Hold operations are fast conditional writes (or Redis atomic scripts), and sold-out states are cached to reject early.
 
-**Q4. What if the payment succeeds after the hold expired?** ⭐
+**Q4. What if the payment succeeds after the hold expired?** ⭐⭐
 The confirmation's conditional update fails (the hold is no longer valid or the seats were re-held). Then either try to re-hold the same seats if still available, offer alternatives, or automatically refund the payment. To minimize this, size the hold window to typical payment times, extend the hold while payment is in progress (a payment-initiated state), and have the PSP webhook drive a final reconciliation.
 
-**Q5. Optimistic or pessimistic locking for seat booking?**
+**Q5. Optimistic or pessimistic locking for seat booking?** ⭐⭐
 Optimistic, with conditional updates, is usually better: a seat is held by a single atomic `UPDATE … WHERE status='AVAILABLE'`, with no long-held locks, and losers immediately get "unavailable". Pessimistic locks (`SELECT … FOR UPDATE` across the user's decision time) would hold DB locks during user think time, which doesn't scale. Short transactions plus application-level holds with TTLs combine the benefits.
 
 ---
 
-## 131. Design File Storage & Sync (Dropbox / Google Drive)
+## 131. Design File Storage & Sync (Dropbox / Google Drive) ⭐⭐
 
 **1. Requirements**
 - *Functional:* upload and download files of any size; sync files across a user's devices automatically; share files and folders with permissions; version history; offline edits that sync later.
@@ -6838,24 +6845,24 @@ Sharing/ACL service; Version history; Garbage collection of unreferenced blocks
 
 ### Interview Questions
 
-**Q1. How do you sync only the changed parts of a large file?** ⭐
+**Q1. How do you sync only the changed parts of a large file?** ⭐⭐⭐
 Split files into chunks and hash each one; the client compares hashes with the server's known blocks and uploads only new or changed chunks, then commits a new version that references the full ordered block list. Content-defined chunking (rolling hashes) keeps unchanged regions aligned even when data is inserted in the middle, so small edits upload only a few blocks.
 
-**Q2. Why separate metadata from file content?** ⭐
+**Q2. Why separate metadata from file content?** ⭐⭐
 They have different access patterns and requirements. Metadata (paths, versions, permissions, block lists) needs strong consistency, transactions and queries: a sharded relational or consistent KV store. Content blocks are large, immutable and write-once: cheap, durable object storage addressed by hash. Separating them lets each scale independently, enables dedup, and keeps the consistency-critical part small.
 
-**Q3. How do you handle conflicting edits from two offline devices?** ⭐
+**Q3. How do you handle conflicting edits from two offline devices?** ⭐⭐
 Each commit includes the base version it was edited from; the metadata service accepts it only if the base matches the latest version (optimistic concurrency). The second device's commit fails, and the client keeps both versions by saving its version as a "conflicted copy", letting the user resolve it, which avoids silent data loss. Real-time collaborative documents use OT/CRDT merging instead.
 
-**Q4. How do other devices learn about changes?** ⭐
+**Q4. How do other devices learn about changes?** ⭐⭐
 Each namespace has an ordered change journal with sequence numbers. Devices keep a cursor and hold a long-poll or WebSocket connection to a notification service, which signals when the namespace has new changes. The device then fetches changes since its cursor, downloads the needed blocks, and applies them. If the notification is missed, periodic polling with cursors still converges.
 
-**Q5. How does deduplication work, and what are its risks?**
+**Q5. How does deduplication work, and what are its risks?** ⭐
 Blocks are stored under their content hash, so uploading a block whose hash already exists just adds a reference, no new storage. Risks: cross-user dedup can leak information (an attacker learns that a file exists elsewhere because its upload is instant), hash-collision concerns (negligible with SHA-256), and the need for reference counting or GC to delete unreferenced blocks safely. Many services dedupe within a user or namespace only.
 
 ---
 
-## 132. Design a Web Crawler
+## 132. Design a Web Crawler ⭐⭐
 
 **1. Requirements**
 - *Functional:* start from seed URLs, fetch pages, extract links, discover and crawl new URLs, store content for indexing; re-crawl pages periodically based on change frequency.
@@ -6900,24 +6907,24 @@ Seed URLs ─► URL Frontier (prioritized + per-host politeness queues)
 
 ### Interview Questions
 
-**Q1. How do you design the URL frontier?** ⭐
+**Q1. How do you design the URL frontier?** ⭐⭐
 Two levels. Prioritization queues order URLs by importance and freshness needs; then per-host queues ensure politeness, with each host's queue assigned to a single worker that waits the required delay between fetches. Partition hosts across crawler nodes by hash. The frontier must be disk-backed and checkpointed (billions of URLs), with in-memory buffers for the active portions.
 
-**Q2. How do you make the crawler polite?** ⭐
+**Q2. How do you make the crawler polite?** ⭐⭐
 Fetch and cache each host's robots.txt and obey its disallow rules and crawl-delay; limit concurrency to one (or a few) connections per host or IP with delays between requests; back off on errors and 429/503 responses; crawl during off-peak hours for small sites; and identify the crawler with a user-agent and contact details.
 
-**Q3. How do you avoid crawling the same URL or content twice?** ⭐
+**Q3. How do you avoid crawling the same URL or content twice?** ⭐⭐
 Normalize URLs (canonical forms, removing fragments and tracking parameters), check a Bloom filter of seen URL hashes (fast, memory-efficient; false positives skip a few URLs), confirm with a persistent KV store when needed, and deduplicate content by hashing the page body (exact duplicates) or with SimHash/MinHash for near-duplicates across different URLs.
 
 **Q4. How do you detect and avoid crawler traps?** ⭐
 Limit URL length and path depth, cap pages per host or domain per crawl cycle, detect repeating path patterns or ever-changing parameters (session IDs, calendar dates), ignore URLs with suspicious parameter patterns, and monitor hosts producing an anomalously high number of unique URLs.
 
-**Q5. How would you scale the crawler to billions of pages?** ⭐
+**Q5. How would you scale the crawler to billions of pages?** ⭐⭐
 Distribute the work by host hash across many crawler nodes, each running async fetchers with thousands of concurrent connections; use local DNS caching resolvers; store content in object storage; use distributed Bloom filters and a sharded URL metadata store; run parsing as a separate scalable stage via queues; checkpoint state for recovery; and prioritize to spend crawl budget on high-value pages.
 
 ---
 
-## 133. Design Search Autocomplete (Case Study)
+## 133. Design Search Autocomplete (Case Study) ⭐⭐
 
 **1. Requirements**
 - *Functional:* as the user types, return the top 5–10 suggestions for the prefix, ranked by popularity (with trending and optional personalization); filter offensive terms.
@@ -6953,24 +6960,24 @@ Client (debounce 150 ms, local cache) ─► CDN/edge cache (short TTL for short
 
 ### Interview Questions
 
-**Q1. Which data structure would you use for autocomplete, and why?** ⭐
+**Q1. Which data structure would you use for autocomplete, and why?** ⭐⭐⭐
 A trie (prefix tree), or a compressed variant (radix tree/FST), with the top-k completions precomputed and stored at each node. Prefix lookup is O(prefix length), and the answer is already ranked at that node, which meets millisecond latency for any prefix. A simpler alternative at moderate scale: a prefix → top-k map in Redis.
 
-**Q2. How do you update suggestions without downtime?** ⭐
+**Q2. How do you update suggestions without downtime?** ⭐⭐
 Build new trie snapshots offline (from aggregated logs) as immutable versioned artifacts, load them into memory on suggestion servers alongside the current version, then atomically switch pointers (blue/green), and roll out gradually across servers. Trending updates come from a small real-time overlay merged at query time.
 
-**Q3. How do you reduce request volume from keystrokes?** ⭐
+**Q3. How do you reduce request volume from keystrokes?** ⭐⭐
 Client-side debouncing (wait 100–200 ms after typing stops), a minimum prefix length, client-side caching and reuse of results for extended prefixes (filtering the "ip" results locally for "iph"), cancelling stale in-flight requests, and CDN/edge caching for common prefixes, which are shared by many users.
 
 **Q4. How do you rank suggestions?** ⭐
 Primarily by query popularity with time decay (recent searches weigh more), boosted by trending velocity, plus context (language, location) and, optionally, personalization (the user's history). Filter policy-violating terms. Offline, evaluate with metrics like the acceptance rate of suggestions (did users click them?) and keystrokes saved.
 
-**Q5. How would you shard the trie if it doesn't fit on one machine?**
+**Q5. How would you shard the trie if it doesn't fit on one machine?** ⭐
 Partition by prefix ranges (e.g., the first one or two characters), with shard sizes balanced by query volume rather than alphabet, since some letters are far more common; route each request by its prefix; and replicate each shard for QPS and availability. Alternatively, keep only the top N queries so it fits in memory and replicate the whole trie, which is often simpler.
 
 ---
 
-## 134. Design a Distributed Key-Value Store (Dynamo-style)
+## 134. Design a Distributed Key-Value Store (Dynamo-style) ⭐⭐
 
 **1. Requirements**
 - *Functional:* `put(key, value)`, `get(key)`, `delete(key)`; values up to ~1 MB.
@@ -7004,16 +7011,16 @@ Repair: read repair + hinted handoff + Merkle-tree anti-entropy (§62, §92)
 
 ### Interview Questions
 
-**Q1. How would you partition data in a distributed key-value store?** ⭐
+**Q1. How would you partition data in a distributed key-value store?** ⭐⭐⭐
 With consistent hashing on a ring with virtual nodes: hash each key to a position, and the next nodes clockwise own and replicate it. Adding or removing nodes moves only neighbouring ranges (about 1/N of the data); vnodes balance load and spread recovery work. Alternatively, use fixed hash slots or ranges mapped to nodes via a metadata service.
 
-**Q2. How do you replicate data and choose consistency levels?** ⭐
+**Q2. How do you replicate data and choose consistency levels?** ⭐⭐
 Each key is replicated to N nodes across failure domains. Clients choose W (acks for writes) and R (replicas for reads) per operation: R + W > N gives overlapping quorums so reads typically see the latest write; W = 1 or R = 1 favours latency and availability. Default to QUORUM/QUORUM (e.g., N = 3, R = W = 2), which tolerates one node failure.
 
-**Q3. How do you handle temporary node failures without losing writes?** ⭐
+**Q3. How do you handle temporary node failures without losing writes?** ⭐⭐
 Sloppy quorums: if a replica is down, write to another healthy node, which stores a hint, and hinted handoff delivers the data to the original replica when it recovers. Combined with read repair and periodic Merkle-tree anti-entropy, replicas converge even after longer outages.
 
-**Q4. How do you detect and resolve conflicting writes?** ⭐
+**Q4. How do you detect and resolve conflicting writes?** ⭐⭐
 Attach version vectors (vector clocks) to values. On read, if versions are concurrent (neither dominates), there's a conflict: return the siblings to the client to merge (domain logic), or resolve automatically with last-write-wins (risk of lost updates) or CRDT merges. Write back the resolved version with a merged vector.
 
 **Q5. Which storage engine would each node use, and why?** ⭐
@@ -7021,7 +7028,7 @@ An LSM-tree engine (like RocksDB, or Cassandra's engine): writes go to a commit 
 
 ---
 
-## 135. Design a Leaderboard / Top-K System
+## 135. Design a Leaderboard / Top-K System ⭐⭐
 
 **1. Requirements**
 - *Functional:* update player scores in real time; show the top N players (global, regional, friends); show a player's rank and nearby players; time windows (daily, weekly, all-time).
@@ -7064,24 +7071,24 @@ Clients ─► Leaderboard API ─► Redis: ZREVRANGE (top N), ZREVRANK + ZSCOR
 
 ### Interview Questions
 
-**Q1. How would you implement a real-time leaderboard?** ⭐
+**Q1. How would you implement a real-time leaderboard?** ⭐⭐⭐
 Use a Redis sorted set per leaderboard: `ZINCRBY` on score events, `ZREVRANGE` for the top N, `ZREVRANK`/`ZSCORE` for a player's rank, and range queries around that rank for neighbours, all O(log N). Feed updates through a validated, deduplicated event stream; persist scores durably elsewhere; cache the top-N for a second or two; and rotate keys for time windows.
 
-**Q2. How do you scale a leaderboard to hundreds of millions of players?** ⭐
+**Q2. How do you scale a leaderboard to hundreds of millions of players?** ⭐⭐
 Partition into multiple sorted sets (by region, league or hash), maintain each partition's top-K, and merge them for the global top-K. For a player's global rank, sum their rank within their partition with the counts of higher scores in the other partitions (via score-bucket histograms), or accept approximate percentile ranks for non-top players. Most users only care about the top and their neighbourhood.
 
-**Q3. How do you handle daily, weekly and all-time leaderboards?** ⭐
+**Q3. How do you handle daily, weekly and all-time leaderboards?** ⭐⭐
 Separate sorted sets per period (keyed by date or ISO week) updated in parallel from each score event, with TTLs so old periods expire (or are archived to a DB for history). All-time scores are kept in their own set and durable store. Rollovers happen naturally by key name, with no mass reset needed.
 
 **Q4. How do you break ties fairly?** ⭐
 Encode a tie-breaker into the score: e.g., `combined = score × 10^10 + (MAX_TIMESTAMP − achieved_at)`, so equal scores rank the earlier achiever higher; or store a secondary ordering via member names. Document the rule so clients display consistent ranks.
 
-**Q5. How do you prevent cheating and duplicate score submissions?**
+**Q5. How do you prevent cheating and duplicate score submissions?** ⭐
 Compute or validate scores server-side (game servers, not clients); sign score events; check plausibility (rate limits, maximum possible scores, anomaly detection); deduplicate by event ID (idempotent updates); and keep an audit trail in the durable store so suspicious entries can be removed and the leaderboard recomputed.
 
 ---
 
-## 136. Design a Metrics & Logging Platform
+## 136. Design a Metrics & Logging Platform ⭐
 
 **1. Requirements**
 - *Functional:* ingest metrics (time series) and logs from thousands of services and hosts; query dashboards (metrics over time, aggregations); search logs by fields and text; alerting rules; retention tiers.
@@ -7115,7 +7122,7 @@ Dashboards (Grafana) query TSDB/log stores
 
 ### Interview Questions
 
-**Q1. How would you design a metrics ingestion pipeline for millions of samples per second?** ⭐
+**Q1. How would you design a metrics ingestion pipeline for millions of samples per second?** ⭐⭐
 Agents or collectors batch and compress samples, then send them to a durable buffer (Kafka) partitioned by series hash. Ingesters consume partitions and append to an in-memory head block in a TSDB with write-ahead logs, then flush compressed blocks to object storage. A query layer reads recent data from ingesters and older data from blocks, with caching. Downsampling jobs create rollups, and per-tenant limits protect the system.
 
 **Q2. Why are time-series databases efficient for metrics?** ⭐
@@ -7132,7 +7139,7 @@ Pull (Prometheus scraping endpoints) makes it easy to know whether a target is d
 
 ---
 
-## 137. Design a Distributed Job Scheduler (Case Study)
+## 137. Design a Distributed Job Scheduler (Case Study) ⭐⭐
 
 **1. Requirements**
 - *Functional:* users register jobs (cron expressions or one-time at a timestamp) with a payload (HTTP callback, queue message, container task); pause, resume, delete; view execution history; retries with backoff; notifications on failure.
@@ -7178,24 +7185,24 @@ Executors (autoscaled per queue): call target (HTTP with timeout / publish messa
 
 ### Interview Questions
 
-**Q1. How do you distribute scheduling work across many scheduler nodes?** ⭐
+**Q1. How do you distribute scheduling work across many scheduler nodes?** ⭐⭐
 Partition jobs (by hash of job ID) into many logical partitions; scheduler nodes acquire leases on partitions through a coordination service (etcd/ZooKeeper) and only poll their own partitions. When a node dies, its leases expire and other nodes take over. That avoids duplicate scanning and scales horizontally by adding partitions and nodes.
 
-**Q2. How do you guarantee a job occurrence isn't executed twice?** ⭐
+**Q2. How do you guarantee a job occurrence isn't executed twice?** ⭐⭐⭐
 Record each occurrence with a unique key `(job_id, scheduled_time)` before dispatching. A second scheduler attempting the same occurrence hits the unique constraint and skips it. Executors are idempotent and pass the execution ID to targets, so even redelivered messages don't duplicate side effects. Combine this with lease fencing so stale schedulers can't update job state.
 
-**Q3. How do you trigger jobs precisely on time at scale?** ⭐
+**Q3. How do you trigger jobs precisely on time at scale?** ⭐⭐
 A two-tier approach: periodically (every few seconds) fetch jobs due within a short lookahead window from the store into an in-memory timing wheel or priority queue, which fires each job at its exact time to the execution queue. Executors autoscale on queue depth to start work immediately. Monitor trigger lateness as an SLO.
 
-**Q4. How do you handle 50k jobs scheduled at exactly 00:00?** ⭐
+**Q4. How do you handle 50k jobs scheduled at exactly 00:00?** ⭐⭐
 Pre-load them ahead of time, dispatch through partitioned execution queues with enough consumers (pre-scaled for known peaks), apply per-tenant rate limits and priorities so no tenant monopolizes capacity, and add small jitter for jobs that tolerate it. Decoupling triggering from execution means the trigger rate isn't limited by job duration.
 
-**Q5. What's your retry strategy for failed job executions?**
+**Q5. What's your retry strategy for failed job executions?** ⭐
 Per-job retry policies: a maximum number of attempts, exponential backoff with jitter, retrying only retryable errors (timeouts, 5xx), and delayed re-enqueue (not blocking executors). After exhausting retries, mark the occurrence failed, move it to a DLQ, and notify the tenant. Retries reuse the same execution ID for idempotency, and history records every attempt.
 
 ---
 
-## 138. Design a GenAI Assistant (RAG / LLM Platform)
+## 138. Design a GenAI Assistant (RAG / LLM Platform) ⭐⭐
 
 **1. Requirements**
 - *Functional:* chat assistant answering questions over company knowledge (docs, wikis, tickets) with citations; multi-turn conversations; streaming responses; tool use (create a ticket, look up an order) with user permissions; feedback (👍/👎); admin ingestion of sources.
@@ -7252,13 +7259,13 @@ Evaluation & monitoring: offline eval suite on every prompt/model/chunking chang
 
 ### Interview Questions
 
-**Q1. Walk through the request flow of a RAG-based assistant.** ⭐
+**Q1. Walk through the request flow of a RAG-based assistant.** ⭐⭐⭐
 Authenticate the user; apply input guardrails; rewrite the query using the conversation context; run hybrid retrieval over the vector and keyword indexes filtered by tenant and the user's document permissions; rerank and select the top chunks; assemble the prompt (instructions, context with source IDs, condensed history, question); call the LLM through a gateway and stream the tokens to the client; run output checks (citations, safety); store the conversation, metrics and traces; and collect feedback.
 
-**Q2. How do you make sure users only get answers from documents they're allowed to see?** ⭐
+**Q2. How do you make sure users only get answers from documents they're allowed to see?** ⭐⭐⭐
 Enforce permissions at retrieval time: ingest each document's ACL (users and groups) with its chunks, resolve the requesting user's principals at query time, and filter the vector and keyword searches by those principals (and tenant) before anything reaches the LLM. Keep ACLs synced on permission changes, and audit retrievals. Never rely on the model to "not reveal" restricted content.
 
-**Q3. How do you reduce hallucinations?** ⭐
+**Q3. How do you reduce hallucinations?** ⭐⭐
 Improve retrieval (better chunking, hybrid search, reranking, query rewriting), instruct the model to answer only from the provided context with citations and to say when the answer isn't found, verify the citations after generation, apply confidence thresholds (low retrieval scores lead to "I don't know" or asking for clarification), use lower temperature for factual tasks, and continuously evaluate faithfulness on a test set.
 
 **Q4. How do you control cost and latency at scale?** ⭐
@@ -7267,7 +7274,7 @@ Stream responses; route easy queries to smaller or cheaper models and reserve la
 **Q5. How do you safely let the assistant take actions (tool use)?** ⭐
 Expose a minimal set of well-defined tools with strict schemas; execute them in a tool service that enforces the *end user's* authorization (not the model's judgment); validate arguments; add timeouts, idempotency keys and rate limits; require explicit user confirmation for side-effecting or irreversible actions; bound the agent loop (max steps, budget); log every call for audit; and treat any content returned by tools or retrieval as untrusted input (prompt-injection defence).
 
-**Q6. How do you evaluate the assistant before and after releases?**
+**Q6. How do you evaluate the assistant before and after releases?** ⭐
 Maintain a golden dataset of representative questions with expected answers and source documents. For every change (prompt, model, chunking, retriever), run automated evaluation (retrieval recall, faithfulness, relevance, safety), using LLM-as-judge calibrated against human labels, and block regressions. In production, track feedback rates, escalation and handoff rates, latency, cost and failure modes; sample conversations for human review; and A/B test significant changes.
 
 ---

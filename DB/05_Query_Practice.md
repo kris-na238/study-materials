@@ -13,7 +13,16 @@ Syntax is explained in [02_SQL_Databases.md](02_SQL_Databases.md) (SQL) and [03_
 
 Solutions use **PostgreSQL** syntax; MySQL differences are noted where they matter.
 
-Priority: ⭐ must-know · ⭐⭐ commonly asked · ⭐⭐⭐ senior / deep dive
+
+**Interview frequency rating** (on every topic, subtopic and interview question, relative to each other)
+
+| Rating | Meaning |
+|---|---|
+| ⭐⭐⭐ | Asked very often. Know it cold. |
+| ⭐⭐ | Asked often, especially in senior rounds. |
+| ⭐ | Asked sometimes, usually as a follow-up. |
+| (no star) | Rarely asked. Read once for depth. |
+
 
 **Pattern cheat sheet**
 
@@ -36,10 +45,10 @@ Priority: ⭐ must-know · ⭐⭐ commonly asked · ⭐⭐⭐ senior / deep dive
 ## Table of Contents
 
 **Part 1: SQL**
-[1. Filtering and Joins](#1-filtering-and-joins) · [2. Aggregation](#2-aggregation) · [3. Ranking](#3-ranking) · [4. Running Calculations](#4-running-calculations) · [5. Hierarchies](#5-hierarchies) · [6. Gaps and Islands](#6-gaps-and-islands) · [7. Pivoting](#7-pivoting) · [8. Statistics](#8-statistics) · [9. Product Analytics](#9-product-analytics) · [10. Advanced Patterns](#10-advanced-patterns)
+[1. Filtering and Joins ⭐⭐⭐](#1-filtering-and-joins-) · [2. Aggregation ⭐⭐⭐](#2-aggregation-) · [3. Ranking ⭐⭐⭐](#3-ranking-) · [4. Running Calculations ⭐⭐](#4-running-calculations-) · [5. Hierarchies ⭐](#5-hierarchies-) · [6. Gaps and Islands ⭐](#6-gaps-and-islands-) · [7. Pivoting ⭐](#7-pivoting-) · [8. Statistics ⭐](#8-statistics-) · [9. Product Analytics ⭐](#9-product-analytics-) · [10. Advanced Patterns ⭐](#10-advanced-patterns-)
 
 **Part 2: MongoDB**
-[11. Basic Queries](#11-basic-queries) · [12. Aggregation](#12-aggregation) · [13. Advanced Aggregation](#13-advanced-aggregation)
+[11. Basic Queries ⭐⭐](#11-basic-queries-) · [12. Aggregation ⭐⭐](#12-aggregation-) · [13. Advanced Aggregation ⭐](#13-advanced-aggregation-)
 
 ---
 
@@ -47,11 +56,9 @@ Priority: ⭐ must-know · ⭐⭐ commonly asked · ⭐⭐⭐ senior / deep dive
 
 ---
 
-## 1. Filtering and Joins
+## 1. Filtering and Joins ⭐⭐⭐
 
-**Priority:** ⭐ must-know
-
-### 1.1 Customers who never ordered ⭐
+### 1.1 Customers who never ordered ⭐⭐⭐
 
 **Question:** List all users who have never placed an order.
 
@@ -86,7 +93,7 @@ WHERE o.id IS NULL;
 
 ---
 
-### 1.2 Employees earning more than their manager ⭐
+### 1.2 Employees earning more than their manager ⭐⭐⭐
 
 **Question:** Find employees whose salary is higher than their manager's.
 
@@ -158,11 +165,9 @@ MySQL: `CURRENT_DATE - INTERVAL 30 DAY`.
 
 ---
 
-## 2. Aggregation
+## 2. Aggregation ⭐⭐⭐
 
-**Priority:** ⭐ must-know
-
-### 2.1 Departments with more than N employees ⭐
+### 2.1 Departments with more than N employees ⭐⭐
 
 **Question:** Departments with more than 5 employees, with their average salary.
 
@@ -205,7 +210,7 @@ SUM(CASE WHEN status = 'CANCELLED' THEN 1 ELSE 0 END) AS cancelled
 
 ---
 
-### 2.3 Find duplicate emails ⭐
+### 2.3 Find duplicate emails ⭐⭐⭐
 
 **Question:** Find emails that appear more than once in `users`.
 
@@ -231,7 +236,7 @@ ORDER BY LOWER(email), id;
 
 ---
 
-### 2.4 Delete duplicates, keeping the oldest row ⭐
+### 2.4 Delete duplicates, keeping the oldest row ⭐⭐
 
 **Question:** Remove duplicate users by email, keeping the row with the smallest `id`.
 
@@ -266,11 +271,9 @@ JOIN users b ON LOWER(a.email) = LOWER(b.email) AND a.id > b.id;
 
 ---
 
-## 3. Ranking
+## 3. Ranking ⭐⭐⭐
 
-**Priority:** ⭐ must-know (the single most common SQL interview category)
-
-### 3.1 Second / Nth highest salary ⭐
+### 3.1 Second / Nth highest salary ⭐⭐⭐
 
 **Question:** Find the second-highest **distinct** salary. Return NULL if it doesn't exist.
 
@@ -314,7 +317,7 @@ WHERE 2 - 1 = (SELECT COUNT(DISTINCT salary) FROM employees e2 WHERE e2.salary >
 
 ---
 
-### 3.2 Top N per group ⭐
+### 3.2 Top N per group ⭐⭐⭐
 
 **Question:** Top 3 highest-paid employees in each department (include ties).
 
@@ -346,7 +349,7 @@ CROSS JOIN LATERAL (
 
 ---
 
-### 3.3 Latest row per group ⭐
+### 3.3 Latest row per group ⭐⭐⭐
 
 **Question:** Each user's most recent order.
 
@@ -396,11 +399,9 @@ Pattern: **aggregate first (CTE), then rank.** You can't put a window function o
 
 ---
 
-## 4. Running Calculations
+## 4. Running Calculations ⭐⭐
 
-**Priority:** ⭐ must-know
-
-### 4.1 Running total ⭐
+### 4.1 Running total ⭐⭐
 
 **Question:** For each user, show every order with the running total of their spending.
 
@@ -429,7 +430,7 @@ O(n²): fine for small data only.
 
 ---
 
-### 4.2 7-day moving average of daily revenue ⭐
+### 4.2 7-day moving average of daily revenue ⭐⭐
 
 **SQL:**
 ```sql
@@ -447,7 +448,7 @@ ORDER BY day;
 
 ---
 
-### 4.3 Cumulative percentage (Pareto: which products make 80% of revenue?) ⭐⭐
+### 4.3 Cumulative percentage (Pareto: which products make 80% of revenue?) ⭐
 
 **SQL:**
 ```sql
@@ -495,11 +496,9 @@ MySQL: `DATE_FORMAT(created_at, '%Y-%m-01')` instead of `DATE_TRUNC`.
 
 ---
 
-## 5. Hierarchies
+## 5. Hierarchies ⭐
 
-**Priority:** ⭐⭐ commonly asked
-
-### 5.1 Full reporting chain (all employees under a manager) ⭐⭐
+### 5.1 Full reporting chain (all employees under a manager) ⭐
 
 **Question:** List everyone who reports (directly or indirectly) to employee 1, with their level.
 
@@ -520,7 +519,7 @@ WITH RECURSIVE reports AS (
 SELECT * FROM reports ORDER BY level, name;
 ```
 
-### 5.2 Path from an employee up to the CEO ⭐⭐
+### 5.2 Path from an employee up to the CEO ⭐
 
 **SQL:**
 ```sql
@@ -539,7 +538,7 @@ SELECT path FROM chain WHERE manager_id IS NULL; -- the row that reached the top
 ```
 MySQL: use `CAST(name AS CHAR(1000))` in the anchor and `CONCAT(c.path, ' → ', m.name)`.
 
-### 5.3 Number of direct and total reports per manager ⭐⭐⭐
+### 5.3 Number of direct and total reports per manager
 
 ```sql
 WITH RECURSIVE tree AS (
@@ -558,11 +557,9 @@ ORDER BY total_reports DESC;
 
 ---
 
-## 6. Gaps and Islands
+## 6. Gaps and Islands ⭐
 
-**Priority:** ⭐⭐ commonly asked (looks hard, easy once you know the trick)
-
-### 6.1 Longest login streak per user ⭐⭐
+### 6.1 Longest login streak per user ⭐
 
 **Question:** Given `logins(user_id, login_date)` (possibly several logins per day), find each user's longest streak of consecutive days.
 
@@ -604,7 +601,7 @@ MySQL: `DATE_SUB(d, INTERVAL ROW_NUMBER() OVER (...) DAY)` for the group key; re
 
 ---
 
-### 6.2 Three or more consecutive rows with the same value ⭐⭐
+### 6.2 Three or more consecutive rows with the same value ⭐
 
 **Question (LeetCode "Consecutive Numbers"):** `logs(id, num)` with consecutive ids. Find numbers that appear at least 3 times in a row.
 
@@ -635,7 +632,7 @@ HAVING COUNT(*) >= 3;
 
 ---
 
-### 6.3 Find missing IDs (gaps) ⭐⭐
+### 6.3 Find missing IDs (gaps) ⭐
 
 **Question:** Invoice numbers should be continuous. Find the missing ranges.
 
@@ -659,11 +656,9 @@ WHERE i.id IS NULL;
 
 ---
 
-## 7. Pivoting
+## 7. Pivoting ⭐
 
-**Priority:** ⭐⭐ commonly asked
-
-### 7.1 Rows to columns ⭐⭐
+### 7.1 Rows to columns ⭐
 
 **Question:** Monthly revenue per category as columns.
 
@@ -690,7 +685,7 @@ Columns must be known in advance. For a **dynamic** list of categories, build th
 
 ---
 
-### 7.2 Columns to rows ⭐⭐
+### 7.2 Columns to rows
 
 **Question:** `quarterly_sales(product_id, q1, q2, q3, q4)` → one row per product per quarter.
 
@@ -714,11 +709,9 @@ CROSS JOIN LATERAL (VALUES ('Q1', qs.q1), ('Q2', qs.q2), ('Q3', qs.q3), ('Q4', q
 
 ---
 
-## 8. Statistics
+## 8. Statistics ⭐
 
-**Priority:** ⭐⭐ commonly asked
-
-### 8.1 Median ⭐⭐
+### 8.1 Median ⭐
 
 **Question:** Median order value overall, and per user.
 
@@ -746,7 +739,7 @@ WHERE rn IN (FLOOR((cnt + 1) / 2.0), CEIL((cnt + 1) / 2.0));
 (The `2.0` matters in PostgreSQL: with integer division `(cnt + 1) / 2` is already rounded down, so `CEIL` would pick the same row twice for even counts.)
 For odd `cnt` both expressions give the same middle row; for even `cnt` they give the two middle rows, which are averaged. Add `PARTITION BY user_id` to both window functions for per-user medians.
 
-### 8.2 Percentiles and buckets ⭐⭐
+### 8.2 Percentiles and buckets
 
 ```sql
 -- p90 and p99 delivery time in hours
@@ -773,11 +766,9 @@ ORDER BY MIN(total);
 
 ---
 
-## 9. Product Analytics
+## 9. Product Analytics ⭐
 
-**Priority:** ⭐⭐ commonly asked (very common at product companies)
-
-### 9.1 Day-1 retention ⭐⭐
+### 9.1 Day-1 retention ⭐
 
 **Question:** For each signup date, what % of users came back the day after signing up?
 
@@ -804,7 +795,7 @@ ORDER BY signup_date;
 
 ---
 
-### 9.2 Monthly cohort retention ⭐⭐⭐
+### 9.2 Monthly cohort retention ⭐
 
 **Question:** Group customers by the month of their first order (cohort). For each cohort, what % ordered again in month 1, 2, 3... after their first month?
 
@@ -833,7 +824,7 @@ Result rows `(cohort, month_number, retention_pct)` are usually pivoted into the
 
 ---
 
-### 9.3 Funnel conversion ⭐⭐
+### 9.3 Funnel conversion ⭐
 
 **Question:** From `events(user_id, event_name, event_at)` with events `view_product → add_to_cart → checkout → purchase`, how many users reached each step **in order**, and what's the conversion between steps?
 
@@ -866,7 +857,7 @@ Simplification: uses each user's *first* time at each step. Real funnels are oft
 
 ---
 
-### 9.4 Sessionization ⭐⭐⭐
+### 9.4 Sessionization
 
 **Question:** A new session starts when a user is inactive for more than 30 minutes. Assign a session number to each event and compute session lengths.
 
@@ -900,11 +891,9 @@ The **"flag + running sum"** trick is reusable for any "start a new group when a
 
 ---
 
-## 10. Advanced Patterns
+## 10. Advanced Patterns ⭐
 
-**Priority:** ⭐⭐⭐ senior / deep dive
-
-### 10.1 Relational division: customers who bought every product in a category ⭐⭐⭐
+### 10.1 Relational division: customers who bought every product in a category ⭐
 
 **Question:** Users who have bought **all** products in the `Kitchen` category.
 
@@ -936,7 +925,7 @@ Edge case: if the category has **zero** products, approach 2 returns every user 
 
 ---
 
-### 10.2 Daily revenue including days with no orders ⭐⭐
+### 10.2 Daily revenue including days with no orders ⭐
 
 **Question:** Revenue for every day of November 2026, showing 0 for days without orders.
 
@@ -969,7 +958,7 @@ Many companies keep a permanent **calendar/date dimension table** for this.
 
 ---
 
-### 10.3 Mutual friends and friend recommendations ⭐⭐⭐
+### 10.3 Mutual friends and friend recommendations ⭐
 
 **Table:** `friendships(user_id, friend_id)`, stored in **both directions** (if 1–2 are friends, both `(1,2)` and `(2,1)` exist).
 
@@ -1004,7 +993,7 @@ Follow-up: at social-network scale this is a job for a graph database or precomp
 
 ---
 
-### 10.4 Year-over-year comparison by joining a table to itself ⭐⭐
+### 10.4 Year-over-year comparison by joining a table to itself
 
 ```sql
 WITH monthly AS (
@@ -1027,11 +1016,9 @@ All examples use the ShopKart collections from file 03 (`users`, `products`, `or
 
 ---
 
-## 11. Basic Queries
+## 11. Basic Queries ⭐⭐
 
-**Priority:** ⭐ must-know
-
-### 11.1 Filter, project, sort, limit ⭐
+### 11.1 Filter, project, sort, limit ⭐⭐
 
 **Question:** The 5 cheapest in-stock Samsung phones under ₹50,000: name and price only.
 
@@ -1067,11 +1054,9 @@ db.orders.find({
 
 ---
 
-## 12. Aggregation
+## 12. Aggregation ⭐⭐
 
-**Priority:** ⭐ must-know
-
-### 12.1 Order count and revenue per status ⭐
+### 12.1 Order count and revenue per status ⭐⭐
 
 ```javascript
 db.orders.aggregate([
@@ -1081,7 +1066,7 @@ db.orders.aggregate([
 ```
 SQL: `SELECT status, COUNT(*), SUM(total) FROM orders GROUP BY status ORDER BY 3 DESC;`
 
-### 12.2 Users who spent more than ₹1,00,000 (HAVING) ⭐
+### 12.2 Users who spent more than ₹1,00,000 (HAVING) ⭐⭐
 
 ```javascript
 db.orders.aggregate([
@@ -1092,7 +1077,7 @@ db.orders.aggregate([
 ]);
 ```
 
-### 12.3 Top 3 best-selling products (by quantity) ⭐
+### 12.3 Top 3 best-selling products (by quantity) ⭐⭐
 
 ```javascript
 db.orders.aggregate([
@@ -1104,7 +1089,7 @@ db.orders.aggregate([
 ]);
 ```
 
-### 12.4 Top 2 most expensive products per category ⭐⭐
+### 12.4 Top 2 most expensive products per category ⭐
 
 ```javascript
 // MongoDB 5.2+
@@ -1123,7 +1108,7 @@ db.products.aggregate([
 ]);
 ```
 
-### 12.5 Join: orders with customer name and city ($lookup) ⭐
+### 12.5 Join: orders with customer name and city ($lookup) ⭐⭐
 
 ```javascript
 db.orders.aggregate([
@@ -1134,7 +1119,7 @@ db.orders.aggregate([
 ]);
 ```
 
-### 12.6 Users who never ordered (anti-join) ⭐⭐
+### 12.6 Users who never ordered (anti-join) ⭐
 
 ```javascript
 db.users.aggregate([
@@ -1174,11 +1159,9 @@ db.users.aggregate([
 
 ---
 
-## 13. Advanced Aggregation
+## 13. Advanced Aggregation ⭐
 
-**Priority:** ⭐⭐ commonly asked
-
-### 13.1 Running total of each user's spending ($setWindowFields) ⭐⭐
+### 13.1 Running total of each user's spending ($setWindowFields) ⭐
 
 ```javascript
 db.orders.aggregate([
@@ -1193,7 +1176,7 @@ db.orders.aggregate([
 ]);
 ```
 
-### 13.2 Latest order per user ⭐⭐
+### 13.2 Latest order per user ⭐
 
 ```javascript
 db.orders.aggregate([
@@ -1204,7 +1187,7 @@ db.orders.aggregate([
 ```
 With an index on `{ userId: 1, createdAt: -1 }`, the `$sort` + `$group` with `$first` can be optimized to use the index (a "distinct scan").
 
-### 13.3 Product listing page with facets ($facet) ⭐⭐
+### 13.3 Product listing page with facets ($facet) ⭐
 
 ```javascript
 db.products.aggregate([
@@ -1219,7 +1202,7 @@ db.products.aggregate([
 ]);
 ```
 
-### 13.4 Month-over-month growth ⭐⭐
+### 13.4 Month-over-month growth
 
 ```javascript
 db.orders.aggregate([
@@ -1240,7 +1223,7 @@ db.orders.aggregate([
 ]);
 ```
 
-### 13.5 Customers who bought every Kitchen product (division) ⭐⭐⭐
+### 13.5 Customers who bought every Kitchen product (division)
 
 ```javascript
 const kitchenIds = db.products.distinct("_id", { category: "Kitchen" });
@@ -1253,7 +1236,7 @@ db.orders.aggregate([
 ]);
 ```
 
-### 13.6 Save results as a materialized view ($merge) ⭐⭐
+### 13.6 Save results as a materialized view ($merge)
 
 ```javascript
 // Nightly job: refresh daily sales summary
