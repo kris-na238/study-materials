@@ -9,6 +9,7 @@ One-line answers and comparison tables condensed from files 01–06. Use it **th
 ## 1. One-Line Definitions
 
 **Design**
+
 - **Normalization:** store each fact once; 1NF atomic values, 2NF no partial dependency, 3NF no transitive dependency, BCNF every determinant is a super key.
 - **Denormalization:** deliberate duplication for faster reads; you must keep the copies in sync.
 - **Candidate key:** minimal set of columns that uniquely identifies a row. **Primary key:** the chosen one (not NULL, one per table).
@@ -16,6 +17,7 @@ One-line answers and comparison tables condensed from files 01–06. Use it **th
 - **UUID v7 / ULID:** globally unique *and* time-ordered, so inserts stay sequential.
 
 **Storage and indexing**
+
 - **Page:** fixed-size block (PostgreSQL 8KB, InnoDB 16KB); the unit of I/O and caching.
 - **Buffer pool:** RAM cache of pages; hot data in RAM = fast queries.
 - **B+ tree:** wide, shallow, balanced tree with data in linked leaves; 3–4 page reads for 100M rows; supports ranges and sorting.
@@ -28,6 +30,7 @@ One-line answers and comparison tables condensed from files 01–06. Use it **th
 - **Selectivity:** fraction of rows matched; indexes help only selective conditions.
 
 **Transactions**
+
 - **ACID:** Atomic (all or nothing), Consistent (constraints hold), Isolated (no interference), Durable (survives crashes).
 - **WAL:** log the change before modifying data pages; flush the log at commit; replay after a crash.
 - **MVCC:** keep row versions so readers see a snapshot; readers don't block writers.
@@ -38,6 +41,7 @@ One-line answers and comparison tables condensed from files 01–06. Use it **th
 - **Write skew:** two transactions read the same data and update different rows, breaking an invariant; only Serializable (or explicit locks) prevents it.
 
 **Distributed**
+
 - **CAP:** during a partition, choose consistency (refuse) or availability (answer, maybe stale).
 - **PACELC:** else (no partition), choose latency or consistency.
 - **Eventual consistency:** replicas converge if writes stop.
@@ -53,6 +57,7 @@ One-line answers and comparison tables condensed from files 01–06. Use it **th
 - **Poison message:** always fails processing; bounded retries → dead letter queue → fix → replay.
 
 **Redis**
+
 - **Why fast:** in-memory + single-threaded execution + I/O multiplexing + efficient structures.
 - **Expiry:** lazy (on access) + active sampling (~10×/s).
 - **Eviction:** `maxmemory-policy`; default `noeviction`; caches usually `allkeys-lru`/`allkeys-lfu`.
@@ -61,6 +66,7 @@ One-line answers and comparison tables condensed from files 01–06. Use it **th
 - **Cluster:** 16,384 hash slots, `CRC16(key) mod 16384`; hash tags `{}` for multi-key ops.
 
 **MongoDB**
+
 - **Embed vs reference:** embed what's read together and bounded; reference what's large, shared or unbounded.
 - **Single-document writes are atomic;** multi-document transactions exist (4.0+) with overhead.
 - **`$elemMatch`:** all conditions on the same array element.

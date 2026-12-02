@@ -7,32 +7,32 @@
 - [Revision Sheet](#revision-sheet) — one-line key insight for every problem
 - [Part 0 — Start Here](#part-0--start-here)
 - [Part I — Arrays, Strings & Searching](#part-i--arrays-strings--searching)
-  - [1. Arrays & Hashing](#1-arrays--hashing) — 10 problems
-  - [2. Two Pointers](#2-two-pointers) — 10 problems
-  - [3. Sliding Window](#3-sliding-window) — 12 problems
-  - [4. Prefix Sum](#4-prefix-sum) — 8 problems
-  - [5. Matrix](#5-matrix) — 3 problems
-  - [6. Binary Search](#6-binary-search) — 10 problems
-  - [7. Sorting & Intervals](#7-sorting--intervals) — 7 problems
+    - [1. Arrays & Hashing](#1-arrays--hashing) — 10 problems
+    - [2. Two Pointers](#2-two-pointers) — 10 problems
+    - [3. Sliding Window](#3-sliding-window) — 12 problems
+    - [4. Prefix Sum](#4-prefix-sum) — 8 problems
+    - [5. Matrix](#5-matrix) — 3 problems
+    - [6. Binary Search](#6-binary-search) — 10 problems
+    - [7. Sorting & Intervals](#7-sorting--intervals) — 7 problems
 - [Part II — Linear Data Structures](#part-ii--linear-data-structures)
-  - [8. Stack & Monotonic Stack](#8-stack--monotonic-stack) — 11 problems
-  - [9. Linked List](#9-linked-list) — 9 problems
+    - [8. Stack & Monotonic Stack](#8-stack--monotonic-stack) — 11 problems
+    - [9. Linked List](#9-linked-list) — 9 problems
 - [Part III — Trees & Heaps](#part-iii--trees--heaps)
-  - [10. Binary Trees](#10-binary-trees) — 14 problems
-  - [11. Binary Search Trees](#11-binary-search-trees) — 3 problems
-  - [12. Tries](#12-tries) — 3 problems
-  - [13. Heaps / Priority Queue](#13-heaps--priority-queue) — 6 problems
+    - [10. Binary Trees](#10-binary-trees) — 14 problems
+    - [11. Binary Search Trees](#11-binary-search-trees) — 3 problems
+    - [12. Tries](#12-tries) — 3 problems
+    - [13. Heaps / Priority Queue](#13-heaps--priority-queue) — 6 problems
 - [Part IV — Graphs](#part-iv--graphs)
-  - [14. Graph BFS](#14-graph-bfs) — 8 problems
-  - [15. Graph DFS](#15-graph-dfs) — 4 problems
-  - [16. Topological Sort](#16-topological-sort) — 4 problems
-  - [17. Union-Find](#17-union-find) — 4 problems
-  - [18. Weighted Graphs: Shortest Paths & MST](#18-weighted-graphs-shortest-paths--mst) — 3 problems
+    - [14. Graph BFS](#14-graph-bfs) — 8 problems
+    - [15. Graph DFS](#15-graph-dfs) — 4 problems
+    - [16. Topological Sort](#16-topological-sort) — 4 problems
+    - [17. Union-Find](#17-union-find) — 4 problems
+    - [18. Weighted Graphs: Shortest Paths & MST](#18-weighted-graphs-shortest-paths--mst) — 3 problems
 - [Part V — Search & Optimization](#part-v--search--optimization)
-  - [19. Backtracking](#19-backtracking) — 8 problems
-  - [20. Greedy](#20-greedy) — 5 problems
-  - [21. Dynamic Programming](#21-dynamic-programming) — 17 problems
-  - [22. Bit Manipulation](#22-bit-manipulation) — 6 problems
+    - [19. Backtracking](#19-backtracking) — 8 problems
+    - [20. Greedy](#20-greedy) — 5 problems
+    - [21. Dynamic Programming](#21-dynamic-programming) — 17 problems
+    - [22. Bit Manipulation](#22-bit-manipulation) — 6 problems
 - [Appendix — Blind 75 Checklist](#appendix--blind-75-checklist)
 
 # **Revision Sheet**
@@ -40,6 +40,7 @@
 *Read this in under an hour before an interview. Each chapter gets one line on when to use it, one line on the core move, and a one-line key insight per problem. If an insight doesn't immediately remind you of the solution, open that section and re-solve it.*
 
 **In the interview, every time:**
+
 1. **Clarify:** input size, value ranges (negatives? duplicates? empty?), sorted or not, what to return.
 2. **Examples:** walk through one normal case and one edge case by hand.
 3. **Brute force first:** state it and its complexity in one sentence.
@@ -441,6 +442,7 @@ const largest = (arr) => arr.reduce((m, x) => Math.max(m, x), -Infinity);
 **Core idea:** *Trade space for time by storing seen values/indices/counts for O(1) lookup instead of nested loops.*
 
 **Recognize it when:**
+
 - You would otherwise compare every pair ("does a complement exist?", "is there a duplicate?").
 - You need frequencies (anagrams, top-k, first unique) or need to group items by a computed key.
 
@@ -468,6 +470,7 @@ function findPair(nums, target) {
 ```
 
 **Pitfalls:**
+
 - Plain objects turn keys into strings (`obj[1]` and `obj['1']` are the same key). Use `Map` for numeric keys.
 - Arrays used as `Map` keys compare by reference. Use a string key such as `arr.join(',')`.
 - Check the map *before* inserting the current element when an element must not pair with itself (Two Sum).
@@ -762,6 +765,7 @@ function decode(str) {
 **Core idea:** *Use two indices moving toward each other (or same direction) on sorted data / arrays to avoid nested loops.*
 
 **Recognize it when:**
+
 - The input is sorted (or can be sorted cheaply) and you're looking for a pair/triplet with a target property.
 - You must modify an array in place: remove duplicates, move zeroes, partition into regions.
 - You compare characters from both ends (palindromes).
@@ -794,6 +798,7 @@ function compact(nums, keep) {
 ```
 
 **Pitfalls:**
+
 - `while (left < right)` vs `left <= right`: use `<=` only when a single element is a valid answer (e.g., Boats to Save People).
 - When results must be unique (3Sum), skip duplicates *after* recording a match, on both pointers.
 - Sorting costs O(n log n) and loses original indices. Store `[value, index]` pairs first if indices are needed.
@@ -1101,6 +1106,7 @@ function numRescueBoats(people, limit) {
 **Core idea:** *Maintain a shrinking/growing window over a contiguous range to track a running condition (sum, count, distinct chars).*
 
 **Recognize it when:**
+
 - The answer is a **contiguous** subarray or substring (longest, shortest, count of).
 - The validity of a window changes monotonically: growing it can only make it "more invalid", shrinking it "more valid".
 - Fixed size k → fixed window; "at most / at least" condition → variable window.
@@ -1126,6 +1132,7 @@ function longestValidWindow(arr, isInvalid, add, remove) {
 ```
 
 **Pitfalls:**
+
 - For "shortest valid window", record the answer *inside* the shrink loop; for "longest", record it *after*.
 - Counting "exactly k" directly is hard. Use `atMost(k) - atMost(k - 1)` (*Subarrays with K Different Integers* (§3.11)).
 - Delete a key from the count map when its count hits 0, or `map.size` will be wrong.
@@ -1525,6 +1532,7 @@ function maxSlidingWindow(nums, k) {
 **Core idea:** *Precompute cumulative sums so any range-sum query becomes O(1); pair with a hash map for subarray-sum problems.*
 
 **Recognize it when:**
+
 - Many range-sum queries on a fixed array.
 - "Count/find subarrays whose sum equals k / is divisible by k", especially when **negative numbers** are allowed (sliding window fails there).
 - "Equal number of X and Y": map one to +1 and the other to −1, then look for a zero-sum subarray.
@@ -1555,6 +1563,7 @@ function countSubarrays(nums, k) {
 ```
 
 **Pitfalls:**
+
 - Seed the map with the empty prefix (`0 → 1` for counts, `0 → -1` for first index), or subarrays starting at index 0 are missed.
 - For "longest", store only the *first* index of each prefix value; for "count", store how many times it occurred.
 - `%` can be negative in JS. Normalize with `((sum % k) + k) % k`.
@@ -1805,6 +1814,7 @@ function subarraysDivByK(nums, k) {
 **Core idea:** *Treat the grid as rows × cols index math: walk shrinking boundaries, or reuse part of the matrix as scratch space.*
 
 **Recognize it when:**
+
 - The output is a traversal order of the grid (spiral, diagonal).
 - The grid must be transformed in place (rotate, mark rows/columns).
 - If the question is about *regions or paths* through a grid, it's a graph problem instead: see BFS (§14) and DFS (§15).
@@ -1827,6 +1837,7 @@ function neighbors(grid, r, c) {
 ```
 
 **Pitfalls:**
+
 - Square-only tricks (transpose) don't apply to m × n grids.
 - When updating in place, don't let early writes corrupt values you still need to read (use markers or a second pass).
 - In spiral traversal, re-check `top <= bottom` and `left <= right` before the 3rd and 4th edges.
@@ -1936,6 +1947,7 @@ function rotate(matrix) {
 **Core idea:** *Repeatedly halve the search space on sorted (or monotonic) data; also used for 'search on the answer' problems.*
 
 **Recognize it when:**
+
 - The input is sorted, or sorted then rotated.
 - You can ask a yes/no question `feasible(x)` that flips exactly once as x grows ("can Koko finish at speed x?"). Then binary search on x itself ("binary search on the answer").
 - The constraints are huge (values up to 10⁹), which rules out scanning every candidate.
@@ -1957,6 +1969,7 @@ function firstTrue(lo, hi, feasible) {
 ```
 
 **Pitfalls:**
+
 - Pick one loop style and stick to it: `lo <= hi` with `hi = mid - 1` (exact match), or `lo < hi` with `hi = mid` (first true). Mixing them causes infinite loops.
 - With `lo < hi`, always move `lo` to `mid + 1`; `lo = mid` loops forever when `hi = lo + 1`.
 - Search-on-answer bounds must actually contain the answer (e.g., capacity from `max(weights)` to `sum(weights)`).
@@ -2279,6 +2292,7 @@ function findMedianSortedArrays(nums1, nums2) {
 **Core idea:** *Sorting first often turns a hard problem into an easy scan/two-pointer problem; know the sort's complexity trade-offs.*
 
 **Recognize it when:**
+
 - Intervals, meetings, ranges, or events on a timeline.
 - The order of the input doesn't matter for the answer, but a sorted order makes neighbours meaningful.
 - A custom ordering defines the answer (Largest Number, Custom Sort String).
@@ -2286,6 +2300,7 @@ function findMedianSortedArrays(nums1, nums2) {
 **Connects to:** Sorting is the setup step for Two Pointers (§2), Binary Search (§6) and most Greedy algorithms (§20). Interval-scheduling greedy (*Non-overlapping Intervals* (§7.5)) is the classic exchange-argument proof. Meeting Rooms II can also be solved with a heap (§13).
 
 **Sorting facts to know:**
+
 - JS `Array.prototype.sort` is stable (since ES2019) and O(n log n) (TimSort in V8), but compares as **strings** unless you pass a comparator.
 - Merge sort: O(n log n) always, O(n) extra space, stable. Quick sort: O(n log n) average, O(n²) worst, in place. Counting/bucket sort: O(n + range) when values are small integers (*Top K Frequent Elements* (§1.5)).
 - Quickselect finds the k-th element in O(n) average without fully sorting (*Kth Largest Element in an Array* (§13.2)).
@@ -2307,6 +2322,7 @@ function mergeAll(intervals) {
 ```
 
 **Pitfalls:**
+
 - Sort by **start** to merge; sort by **end** to pick the maximum number of non-overlapping intervals.
 - Decide whether touching intervals (`[1,2]` and `[2,3]`) overlap. Problems differ.
 - Sorting mutates the input array. Copy it first if the caller needs the original.
@@ -2528,6 +2544,7 @@ function minMeetingRooms(intervals) {
 **Core idea:** *LIFO structure ideal for matching pairs, nested structures, and 'next greater/smaller element' style scans (monotonic stack).*
 
 **Recognize it when:**
+
 - Brackets, nested encodings (`3[a2[c]]`), expression evaluation, undo/backspace.
 - "Next/previous greater or smaller element", "how many days until warmer", largest rectangle.
 - You need the most recent unmatched item.
@@ -2552,6 +2569,7 @@ function nextGreater(nums) {
 ```
 
 **Pitfalls:**
+
 - Store **indices** on the stack when you need distances or widths; store values only when that's enough.
 - Decreasing stack → next *greater*; increasing stack → next *smaller*. Strict vs non-strict comparison decides how duplicates are handled.
 - Process leftovers at the end: a sentinel (e.g., height 0 in Largest Rectangle) flushes the stack.
@@ -2928,6 +2946,7 @@ function removeKdigits(num, k) {
 **Core idea:** *Manipulate `next` pointers directly; use a dummy head to avoid special cases and fast/slow pointers to find positions in one pass.*
 
 **Recognize it when:**
+
 - The input is a linked list (you can't index into it or know its length up front).
 - You need the middle, a cycle, or the n-th node from the end in one pass → fast & slow pointers.
 - You need to reverse or reorder all or part of the list.
@@ -2967,6 +2986,7 @@ function middle(head) {
 ```
 
 **Pitfalls:**
+
 - Save `curr.next` *before* re-pointing it, or you lose the rest of the list.
 - Always check `fast && fast.next` before `fast.next.next`.
 - Draw the pointers for a 2- or 3-node list before coding; most bugs are off-by-one at the ends.
@@ -3289,6 +3309,7 @@ class LRUCache {
 **Core idea:** *Solve the problem for the left and right subtrees recursively, then combine the results at the current node (DFS), or process level by level with a queue (BFS).*
 
 **Recognize it when:**
+
 - Height, depth, diameter, balance, path sums: a value that is built **bottom-up** from children → post-order DFS that returns something.
 - A constraint passed **top-down** from parent to child (remaining sum, valid range) → pass it as a parameter.
 - Anything "per level" (level order, right side view, zigzag) → BFS.
@@ -3333,6 +3354,7 @@ function levels(root) {
 ```
 
 **Pitfalls:**
+
 - Separate "what I return to my parent" from "the global answer" (Diameter, Max Path Sum).
 - A leaf is `!node.left && !node.right`, not `!node`. Path problems usually need real leaves.
 - Recursion depth equals tree height; a skewed tree of 10⁵ nodes can overflow the JS call stack. Mention the iterative version.
@@ -3740,6 +3762,7 @@ function deserialize(data) {
 **Core idea:** *Every node is greater than everything in its left subtree and smaller than everything in its right subtree, so an in-order traversal yields sorted order and each comparison discards one side.*
 
 **Recognize it when:**
+
 - The tree is a BST and you need sorted order, the k-th smallest, a range, or a successor.
 - You can decide to go left or right from a comparison (BST LCA, search, insert).
 
@@ -3762,6 +3785,7 @@ function inorder(root, visit) {
 ```
 
 **Pitfalls:**
+
 - Checking only `left.val < node.val < right.val` is wrong; every node in a subtree must respect *all* ancestors. Pass bounds down.
 - Clarify whether duplicates are allowed and on which side.
 - O(log n) holds only for balanced trees; a sorted insertion order produces a linked list (O(n)).
@@ -3849,6 +3873,7 @@ function lowestCommonAncestor(root, p, q) {
 **Core idea:** *A tree where each edge is a character and each path from the root spells a prefix; words sharing a prefix share nodes.*
 
 **Recognize it when:**
+
 - Prefix queries: autocomplete, "starts with", longest common prefix.
 - Wildcard search over a dictionary.
 - Searching for **many** words at once in a grid or text (one trie walk instead of one search per word).
@@ -3870,6 +3895,7 @@ function buildTrie(words) {
 ```
 
 **Pitfalls:**
+
 - Mark the end of a word explicitly; a path existing doesn't mean the word was inserted ("app" vs "apple").
 - With plain objects, guard against keys like `isEnd` colliding with characters (single characters are safe; multi-character keys are not).
 - Memory is O(total characters). Mention it if the dictionary is huge.
@@ -4019,6 +4045,7 @@ function findWords(board, words) {
 **Core idea:** *A complete binary tree stored in an array where every parent is ≤ its children (min-heap), so the smallest item is always at index 0.*
 
 **Recognize it when:**
+
 - "k-th largest/smallest", "top k", "k closest": keep a heap of size k.
 - Merge k sorted sources: the heap holds the current head of each.
 - Running median: two heaps (max-heap for the lower half, min-heap for the upper half).
@@ -4044,6 +4071,7 @@ function kLargest(nums, k, MinHeap) {
 ```
 
 **Pitfalls:**
+
 - For the k **largest**, use a **min**-heap of size k (evict the smallest), and vice versa.
 - Comparator sign: `(a, b) => a - b` is a min-heap; `(a, b) => b - a` is a max-heap.
 - Building a heap by pushing n items is O(n log n). Mention bottom-up heapify (O(n)) if asked.
@@ -4291,6 +4319,7 @@ class MedianFinder {
 **Core idea:** *FIFO structure for level-by-level exploration; guarantees shortest path in unweighted graphs.*
 
 **Recognize it when:**
+
 - "Minimum number of steps/moves/minutes" where every move costs the same.
 - Something spreads from one or **many** sources at once (rotting oranges, distance to nearest gate): seed the queue with all sources (multi-source BFS).
 - The graph is implicit: states (lock combinations, words) are nodes and legal moves are edges.
@@ -4323,6 +4352,7 @@ function bfsGrid(grid, sources) {
 ```
 
 **Pitfalls:**
+
 - Mark nodes visited when you **enqueue** them; marking on dequeue lets the same node be queued many times.
 - `queue.shift()` is O(n) for large arrays. Use a head index (as above) or process one level array at a time.
 - BFS gives shortest paths only when all edges have equal weight; otherwise use Dijkstra.
@@ -4685,6 +4715,7 @@ function snakesAndLadders(board) {
 **Core idea:** *Explore as deep as possible before backtracking; natural fit for trees, graphs, and combinatorial search.*
 
 **Recognize it when:**
+
 - Count or measure connected regions (islands, provinces, area).
 - Reachability: "which cells can reach the ocean?". It's often easier to search backwards from the target.
 - Copy/clone a structure with cycles (keep an original → copy map).
@@ -4714,6 +4745,7 @@ function countComponents(n, edges) {
 ```
 
 **Pitfalls:**
+
 - Mark visited *before* recursing into neighbours, or cycles recurse forever.
 - Recursive DFS on a 1000 × 1000 grid can exceed the JS call stack. Use BFS or an explicit stack for very large inputs.
 - Modifying the input grid to mark visited is fine in interviews, but say so (or copy it).
@@ -4864,6 +4896,7 @@ function pacificAtlantic(heights) {
 **Core idea:** *Order nodes so every edge points forward: repeatedly take nodes with no remaining prerequisites (Kahn's BFS), or output nodes in reverse post-order (DFS). If you can't order every node, there is a cycle.*
 
 **Recognize it when:**
+
 - Prerequisites, dependencies, build/compile order, task scheduling with "A before B".
 - "Is it possible to finish?" is cycle detection in a directed graph.
 - Ordering is implied by sorted data (alien dictionary: adjacent words reveal letter order).
@@ -4891,6 +4924,7 @@ function topoSort(n, edges) { // edge [a, b] means a must come before b
 ```
 
 **Pitfalls:**
+
 - Get the edge direction right: `[course, prereq]` means `prereq → course`.
 - Undirected-graph cycle detection is different: use Union-Find (§17) or DFS that ignores the parent edge.
 - In DFS, "visiting" (on the current path) and "visited" (finished) are different states; only "visiting" means a cycle.
@@ -5066,6 +5100,7 @@ function alienOrder(words) {
 **Core idea:** *Keep a forest where each set is a tree identified by its root; `find` walks to the root (compressing the path), `union` links two roots (by rank).*
 
 **Recognize it when:**
+
 - Edges arrive one at a time and you need to know whether two nodes are already connected.
 - "Does adding this edge create a cycle?" in an **undirected** graph.
 - Counting connected components, or grouping items by a transitive relation (accounts merge, similar strings).
@@ -5075,6 +5110,7 @@ function alienOrder(words) {
 **Template:** see *Implement Union-Find (Disjoint Set Union)* (§17.1). Every problem in this chapter reuses that class.
 
 **Pitfalls:**
+
 - Without path compression *and* union by rank/size, operations can degrade to O(n).
 - Union-Find can't easily *remove* edges, and it doesn't give paths, only connectivity.
 - Watch 0- vs 1-indexed node labels when sizing the parent array.
@@ -5197,6 +5233,7 @@ function findRedundantConnection(edges) {
 **Core idea:** *Dijkstra always expands the closest unfinished node (BFS with a min-heap). Bellman-Ford relaxes every edge repeatedly (handles negative weights and "at most k edges"). Prim/Kruskal grow a minimum spanning tree.*
 
 **Recognize it when:**
+
 - Weighted edges and "minimum total cost/time/distance" between nodes → Dijkstra (weights ≥ 0).
 - A limit on the number of edges/stops, or negative weights → Bellman-Ford.
 - "Connect all points/cities with minimum total cost" → Minimum Spanning Tree (Prim or Kruskal).
@@ -5231,6 +5268,7 @@ function dijkstra(n, adj, src, MinHeap) { // adj[u] = [[v, w], ...]
 ```
 
 **Pitfalls:**
+
 - Dijkstra is wrong with negative edge weights.
 - Skip stale heap entries (`d > dist[u]`) instead of trying to "decrease key".
 - For "at most k stops" with Bellman-Ford, relax from a **copy** of the previous round's distances, or paths can use more edges than allowed.
@@ -5355,6 +5393,7 @@ function minCostConnectPoints(points) {
 **Core idea:** *Build the answer one choice at a time: choose → recurse → un-choose. The recursion tree is the space of partial solutions; pruning cuts branches that can't succeed.*
 
 **Recognize it when:**
+
 - "Return **all** subsets / permutations / combinations / partitions / placements".
 - Constraint satisfaction: N-Queens, Sudoku, word search on a grid.
 - Small n (≤ ~20) and an answer count that is itself exponential.
@@ -5382,6 +5421,7 @@ function backtrackTemplate(candidates) {
 ```
 
 **Pitfalls:**
+
 - Push a **copy** (`[...path]`) into the result; `path` keeps changing.
 - `start` index → combinations (order doesn't matter); `used[]` array → permutations (order matters).
 - Next call with `i` (reuse allowed) vs `i + 1` (each item once).
@@ -5666,6 +5706,7 @@ function solveNQueens(n) {
 **Core idea:** *Make the locally best choice at each step and never revisit it. It works only when you can argue that some optimal solution starts with that choice (exchange argument).*
 
 **Recognize it when:**
+
 - A running "best so far" or "farthest reachable" is enough to decide (Jump Game, Kadane).
 - Intervals: earliest end time first maximizes how many fit (*Non-overlapping Intervals* (§7.5)).
 - A failing prefix lets you discard everything before it (Gas Station).
@@ -5687,6 +5728,7 @@ function bestRun(nums) {
 ```
 
 **Pitfalls:**
+
 - Test the greedy rule against a small counter-example before coding (e.g., greedy coin change fails for coins [1, 3, 4], amount 6).
 - Be ready to explain *why* the choice is safe. Interviewers ask.
 
@@ -5837,17 +5879,20 @@ function partitionLabels(s) {
 **Core idea:** *Break a problem into overlapping subproblems, cache results (memoization / tabulation) to avoid recomputation.*
 
 **Recognize it when:**
+
 - "Number of ways", "minimum/maximum cost", "is it possible", "longest/shortest subsequence".
 - A brute-force recursion makes choices (take/skip, which coin, which split) and the same arguments repeat.
 - Greedy fails on a small example.
 
 **The 4-step recipe:**
+
 1. **State:** what does `dp[i]` (or `dp[i][j]`) mean, in words?
 2. **Transition:** how is a state built from smaller states?
 3. **Base cases:** the smallest states you know directly.
 4. **Order & answer:** fill so dependencies come first; say which cell is the answer. Then check whether only the last row/two values are needed (space optimization).
 
 **Problem families in this chapter:**
+
 - *1D linear:* Climbing Stairs, House Robber I/II, Decode Ways, Maximum Product Subarray, Word Break.
 - *Knapsack (unbounded vs 0/1):* Coin Change, Coin Change II, Combination Sum IV, 0/1 Knapsack, Partition Equal Subset Sum.
 - *Subsequences & two strings:* Longest Increasing Subsequence, Longest Common Subsequence, Edit Distance.
@@ -5881,6 +5926,7 @@ function countWaysBottomUp(n) {
 ```
 
 **Pitfalls:**
+
 - Knapsack loop order: iterate capacity **backwards** for 0/1 (each item once), **forwards** for unbounded (reuse allowed).
 - Counting combinations vs permutations: put items in the outer loop for combinations (*Coin Change II* (§21.8)) and the amount in the outer loop for permutations (*Combination Sum IV* (§21.9)).
 - Use `Infinity` for "impossible" in min-problems and convert to -1 at the end.
@@ -6394,6 +6440,7 @@ function countSubstrings(s) {
 **Core idea:** *Treat integers as arrays of bits: XOR cancels equal values, `n & (n - 1)` drops the lowest set bit, shifts multiply/divide by 2.*
 
 **Recognize it when:**
+
 - "Every element appears twice except one", "find the missing number" → XOR.
 - Count set bits, check powers of two, reverse bits.
 - "Without using + or −" → simulate addition with XOR and AND.
@@ -6424,6 +6471,7 @@ function allSubsets(items) {
 ```
 
 **Pitfalls:**
+
 - JS bitwise operators convert to **signed 32-bit** integers: `1 << 31` is negative, and values ≥ 2³¹ change sign. Use `>>> 0` for unsigned results.
 - Use `>>>` (logical shift) instead of `>>` when looping over the bits of a possibly negative number, or it never reaches 0.
 - Operator precedence: `a & b === 0` means `a & (b === 0)`. Add parentheses.

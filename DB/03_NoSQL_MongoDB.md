@@ -5,6 +5,7 @@ Each section explains **what it is, why it matters, how it works with real examp
 General concepts (replication, sharding, CAP, consistency models) are explained in [01_DB_Fundamentals.md](01_DB_Fundamentals.md). This file covers **how MongoDB does things**, plus a short tour of other NoSQL stores. Mongo practice problems are in [05_Query_Practice.md](05_Query_Practice.md).
 
 **How to revise with this document**
+
 - First pass: run the examples in `mongosh` (Docker: `docker run -p 27017:27017 mongo`) or a free Atlas cluster.
 - Revision passes: read only the **Interview Questions**.
 
@@ -68,6 +69,7 @@ General concepts (replication, sharding, CAP, consistency models) are explained 
 ### 1.1 BSON ⭐
 
 Binary JSON. Compared to JSON it:
+
 - Adds types: `ObjectId`, `Date`, `Decimal128` (for money), `Int32`/`Int64`/`Double`, `BinData`, `Timestamp`, regular expressions.
 - Stores lengths, so the database can skip over fields quickly.
 
@@ -95,11 +97,13 @@ You can use your own `_id` (an email, a SKU, a UUID) when there's a natural uniq
 ### 1.4 When to use MongoDB ⭐⭐⭐
 
 ✅ Good fit:
+
 - Data that's naturally a self-contained document read and written as a unit: product catalogs with varying attributes, CMS content, user profiles with preferences, IoT device state, game state.
 - Rapidly evolving schemas in early-stage products.
 - Very large datasets needing built-in horizontal scaling (sharding).
 
 ❌ Poor fit:
+
 - Highly relational data with many-to-many relationships and ad-hoc joins (accounting, ERP).
 - Workloads that need many multi-document transactions (possible, but you're fighting the model).
 - Heavy ad-hoc analytical reporting across entities.
@@ -676,6 +680,7 @@ try {
 `withTransaction` automatically retries on `TransientTransactionError` (e.g. write conflicts) and retries the commit on `UnknownTransactionCommitResult`.
 
 **Costs and limits:**
+
 - Default maximum runtime **60 seconds** (`transactionLifetimeLimitSeconds`).
 - **Write conflicts:** if two transactions modify the same document, one gets a write conflict and must retry (MongoDB doesn't make it wait like a relational lock).
 - Keep them small: MongoDB recommends modifying no more than about 1,000 documents per transaction.
@@ -739,8 +744,8 @@ You may not see your write, because replication is asynchronous. Fix it by readi
 - **Compression:** collections compressed with snappy by default (zstd and zlib available); indexes use prefix compression. Data on disk is often 2–5× smaller than raw JSON.
 - **Cache:** WiredTiger's internal cache defaults to the **larger of 50% of (RAM − 1GB) or 256MB**. The rest of RAM is used by the OS file cache (holding compressed data). Your **working set** (frequently used data + indexes) should fit in the cache. When it doesn't, reads hit disk and latency jumps.
 - **Durability:**
-  - **Journal** (WAL): writes go to the journal, flushed every 100ms by default, or immediately with `j: true`.
-  - **Checkpoints**: every 60 seconds, a consistent snapshot of data is written to disk. After a crash, MongoDB recovers from the last checkpoint and replays the journal.
+    - **Journal** (WAL): writes go to the journal, flushed every 100ms by default, or immediately with `j: true`.
+    - **Checkpoints**: every 60 seconds, a consistent snapshot of data is written to disk. After a crash, MongoDB recovers from the last checkpoint and replays the journal.
 - **B-tree** storage for both collections and indexes (WiredTiger also supports LSM, but MongoDB uses B-trees).
 
 ### Interview Questions
@@ -784,6 +789,7 @@ Secondaries tail the oplog of their sync source and apply entries. The oplog is 
 - Max 50 members, max **7 voting** members.
 
 **Member types:**
+
 - **Priority 0:** never becomes primary (e.g. a node in a remote DR data center).
 - **Hidden:** priority 0, invisible to apps; used for backups or analytics.
 - **Delayed:** applies the oplog with a delay (e.g. 1 hour), a safety net against accidental deletes.
@@ -864,6 +870,7 @@ db.orders.find({ status: "PENDING" })              // scatter-gather to all shar
 ### 9.5 Changing a shard key
 
 Historically immutable. Now:
+
 - **4.2+:** you can update a document's shard key *value* (moves it between shards; needs a transaction or retryable write).
 - **4.4+:** `refineCollectionShardKey` adds suffix fields to an existing key (e.g. `{ customerId }` → `{ customerId, orderId }`) to split jumbo chunks.
 - **5.0+:** `reshardCollection` changes the key entirely online (copies all data; resource heavy).
@@ -969,6 +976,7 @@ db.createCollection("orders", {
 ### 11.3 Schema migrations ⭐
 
 With no `ALTER TABLE`, schema changes are handled by:
+
 1. **Lazy migration:** the app reads both old and new shapes (using `schemaVersion`) and upgrades a document whenever it writes it.
 2. **Background batch migration:** a script updates documents in batches (`updateMany` with a version filter), throttled to protect the cluster.
 3. Usually both: deploy code that handles both shapes → run the batch migration → remove old-shape handling.
@@ -995,6 +1003,7 @@ app.post("/login", async (req, res) => {
 // → finds admin because password "is not null" → logged in without the password
 ```
 **Prevention:**
+
 - **Validate types:** ensure `email` and `password` are strings (Joi/Zod/class-validator schemas), or cast with `String()`.
 - Use a sanitizer (`express-mongo-sanitize`) that strips keys starting with `$` or containing `.`.
 - Mongoose with strict schemas casts values to the declared types (`strictQuery`).
@@ -1105,6 +1114,7 @@ It's optimized for search, not for being a system of record: no multi-document t
 | Ecosystem | Document-first drivers/ODMs (Mongoose), Atlas Search/Vector Search | Huge SQL ecosystem, extensions (PostGIS, pgvector) |
 
 **How to answer "MongoDB or PostgreSQL?":**
+
 - **PostgreSQL (with JSONB)** if the data is mostly relational with some flexible attributes, you need strong integrity and multi-entity transactions (orders, payments, inventory), or ad-hoc reporting. It covers most document use cases well.
 - **MongoDB** if the domain is genuinely document-shaped (catalogs, content, profiles, event payloads), documents are read/written as units, the schema evolves quickly, and you expect to need horizontal scale with built-in sharding and failover.
 - Many companies use both: PostgreSQL for transactional core data, MongoDB for catalog/content.

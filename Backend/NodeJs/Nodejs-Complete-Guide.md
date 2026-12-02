@@ -4800,6 +4800,7 @@ io.adapter(createAdapter(pub, sub));
 ```
 
 Other concerns:
+
 - Socket.IO needs **sticky sessions** while polling is in use.
 - Deploys drop connections, so clients must reconnect with **jittered backoff**.
 - Slow clients need backpressure: check `ws.bufferedAmount`, then drop or disconnect.
@@ -8278,6 +8279,7 @@ Measure first. `--inspect` + DevTools, `--cpu-prof`, flame graphs (width = time)
 ### Explanation
 
 **The process:**
+
 1. Confirm a leak: does memory keep rising after GC?
 2. Find out where: `heapUsed`, or `external`/`rss`?
 3. Capture heap snapshots over time.
@@ -9301,6 +9303,7 @@ const db = require('./db');   // both get the same pool
 ```
 
 Limits:
+
 - It's per process, so each cluster worker and worker thread gets its own.
 - Two copies of a package in `node_modules` give two instances.
 - Different path casing can create separate cache entries on some file systems.
@@ -9692,6 +9695,7 @@ exports.sqsHandler = async (event) => {
 ```
 
 Things to remember:
+
 - The environment freezes between calls. Background work can stall, so `await` everything before returning.
 - Local disk (`/tmp`) and memory can persist between calls, but it's not guaranteed.
 - Maximum run time is 15 minutes.
@@ -9755,6 +9759,7 @@ exports.handler = async (event) => {
 ```
 
 Other protections:
+
 - **Reserved concurrency** caps how many environments can run, protecting the database.
 - **DynamoDB** or HTTP-based databases avoid connection limits.
 - Put an **SQS** queue in front to smooth out spikes.
@@ -10167,6 +10172,7 @@ jobs:
 ```
 
 Key rules:
+
 - **Build once, deploy many:** the same image moves through environments.
 - Tag images with the commit SHA, not `latest`.
 - Fail fast: put the quick checks first.
@@ -10378,6 +10384,7 @@ sum(rate(http_request_duration_seconds_count{status=~"5.."}[5m]))
 ```
 
 Frameworks for what to measure:
+
 - **RED** for services: Rate, Errors, Duration.
 - **USE** for resources: Utilization, Saturation, Errors.
 - **Node extras:** event loop delay, heap, GC pauses, pool wait.
@@ -11647,6 +11654,7 @@ console.log(limiter.check('a').allowed);   // true, one token has refilled
 **Complexity:** O(1) per check, and memory is O(active keys).
 
 **Follow-ups:**
+
 - *Multiple servers?* Move state to Redis with a Lua script (Topic 46).
 - *Sliding window instead?* Store timestamps in a sorted set.
 - *Why lazy refill?* A timer per key doesn't scale. Elapsed time gives the same result.
@@ -11725,6 +11733,7 @@ retry(async ({ attempt }) => {
 **Complexity:** at most `attempts` calls, and total delay is bounded by `maxMs × (attempts − 1)`.
 
 **Follow-ups:**
+
 - *What shouldn't be retried?* 4xx errors, and operations that aren't idempotent.
 - *Why jitter?* It spreads retries out, so clients don't all return at the same moment.
 - *What about `Retry-After`?* Respect it: use that delay in place of the calculated one.
@@ -11820,6 +11829,7 @@ limit(async () => 'a').then(console.log);   // a
 **Complexity:** O(n) tasks, and O(n) memory for results.
 
 **Follow-ups:**
+
 - *Why not chunk into batches?* Each batch waits for its slowest task. A pool keeps every slot busy.
 - *Millions of items?* Pull from an async iterator and write results as you go.
 - *`queue.shift()` is O(n)?* True for large arrays. Use a head index or linked list.
@@ -11962,6 +11972,7 @@ console.log(linked.get(1));      // one
 **Complexity:** O(1) for `get` and `put`, and O(capacity) memory.
 
 **Follow-ups:**
+
 - *How do you limit by bytes?* Track a size per entry, and evict until under budget.
 - *What's the difference between LRU and LFU?* LRU evicts the oldest use, while LFU evicts the least frequent use.
 - *Can several processes share it?* No. Use Redis for that.
@@ -12047,6 +12058,7 @@ try {
 **Complexity:** `emit` is O(listeners), `on` is O(1), and `off` is O(listeners).
 
 **Follow-ups:**
+
 - *Why copy the array in `emit`?* Removing a listener during the loop would otherwise skip the next one.
 - *Why does `once` need `.original`?* So that `off(event, fn)` still works on `once` listeners.
 - *How would you add async support?* Add `emitAsync`, which awaits `Promise.all` of listener results.
@@ -12209,6 +12221,7 @@ async function deliver(userId, message) {
 ```
 
 **Key decisions:**
+
 - WebSockets for two-way, low-latency traffic.
 - Kafka keyed by conversation keeps order within a chat.
 - A wide-column store, partitioned by conversation and sorted by time, fits history reads.
@@ -12274,6 +12287,7 @@ new Worker('high', async (job) => {
 ```
 
 **Key decisions:**
+
 - Separate queues, so a marketing blast can't delay OTPs.
 - A worker pool per channel isolates failures.
 - A fallback provider sits behind each circuit breaker.
@@ -12345,6 +12359,7 @@ async function processFile({ key, id }) {
 ```
 
 **Key decisions:**
+
 - Presigned uploads keep bytes away from the API.
 - Queues absorb spikes and allow workers to scale on depth.
 - Streams keep memory flat for any file size.

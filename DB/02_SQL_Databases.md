@@ -3,12 +3,14 @@
 Each section explains **what it is, why it matters, how it works with real examples**, followed by **interview questions with model answers**.
 
 Concepts like indexing theory, isolation levels and MVCC are explained in [01_DB_Fundamentals.md](01_DB_Fundamentals.md). This file covers:
+
 - **Part 1:** the SQL language itself (works on any relational database; dialect differences are flagged)
 - **Part 2:** what's **different** about MySQL and PostgreSQL internally
 
 Practice problems are in [05_Query_Practice.md](05_Query_Practice.md).
 
 **How to revise with this document**
+
 - First pass: run every query against a local PostgreSQL or MySQL (Docker: `docker run -e POSTGRES_PASSWORD=pw -p 5432:5432 postgres`).
 - Revision passes: read only the **Interview Questions**.
 
@@ -159,6 +161,7 @@ SELECT total / NULLIF(quantity, 0) FROM ...
 ```
 
 **NULLs elsewhere:**
+
 - Aggregates ignore NULLs: `AVG(rating)` averages only non-NULL ratings. `COUNT(col)` skips NULLs; `COUNT(*)` counts rows.
 - `GROUP BY` puts all NULLs into one group.
 - `ORDER BY`: PostgreSQL sorts NULLs **last** in ascending order; MySQL sorts them **first**. PostgreSQL supports `NULLS FIRST/LAST`.
@@ -343,6 +346,7 @@ ORDER BY revenue DESC;
 ```
 
 **Rule:** every column in `SELECT` must either be in `GROUP BY` or inside an aggregate function. Otherwise the database doesn't know which value to show for the group.
+
 - PostgreSQL enforces this (but allows non-grouped columns if you grouped by the table's primary key, since they're functionally dependent).
 - MySQL enforces it when `ONLY_FULL_GROUP_BY` is in `sql_mode` (the default since 5.7). Older setups without it returned an arbitrary value, a source of subtle bugs.
 
@@ -622,6 +626,7 @@ RANGE BETWEEN INTERVAL '7 days' PRECEDING AND CURRENT ROW  -- last 7 *days* by v
 - **RANGE:** uses values of the `ORDER BY` column; rows with the **same value (peers)** are treated together.
 
 **The default frame trap:** when you specify `ORDER BY` without a frame, the default is `RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW`. Two consequences:
+
 1. A running total with duplicate `ORDER BY` values jumps by both rows at once (peers are included together). Use `ROWS` for a strict row-by-row running total.
 2. `LAST_VALUE(x) OVER (ORDER BY y)` returns the *current* row's value, not the partition's last, because the frame ends at the current row. Use `ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING`.
 
@@ -894,10 +899,11 @@ WHERE email = 'asha@x.com'
 ```
 
 **Consequences:**
+
 1. **Primary key choice matters a lot.**
-   - Sequential PK (auto-increment, UUID v7): inserts append at the right edge; pages fill up neatly.
-   - Random PK (UUID v4): inserts land on random pages → page splits, ~50–70% full pages, more I/O, poor cache use.
-   - A wide PK (e.g. 36-char UUID string) is copied into **every** secondary index, making all of them bigger. Store UUIDs as `BINARY(16)`, not `CHAR(36)`.
+    - Sequential PK (auto-increment, UUID v7): inserts append at the right edge; pages fill up neatly.
+    - Random PK (UUID v4): inserts land on random pages → page splits, ~50–70% full pages, more I/O, poor cache use.
+    - A wide PK (e.g. 36-char UUID string) is copied into **every** secondary index, making all of them bigger. Store UUIDs as `BINARY(16)`, not `CHAR(36)`.
 2. **No primary key?** InnoDB uses the first `NOT NULL UNIQUE` index, otherwise it creates a hidden 6-byte row ID. Always define one explicitly.
 3. **Range scans on the PK are very fast:** rows are physically adjacent.
 4. **Covering secondary indexes get the PK for free:** an index on `(user_id)` can answer `SELECT id FROM orders WHERE user_id = ?` without touching the table.
@@ -1058,6 +1064,7 @@ EXPLAIN SELECT o.id, o.total FROM orders o WHERE o.user_id = 42 AND o.status = '
 | `ALL` | **Full table scan** 🚩 |
 
 **Other columns:**
+
 - `possible_keys` vs `key`: indexes considered vs the one chosen. `key = NULL` means no index used.
 - `key_len`: how many bytes of the index are used; tells you how many columns of a composite index are actually used.
 - `rows`: estimated rows examined (estimate, not actual).
@@ -1102,6 +1109,7 @@ Execution Time: 0.240 ms
 ```
 
 **How to read it:**
+
 - It's a **tree**; read from the innermost (most indented) node outwards. Each node feeds its parent.
 - `cost=startup..total`: the planner's estimate in arbitrary units (relative, not ms).
 - `rows=`: **estimated** rows vs `actual ... rows=`: **real** rows. A large mismatch (estimated 10, actual 2,000,000) means bad statistics → bad plan. Run `ANALYZE table`.
@@ -1304,6 +1312,7 @@ Heap page
 ### 13.3 VACUUM and autovacuum ⭐⭐
 
 **What VACUUM does:**
+
 1. Removes dead tuples and makes their space **reusable** for new rows in the same table (plain VACUUM doesn't shrink the file).
 2. Updates the **visibility map** (enables index-only scans) and **free space map**.
 3. **Freezes** old transaction IDs (prevents wraparound, below).
@@ -1319,6 +1328,7 @@ ALTER TABLE orders SET (autovacuum_vacuum_scale_factor = 0.01, autovacuum_vacuum
 **Bloat:** if dead tuples are produced faster than vacuum cleans them (or a long transaction prevents cleanup), tables and indexes grow, scans read more pages, and caches hold more garbage. Real life: a `jobs` queue table with constant inserts/updates/deletes is a classic bloat victim; queries that took 1 ms take 500 ms after a few weeks.
 
 **What blocks VACUUM from cleaning:**
+
 - Long-running transactions (including "idle in transaction" sessions)
 - Abandoned replication slots
 - Hot standby queries with `hot_standby_feedback = on`
@@ -1387,6 +1397,7 @@ Crash recovery: a transaction in PREPARE state is committed if it's in the binlo
 ```
 
 **Durability settings** (the "double 1" configuration for full safety):
+
 - `innodb_flush_log_at_trx_commit = 1`: flush redo on every commit (2 = write to OS cache each commit, flush once a second; can lose ~1s on an OS crash; 0 = flush once a second, can lose ~1s even on a MySQL crash).
 - `sync_binlog = 1`: flush binlog on every commit.
 
@@ -1453,6 +1464,7 @@ Replica:  I/O thread (receiver) → relay log → SQL thread(s) (applier) → re
 ### 15.2 PostgreSQL replication ⭐
 
 **Streaming (physical) replication:**
+
 - The primary's **WAL sender** streams WAL to a **WAL receiver** on the standby, which replays it.
 - Standby is a **byte-for-byte copy** of the whole cluster: same major version, all databases, no ability to write.
 - **Hot standby:** standbys serve read-only queries.
@@ -1492,6 +1504,7 @@ Both support **RANGE, LIST and HASH** partitioning with partition pruning.
 ### 15.4 Sharding ⭐
 
 Neither has built-in sharding in the core product:
+
 - **MySQL:** **Vitess** (YouTube, Slack, GitHub, PlanetScale), ProxySQL rules, or application-level sharding.
 - **PostgreSQL:** **Citus** (extension; distributed tables sharded by a column, e.g. `tenant_id`), or application-level sharding.
 - Distributed SQL alternatives with built-in sharding: **TiDB** (MySQL-compatible), **CockroachDB** and **YugabyteDB** (PostgreSQL-compatible), **Aurora Limitless** / **Spanner** (managed).
@@ -1584,11 +1597,13 @@ PostgreSQL also supports SQL/JSON path queries (`jsonb_path_query`, `@?`) and, f
 ### 16.3 When to use JSON columns ⭐
 
 ✅ Good:
+
 - Variable attributes that differ per row (product specs, user preferences, feature flags)
 - Storing third-party API payloads / webhooks as received
 - Rarely queried metadata
 
 ❌ Bad:
+
 - Fields you filter, join or aggregate on constantly → make them real columns
 - Data needing foreign keys or strict constraints
 - Large documents updated frequently (each update rewrites the whole value)
@@ -1600,6 +1615,7 @@ PostgreSQL also supports SQL/JSON path queries (`jsonb_path_query`, `@?`) and, f
 **What it is:** searching text by *words and meaning* rather than by exact characters. "running shoes" should match a product described as "Lightweight shoe for runners", and the best matches should come first.
 
 **Why `LIKE '%term%'` isn't enough:**
+
 - **No index use:** a leading wildcard means a B-tree can't help, so every search is a full table scan. Fine at 10k products, painful at 10M.
 - **No language awareness:** `LIKE '%run%'` doesn't know "runs", "running" and "ran" are the same word, and it matches "brunch".
 - **No ranking:** every match is equally good, so you can't put the most relevant product first.
@@ -1668,6 +1684,7 @@ WHERE MATCH(name, description) AGAINST('+shoe* -leather "running"' IN BOOLEAN MO
 **Rule of thumb:** start with PostgreSQL full-text search. Move to a search engine when search becomes a *product feature* (typos, synonyms, facets, relevance tuning) or search traffic starts hurting the primary database.
 
 **Keeping the search engine in sync:** the database stays the **source of truth**; the search index is a derived copy that can be rebuilt.
+
 - **Dual writes** (app writes DB, then ES): simple, but if the second write fails they drift apart. Avoid.
 - **Outbox pattern or CDC** (Debezium reading the WAL/binlog → Kafka → indexer): reliable, no lost updates. Preferred. See [01 → Data Pipelines](01_DB_Fundamentals.md#19-data-pipelines-and-data-integrity).
 - Have a **full reindex** job for recovery and mapping changes (build a new index, then switch an alias).
@@ -1710,12 +1727,14 @@ Not with dual writes from the app (a failure between the two writes leaves them 
 **`sql_mode`:** controls how strict MySQL is. Defaults in 8.0 include `ONLY_FULL_GROUP_BY`, `STRICT_TRANS_TABLES`, `NO_ZERO_DATE`, `ERROR_FOR_DIVISION_BY_ZERO`. Without strict mode, MySQL **silently truncates** too-long strings and converts invalid values (e.g. `'abc'` into an INT column becomes 0) with only a warning. Old apps that "worked" on lax settings break when upgraded to strict mode.
 
 **Character sets:**
+
 - `utf8` in MySQL is actually **`utf8mb3`**: max 3 bytes per character, so it **can't store emoji** (😀 is 4 bytes) or some CJK characters. Inserting them fails or truncates.
 - Always use **`utf8mb4`** (the default since 8.0) with a collation like `utf8mb4_0900_ai_ci`.
 - Collation suffixes: `_ci` case-insensitive, `_cs` case-sensitive, `_ai` accent-insensitive, `_bin` binary. With `_ci`, `'Asha' = 'asha'` is true, and a UNIQUE index treats them as duplicates.
 - PostgreSQL comparisons are case-sensitive by default; use `LOWER()` with an expression index, the `citext` type, or a nondeterministic ICU collation.
 
 **`AUTO_INCREMENT` behaviour:**
+
 - **Gaps are normal:** rolled-back inserts, failed inserts, `INSERT ... ON DUPLICATE KEY UPDATE` and bulk inserts all consume values. Never assume IDs are contiguous.
 - `innodb_autoinc_lock_mode = 2` (default in 8.0, "interleaved"): no table-level lock for inserts; fastest, but IDs from concurrent bulk inserts can interleave (needs row-based binlog).
 - Before MySQL 8.0, the counter was kept in memory and reset to `MAX(id) + 1` on restart, which could reuse IDs of deleted rows. 8.0 persists it.
@@ -1958,6 +1977,7 @@ GitHub's online schema migration tool for MySQL. It creates a shadow table with 
 | Typical users | Facebook/Meta (MyRocks), Shopify, GitHub, Uber (post-2016), Booking.com | Instagram, Apple, Reddit, Supabase, Notion, many startups |
 
 **How to answer "Which would you choose?":**
+
 - **PostgreSQL** when you need rich SQL, complex queries, JSONB, geospatial/vector extensions, strict standards and data integrity. It's the default choice for most new projects today.
 - **MySQL** when the team and tooling already know it, for very high-volume simple read/write OLTP with mature replication and sharding (Vitess), or when using managed MySQL-compatible platforms (Aurora MySQL, PlanetScale, TiDB).
 - Both are excellent; the operational experience of the team usually matters more than the feature list.

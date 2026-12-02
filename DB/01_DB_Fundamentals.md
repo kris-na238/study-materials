@@ -3,6 +3,7 @@
 Each section explains **what the concept is, why it exists, how it works (with real-life examples), and trade-offs**, followed by **frequently asked interview questions with model answers**.
 
 This file is **database-agnostic**: the concepts apply whether you use MySQL, PostgreSQL, MongoDB or Redis. How each engine implements them is in:
+
 - [02_SQL_Databases.md](02_SQL_Databases.md): SQL language, MySQL, PostgreSQL
 - [03_NoSQL_MongoDB.md](03_NoSQL_MongoDB.md): MongoDB and other NoSQL stores
 - [04_Redis.md](04_Redis.md): Redis and caching
@@ -10,6 +11,7 @@ This file is **database-agnostic**: the concepts apply whether you use MySQL, Po
 - [06_Scenario_Questions.md](06_Scenario_Questions.md): production scenarios
 
 **How to revise with this document**
+
 - First pass: read **What / Why / How it works** and run the SQL examples.
 - Revision passes: read only the **Interview Questions**. Try answering out loud before reading the answer.
 - Night before: [00_Revision_Cheatsheet.md](00_Revision_Cheatsheet.md).
@@ -74,6 +76,7 @@ Database topics form a pipeline. Every interview question sits somewhere on it:
 ```
 
 **The single idea that ties everything together:** *every database feature is a trade-off between correctness, speed and scale.*
+
 - Indexes trade write speed and disk space for read speed.
 - Normalization trades read speed (more joins) for consistency (no duplicates).
 - Stronger isolation trades throughput for correctness.
@@ -83,6 +86,7 @@ Database topics form a pipeline. Every interview question sits somewhere on it:
 When you don't know an answer in an interview, saying *"it's a trade-off between X and Y, and here's when I'd pick each"* is almost always the right shape.
 
 **Threads that cross sections (interviewers love these):**
+
 1. **Disk is slow → pages → buffer pool → indexes → B+ trees.** Everything in storage design (§5, §6) exists to reduce disk reads.
 2. **Concurrent users → anomalies → isolation levels → locks or MVCC.** §11, §12 and §13 are three views of the same problem.
 3. **Crashes → WAL → replication → CDC.** The same log that recovers a crash (§14) feeds replicas (§15) and change pipelines (§19).
@@ -100,6 +104,7 @@ When you don't know an answer in an interview, saying *"it's a trade-off between
 **What it is:** A **database** is an organized collection of data. A **DBMS** (Database Management System) is the software that stores, retrieves and protects it: MySQL, PostgreSQL, MongoDB, Redis.
 
 **Why it exists:** Before databases, applications stored data in flat files. Imagine ShopKart storing orders in `orders.csv`:
+
 - **Concurrency:** two customers checking out at once both rewrite the file, and one order is lost.
 - **Crashes:** the server dies halfway through a write, and the file is corrupted.
 - **Redundancy and inconsistency:** the customer's address is copied into every order line; when it changes, half the copies are stale.
@@ -138,6 +143,7 @@ A DBMS solves all five: concurrency control, crash recovery, a single source of 
 | **Physical (internal)** | Files, pages, indexes on disk | B+ tree index on `orders.user_id`, 8KB pages |
 
 This gives **data independence**:
+
 - **Physical independence:** add an index or move data to SSD without changing queries.
 - **Logical independence:** add a column to `users` without breaking apps that use a view (harder to achieve in practice).
 
@@ -205,11 +211,13 @@ Default to **PostgreSQL** unless there's a specific reason not to. It handles re
 | **Weak entity** | Can't exist without its owner; identified partly by owner's key | `order_items` only exist inside an `order` |
 
 **Cardinality** (how many on each side):
+
 - **1:1**: User ↔ UserProfile
 - **1:N**: User → many Orders
 - **M:N**: Orders ↔ Products (an order has many products; a product appears in many orders)
 
 **Participation:**
+
 - **Total**: every Order *must* belong to a User (`user_id NOT NULL`)
 - **Partial**: a User *may* have zero Orders
 
@@ -354,6 +362,7 @@ Because it's a different fact: the price *when the order was placed*. Products c
 ### 3.1 Functional dependencies (FDs) ⭐
 
 `A → B` means "if you know A, you know B." In the table above:
+
 - `user_id → user_name, user_city`
 - `product_id → product_name`
 - `(order_id, product_id) → qty`
@@ -361,6 +370,7 @@ Because it's a different fact: the price *when the order was placed*. Products c
 **Closure** `X+`: all attributes you can determine from X using the FDs. If `X+` contains every column, X is a super key. The **candidate key** here is `(order_id, product_id)`.
 
 **Armstrong's axioms** (used to derive FDs):
+
 - **Reflexivity:** if Y ⊆ X then X → Y
 - **Augmentation:** if X → Y then XZ → YZ
 - **Transitivity:** if X → Y and Y → Z then X → Z
@@ -393,6 +403,7 @@ In `orders(order_id, user_id, user_city)`: `order_id → user_id → user_city`.
 3NF allows one exception: if Y is part of a candidate key. BCNF removes it. Classic example, a tutoring booking table:
 
 `bookings(student, subject, tutor)` with FDs:
+
 - `(student, subject) → tutor`
 - `tutor → subject` (each tutor teaches one subject)
 
@@ -407,6 +418,7 @@ In `orders(order_id, user_id, user_city)`: `order_id → user_id → user_city`.
 ### 3.3 Decomposition properties ⭐
 
 When you split a table, two properties matter:
+
 - **Lossless join** (mandatory): joining the pieces back gives *exactly* the original rows, no fake extra rows. Guaranteed if the common columns form a key of at least one piece.
 - **Dependency preservation** (desirable): every FD can still be checked within a single table, without a join.
 
@@ -417,6 +429,7 @@ When you split a table, two properties matter:
 **What:** deliberately adding redundancy to make reads faster.
 
 **Real-life examples:**
+
 - Storing `orders.total` instead of summing `order_items` every time the order list loads.
 - Storing `posts.comment_count` instead of `COUNT(*)` on comments for every feed item.
 - Copying `user_name` into a `comments` table in a read-heavy social app.
@@ -446,6 +459,7 @@ Used in data warehouses (OLAP), not OLTP:
 Organizing data so each fact is stored once, by removing dependencies that cause redundancy. It prevents update anomalies (changing a user's city in one row but not another), insert anomalies (can't add a product without an order) and delete anomalies (deleting the last order loses the product). It also saves space and keeps writes simple.
 
 **Q2. Explain 1NF, 2NF and 3NF with an example.** ⭐⭐⭐
+
 - 1NF: atomic values. A `phones` column holding "98..., 99..." breaks it; move phones to their own table.
 - 2NF: no column depends on part of a composite key. In `order_lines(order_id, product_id, qty, product_name)`, `product_name` depends only on `product_id`, so move it to `products`.
 - 3NF: no column depends on another non-key column. In `orders(id, user_id, user_city)`, city depends on user, not order, so move it to `users`.
@@ -616,6 +630,7 @@ amount: [500, 300, 800]
 ### 5.5 Sequential vs random I/O ⭐
 
 Reading pages in order (sequential) is far faster than jumping around (random), especially on spinning disks, and still noticeably on SSDs. That's why:
+
 - A **full table scan** can beat an index when you need a large fraction of the table: it reads sequentially, while the index causes random reads.
 - Databases write changes to an append-only **log** (sequential) first and update data pages later (§14).
 - LSM trees (§6) turn random writes into sequential writes.
@@ -643,6 +658,7 @@ Analytical queries touch few columns but many rows. A column store reads only th
 **Why it exists:** Without an index, `SELECT * FROM orders WHERE user_id = 42` must read every page of a 50-million-row table (a **full table scan**). With an index on `user_id`, it reads a few index pages and jumps straight to the matching rows.
 
 **The trade-off:** indexes make reads faster but:
+
 - Every `INSERT`, `UPDATE` and `DELETE` must also update every affected index (slower writes).
 - They take disk space and buffer pool memory.
 - Too many indexes confuse the optimizer and bloat the database.
@@ -678,6 +694,7 @@ The default index type in almost every relational database is a **B+ tree**: a b
 | Tree height | Taller | Shorter |
 
 **Why B+ trees win for databases:**
+
 - **High fan-out:** one 16KB page can hold hundreds of keys. With fan-out 500, a tree of height 3 holds 500³ = **125 million** entries. So a lookup in a 100-million-row table is just **3–4 page reads**, and the top levels are almost always cached in RAM.
 - **Range queries** (`WHERE created_at BETWEEN ...`, `ORDER BY`) walk the linked leaves sequentially.
 - **Always balanced:** every lookup costs the same.
@@ -700,6 +717,7 @@ The default index type in almost every relational database is a **B+ tree**: a b
 - **Non-clustered (secondary) index:** a separate structure with key → pointer to row. Many per table.
 
 **Dense vs sparse:**
+
 - **Dense:** an index entry for every row (secondary indexes are always dense).
 - **Sparse:** an entry for every *page*, only possible when data is sorted by that key (a clustered index's internal levels are effectively sparse).
 
@@ -721,6 +739,7 @@ CREATE INDEX idx_orders_user_status_date ON orders (user_id, status, created_at)
 | `WHERE user_id > 40 AND status = 'SHIPPED'` | ⚠️ partly | After a **range** condition, later columns can't be used to seek |
 
 **Column order rules of thumb:**
+
 1. Equality columns first (`user_id = ?`, `status = ?`).
 2. Then the column you sort by or filter with a range (`created_at`).
 3. Among equality columns, order mainly by which queries need to share the index.
@@ -864,6 +883,7 @@ Results
 ### 7.2 The cost-based optimizer ⭐
 
 For a query joining 3 tables, there are many plans: which table first, which join algorithm, which index. The optimizer estimates the cost of each (mainly I/O pages and CPU) using **statistics**:
+
 - Number of rows and pages per table
 - Number of distinct values per column
 - Histograms / most-common values (data distribution)
@@ -914,6 +934,7 @@ Best when both inputs are already sorted (from indexes) or the output must be so
 ### 7.5 Common performance problems in application queries ⭐⭐
 
 **`SELECT *`**
+
 - Transfers unnecessary data over the network (think large `description TEXT` columns).
 - Prevents index-only scans.
 - Breaks when columns are added or reordered.
@@ -943,6 +964,7 @@ Uses the index to jump straight to the right place: page 1 and page 5000 cost th
 ### Interview Questions
 
 **Q1. How do you approach a slow query?** ⭐⭐⭐
+
 1. Reproduce it and get the actual plan with `EXPLAIN ANALYZE` (PostgreSQL) or `EXPLAIN ANALYZE` / `EXPLAIN FORMAT=TREE` (MySQL 8).
 2. Look for full scans on big tables, large gaps between estimated and actual rows, expensive sorts, and nested loops over large inputs.
 3. Fix in order of effort: add or adjust an index, rewrite the query (remove functions on columns, avoid `SELECT *`, use keyset pagination), update statistics, then consider schema changes (denormalize, partition) or caching.
@@ -1009,6 +1031,7 @@ Real life: ShopKart autoscales from 5 to 40 Node.js pods during a sale. Each pod
 ### 8.3 External poolers ⭐
 
 A proxy that sits between many app instances and the database, multiplexing many client connections onto few database connections:
+
 - **PgBouncer** (PostgreSQL): in *transaction pooling* mode, a server connection is assigned only for the duration of a transaction. 2,000 client connections can share 50 database connections.
 - **ProxySQL** (MySQL), **RDS Proxy** (AWS, both).
 
@@ -1148,6 +1171,7 @@ with transaction.atomic():
 ```
 
 **Rules:**
+
 1. **Keep transactions short.** A transaction holds locks and (in PostgreSQL) prevents cleanup of old row versions for as long as it's open.
 2. **Never make network calls inside a transaction.** If you call a payment gateway that takes 10 seconds, you hold locks and a connection for 10 seconds. If it times out, you don't know whether the payment happened, but your DB transaction rolls back anyway. Instead: write a `PENDING` record, commit, call the external service, then update the status in a new transaction (and use idempotency keys; see §19).
 3. **Be explicit about boundaries.** Each ORM call without a transaction runs in its own auto-commit transaction. Two separate `save()` calls are *not* atomic.
@@ -1170,6 +1194,7 @@ Schema changes as versioned code files, applied in order and tracked in a table 
 Tools: Prisma Migrate, TypeORM migrations, Sequelize CLI, Knex, Alembic (SQLAlchemy), Django migrations, Flyway/Liquibase.
 
 **Good practices:**
+
 - Review the generated SQL before running it in production; ORMs sometimes generate a table-locking operation.
 - Make migrations **backward-compatible** so old and new app versions can run at the same time during a deploy (expand → migrate → contract; see §22).
 - Separate schema migrations from large data backfills; backfill in batches.
@@ -1272,6 +1297,7 @@ A **schedule** is the order in which operations from concurrent transactions act
 **Conflicting operations:** two operations from different transactions on the same item where at least one is a write (R-W, W-R, W-W).
 
 **Conflict serializability test (precedence graph):**
+
 1. One node per transaction.
 2. Draw an edge T1 → T2 if an operation of T1 conflicts with and comes *before* an operation of T2.
 3. **No cycle → conflict serializable.** A cycle means there's no equivalent serial order.
@@ -1286,6 +1312,7 @@ Cycle T1 ⇄ T2 → NOT conflict serializable
 **View serializability** is a weaker (broader) condition; every conflict-serializable schedule is view-serializable, but not the other way round. Testing it is NP-complete, so databases don't use it in practice.
 
 **Recoverability** (what happens when a transaction aborts):
+
 - **Recoverable:** a transaction commits only after every transaction it read from has committed.
 - **Cascadeless:** transactions only read *committed* data, so one abort can't force others to abort (a "cascading rollback").
 - **Strict:** no one reads or overwrites an item until the transaction that last wrote it has finished. What strict 2PL gives you (§12).
@@ -1378,10 +1405,12 @@ ShopKart version: two admins each remove a different product from a promotion th
 | **Serializable** | ✅ prevented | ✅ prevented | ✅ prevented | Strict 2PL, or SSI (PostgreSQL) |
 
 Lost updates and write skew aren't in the original SQL standard table, but interviewers ask about them:
+
 - **Lost update:** prevented by Serializable; PostgreSQL's Repeatable Read also detects it (aborts one transaction). In MySQL's Repeatable Read it can still happen with a plain read-then-write, so use `SELECT ... FOR UPDATE` or atomic updates.
 - **Write skew:** only prevented by Serializable (or explicit locking).
 
 **Default levels:**
+
 - **PostgreSQL, Oracle, SQL Server:** Read Committed
 - **MySQL InnoDB:** Repeatable Read
 - **MongoDB:** behaves like Read Committed for individual operations; multi-document transactions use snapshot isolation.
@@ -1470,6 +1499,7 @@ A dirty write is one transaction overwriting a row that another transaction has 
 ### 12.2 Two-phase locking (2PL) ⭐
 
 A transaction has two phases:
+
 1. **Growing phase:** acquire locks, release none.
 2. **Shrinking phase:** release locks, acquire none.
 
@@ -1505,11 +1535,13 @@ Real life: two transfers at the same moment, Asha → Ravi and Ravi → Asha.
 **Detection:** the database maintains a **wait-for graph** (edge T1 → T2 means T1 waits for T2). A cycle is a deadlock. The database picks a **victim** (usually the transaction that's cheapest to roll back), aborts it with a deadlock error, and the other continues. PostgreSQL checks after `deadlock_timeout` (1s default); InnoDB detects immediately.
 
 **Prevention schemes** (timestamp-based, mostly theory questions):
+
 - **Wait-Die:** an older transaction may wait for a younger one; a younger one requesting a lock held by an older one dies (aborts) and restarts with its original timestamp.
 - **Wound-Wait:** an older transaction "wounds" (aborts) a younger one holding the lock; a younger one waits for an older one.
 - **Timeouts:** give up after waiting N seconds (InnoDB `innodb_lock_wait_timeout`, 50s default).
 
 **Prevention in practice (what to say in an interview):**
+
 1. **Lock in a consistent order.** For transfers, always lock the lower account ID first:
    ```sql
    SELECT * FROM accounts WHERE id IN (1, 2) ORDER BY id FOR UPDATE;
@@ -1604,6 +1636,7 @@ Each row version records **which transaction created it** and **which transactio
 **What an UPDATE does:** it doesn't overwrite the row. It creates a new version and marks the old one as replaced.
 
 **Cleaning up old versions:** old versions are needed only while some running transaction might still need them. After that they're garbage.
+
 - **PostgreSQL:** old versions stay in the table itself; **VACUUM** removes them later. Dead rows cause **bloat**.
 - **MySQL InnoDB:** the table holds the latest version; older versions are rebuilt from the **undo log**; a **purge** thread removes undo records that are no longer needed.
 - **MongoDB (WiredTiger):** keeps versions in memory (cache) for active snapshots.
@@ -1611,6 +1644,7 @@ Each row version records **which transaction created it** and **which transactio
 **The long-transaction problem:** a transaction that stays open for hours (a forgotten `BEGIN` in a SQL console, a stuck worker) keeps an old snapshot alive, so *no version created after it started can be cleaned up anywhere*. Tables and undo logs bloat, and queries get slower. Real life: a developer opens a transaction in a DB GUI tool, goes to lunch, and the production database's disk usage climbs for hours. Monitor and kill "idle in transaction" sessions.
 
 **MVCC + isolation levels:**
+
 - **Read Committed:** a new snapshot for **each statement**.
 - **Repeatable Read / Snapshot:** one snapshot for the **whole transaction**.
 
@@ -1665,6 +1699,7 @@ UPDATE accounts SET balance = 500 WHERE id = 1;
 **Why it's fast:** the log is **append-only and sequential**; one small fsync per commit (and databases group several commits into one fsync, "group commit"). The random page writes happen later in the background.
 
 **Redo vs undo:**
+
 - **Redo:** reapply committed changes whose pages hadn't reached disk before the crash. ("Make sure what was committed is there.")
 - **Undo:** reverse changes from uncommitted transactions whose pages *had* reached disk. ("Make sure what wasn't committed is gone.")
 
@@ -1677,6 +1712,7 @@ Trade-off: frequent checkpoints = faster recovery but more I/O during normal ope
 ### 14.4 ARIES (overview)
 
 The classic recovery algorithm (used, in variations, by most databases). Three passes after a crash:
+
 1. **Analysis:** scan from the last checkpoint to find which transactions were active and which pages were dirty.
 2. **Redo:** replay *all* logged changes from the oldest needed point ("repeat history"), restoring the exact state at the crash, including uncommitted changes.
 3. **Undo:** roll back the transactions that hadn't committed, writing *compensation log records* (CLRs) so undo isn't repeated if the system crashes again during recovery.
@@ -1688,6 +1724,7 @@ Key ideas: **steal** (dirty pages of uncommitted transactions may be written to 
 ### 14.5 The same log, many uses ⭐
 
 The WAL isn't only for crash recovery:
+
 - **Replication:** stream the log to replicas (§15).
 - **Point-in-time recovery:** restore a backup and replay archived logs up to a moment.
 - **Change Data Capture:** read the log to publish changes to Kafka (§19).
@@ -1714,6 +1751,7 @@ The WAL isn't only for crash recovery:
 Real life: at 14:32 someone runs `DELETE FROM orders` without a `WHERE`. With PITR you restore to 14:31:59. Without it, you lose everything since last night's backup.
 
 **Two numbers to know:**
+
 - **RPO (Recovery Point Objective):** how much data you can afford to lose (e.g. 5 minutes).
 - **RTO (Recovery Time Objective):** how long you can afford to be down (e.g. 1 hour).
 
@@ -1749,6 +1787,7 @@ Stop further damage first (stop the job, put the app in maintenance mode if need
 **What it is:** Keeping copies of the same data on multiple servers.
 
 **Why it exists:**
+
 - **High availability:** if the primary dies, a replica takes over.
 - **Read scaling:** spread read queries across replicas.
 - **Geographic latency:** put a replica near users in another region.
@@ -1786,11 +1825,13 @@ Common setup: one synchronous (or semi-sync) replica in the same region for dura
 With asynchronous replication, replicas are slightly behind, usually milliseconds, but seconds or minutes under heavy load or long-running queries.
 
 **Problems it causes:**
+
 - **Read-your-writes violation:** Asha updates her address (goes to primary), the page reloads and reads from a replica, and she sees her *old* address. She thinks the save failed.
 - **Monotonic reads violation:** two reads hit different replicas, and data appears to go back in time.
 - **Inventory/booking checks** against a lagging replica can make wrong decisions.
 
 **Solutions:**
+
 1. Read from the primary for data the user just modified (e.g. for 10 seconds after a write, or for "my profile" pages).
 2. Track the write's log position and only read from replicas that have caught up to it.
 3. Pin a user's session to one replica (helps monotonic reads).
@@ -1801,6 +1842,7 @@ With asynchronous replication, replicas are slightly behind, usually millisecond
 **Failover:** detect the primary is down → choose the most up-to-date replica → promote it → point applications to it. Tools: Patroni (PostgreSQL), Orchestrator / InnoDB Cluster (MySQL), built-in elections (MongoDB replica sets, Redis Sentinel), or managed services (AWS RDS Multi-AZ).
 
 **Risks:**
+
 - With async replication, writes not yet copied to the new primary are **lost**.
 - **Split-brain:** the old primary wasn't actually dead (just a network partition), and now *two* nodes accept writes, so data diverges. Prevention: require a **majority quorum** to elect a primary, and **fence** the old primary (STONITH: "shoot the other node in the head", or revoke its access) so it can't accept writes.
 
@@ -1842,10 +1884,12 @@ They differ in how ready they are to take over. A hot standby is running and con
 ## 16. Partitioning and Sharding ⭐⭐⭐
 
 **What it is:**
+
 - **Partitioning:** splitting one big table into smaller pieces **inside one database server**.
 - **Sharding:** splitting data across **multiple database servers**, each holding a subset (a shard). Also called horizontal partitioning across machines.
 
 **Why it exists:**
+
 - **Vertical scaling** (bigger machine: more CPU, RAM, faster disk) is simple but has a ceiling and gets expensive.
 - **Read replicas** scale reads, not writes or storage.
 - When writes or data size exceed one machine, you must split the data.
@@ -1872,6 +1916,7 @@ CREATE TABLE orders_2026_11 PARTITION OF orders
 ```
 
 **Benefits:**
+
 - **Partition pruning:** `WHERE created_at >= '2026-11-01'` only scans the November partition.
 - **Cheap data deletion:** dropping last year's partition is instant, compared to `DELETE` of 100 million rows (§20).
 - Smaller indexes per partition; maintenance (VACUUM, index rebuilds) per partition.
@@ -1908,6 +1953,7 @@ With plain `hash(key) % N`, going from 4 to 5 servers changes the result for abo
 ### 16.5 Choosing a shard key ⭐⭐⭐
 
 The most important decision; it's very hard to change later.
+
 - **High cardinality:** many distinct values (so data can spread). `country` is a bad key if 70% of users are in India.
 - **Even distribution of load**, not just of data.
 - **Matches the most common queries**, so they hit one shard. For ShopKart, `user_id` keeps a user's orders, cart and addresses together: "my orders" is a single-shard query.
@@ -1955,6 +2001,7 @@ Options: UUIDs (v7 for ordering), Twitter Snowflake-style 64-bit IDs (timestamp 
 ### 17.1 CAP theorem ⭐⭐⭐
 
 In a distributed system, during a **network Partition**, you must choose between:
+
 - **Consistency (C):** every read returns the most recent write (linearizability), or an error.
 - **Availability (A):** every request to a non-failed node gets a (non-error) response, possibly stale.
 
@@ -1971,6 +2018,7 @@ In a distributed system, during a **network Partition**, you must choose between
 ```
 
 **Common mistakes:**
+
 - "Pick 2 of 3" is misleading. Partitions *will* happen, so P isn't optional. The real choice is **C or A during a partition**. When there's no partition, you can have both.
 - CAP's "consistency" is not ACID's "consistency" (§10).
 
@@ -1984,6 +2032,7 @@ Real life: a bank balance or seat booking → prefer CP. A social media like cou
 ### 17.2 PACELC ⭐
 
 Extends CAP to normal operation: **if Partition**, choose **A or C**; **Else**, choose **Latency or Consistency**. Even without failures, waiting for replicas to confirm (consistency) adds latency.
+
 - DynamoDB, Cassandra: PA/EL (available, low latency)
 - Traditional relational with sync replication, Spanner: PC/EC (consistent, pay latency)
 - MongoDB: PC/EC by default with majority settings, tunable
@@ -2046,6 +2095,7 @@ Sagas give **eventual consistency**, not isolation: other users might briefly se
 ### 17.6 Consensus
 
 How a group of nodes agrees on a value (who's the leader, what's the next log entry) even when some fail.
+
 - **Raft:** an elected leader receives writes, appends them to its log, replicates them to followers, and commits an entry once a **majority** has it. If the leader dies, followers time out and elect a new one; a candidate needs a majority of votes. Used in etcd, Consul, CockroachDB, TiDB, MongoDB's replica set protocol (Raft-like).
 - **Paxos:** older, equivalent guarantees, notoriously hard to understand and implement. Used in Google Chubby and Spanner.
 
@@ -2054,6 +2104,7 @@ How a group of nodes agrees on a value (who's the leader, what's the next log en
 ### 17.7 Conflict resolution
 
 For multi-leader or leaderless systems where two writes to the same item can happen concurrently:
+
 - **Last-write-wins (LWW):** keep the write with the latest timestamp. Simple, but silently **loses data**, and clock skew between servers can pick the wrong winner.
 - **Vector clocks:** each replica keeps a counter per node; comparing vectors tells you whether one write happened before another or they were concurrent. Concurrent writes are kept as "siblings" for the application to merge (Amazon Dynamo, Riak).
 - **CRDTs** (Conflict-free Replicated Data Types): data structures designed to merge automatically and correctly, e.g. a counter where each node increments its own slot and the total is the sum. Used in collaborative editors and Redis Enterprise active-active.
@@ -2117,6 +2168,7 @@ The line is blurry now: MongoDB has multi-document ACID transactions, PostgreSQL
 **Polyglot persistence** (common real-world answer): ShopKart uses PostgreSQL for orders and payments (source of truth), Redis for sessions, carts and caching, Elasticsearch for product search, and a warehouse for analytics, each fed from the main database.
 
 **Common misconceptions:**
+
 - "NoSQL is faster." Only for the access pattern it's designed for. A key lookup in PostgreSQL by primary key is also sub-millisecond.
 - "NoSQL has no schema." There's always a schema; it's just enforced by the application instead of the database.
 - "SQL doesn't scale." Relational databases scale vertically and with replicas a long way; Shopify, GitHub and Instagram run on sharded MySQL/PostgreSQL.
@@ -2175,6 +2227,7 @@ The relay may publish the same event twice (e.g. it crashes after publishing but
 ### 19.3 Change Data Capture (CDC) ⭐
 
 Instead of the application publishing events, read the database's own **replication log** and turn every committed change into an event.
+
 - **MySQL:** binlog (row format)
 - **PostgreSQL:** logical decoding of the WAL
 - **MongoDB:** change streams (from the oplog)
@@ -2216,6 +2269,7 @@ Real life: Stripe's API accepts an `Idempotency-Key` header for exactly this rea
 A **poison message** (poison pill) is a message that fails every time it's processed, so it's retried forever, blocks the queue partition behind it, or crashes consumers in a loop.
 
 **Causes:**
+
 - Malformed data (invalid JSON, a missing required field)
 - **Schema drift:** the producer added/renamed a field and the consumer's deserializer breaks
 - Data that violates a constraint downstream (an order referencing a product that doesn't exist yet)
@@ -2224,6 +2278,7 @@ A **poison message** (poison pill) is a message that fails every time it's proce
 **Real life:** a CDC pipeline streams order changes into the search index. One product has a 2MB description that exceeds the search engine's field limit. The consumer fails, retries, fails... and because Kafka processes a partition in order, every product update behind it is stuck. Search results go stale for hours.
 
 **Handling:**
+
 1. **Retry with exponential backoff and a maximum attempt count**: transient failures (network blips, a locked row) usually succeed on retry.
 2. After N failures, move the message to a **dead letter queue (DLQ)** so the main flow continues.
 3. **Alert** on DLQ growth; inspect, fix the bug or the data, then **replay** the messages.
@@ -2304,6 +2359,7 @@ Alternative: **archive on delete**: move the row to a `deleted_products` table (
 ### 20.2 TTL and automatic expiry ⭐
 
 Some data should disappear automatically: sessions, OTPs, password-reset tokens, carts abandoned for 30 days.
+
 - **Redis:** `SET otp:42 123456 EX 300` (expires in 5 minutes)
 - **MongoDB:** TTL index, `db.sessions.createIndex({ createdAt: 1 }, { expireAfterSeconds: 3600 })`
 - **Cassandra / DynamoDB:** per-row TTL
@@ -2331,6 +2387,7 @@ DROP TABLE events_2024_12;   -- or ALTER TABLE ... DETACH PARTITION first
 - Archive before deleting if the business or law needs the data.
 
 **Retention policy vs legal hold:**
+
 - A **retention policy** is the routine rule: "delete chat logs after 1 year", "keep backups for 35 days". It exists to save cost and to satisfy privacy laws that say *don't keep personal data longer than needed*.
 - A **legal hold** is an exception ordered for a specific case: when there's a lawsuit, investigation or regulator request, all data that might be relevant must be preserved, **even if the retention policy says delete it**. Deleting it after a hold is issued can be treated as destroying evidence.
 - **The conflict:** the retention job (and a user's erasure request under GDPR/DPDP) says delete; the hold says keep. **The hold wins** for the data it covers, and it lasts until legal releases it.
@@ -2341,10 +2398,12 @@ Real life: ShopKart deletes customer support chats after 12 months. A customer s
 ### 20.5 Right to be forgotten
 
 GDPR (EU) and India's DPDP Act give users the right to have personal data erased. Challenges:
+
 - Personal data is copied everywhere: replicas, caches, search indexes, analytics warehouses, logs, **backups**.
 - You may legally need to keep some records (invoices for tax).
 
 Common approaches:
+
 - **Anonymize/pseudonymize** instead of deleting rows: replace name and email with placeholders, keep the order amounts for accounting.
 - **Crypto-shredding:** encrypt each user's personal data with a per-user key; to "delete" it, delete the key. Copies in backups become unreadable.
 - Keep a deletion log so restores from backup can re-apply deletions.
@@ -2411,6 +2470,7 @@ cur.execute("SELECT * FROM users WHERE email = %s", (email,))
 ```
 
 Traps:
+
 - Placeholders can't be used for **identifiers** (table/column names, `ORDER BY` column, `ASC/DESC`). Use an **allow-list**: `const col = ['price', 'created_at'].includes(input) ? input : 'created_at'`.
 - ORMs are safe by default, but their raw-query escape hatches (`sequelize.query`, `prisma.$queryRawUnsafe`, Django `.raw()` / `extra()`) are vulnerable if you concatenate strings.
 - **NoSQL injection** exists too: in MongoDB, passing `{"$ne": null}` as a password from JSON input turns the query into "password is not null". Validate input types (file 03).
@@ -2439,6 +2499,7 @@ Record who did what and when: database audit logs (pgAudit, MySQL Enterprise Aud
 ### 21.6 Data poisoning
 
 An attacker inserts malicious or misleading data that a downstream system later trusts:
+
 - **ML training data:** fake reviews or labels skew a recommendation or fraud model.
 - **Vector databases / RAG:** a malicious document is added to the knowledge base, and when retrieved it injects instructions into an LLM's prompt (indirect prompt injection) or spreads false information.
 
@@ -2465,6 +2526,7 @@ Options: a `tenant_id` column on every table (cheapest; enforce it with PostgreS
 **What it is:** Applying everything above to design schemas for real systems.
 
 **How to approach any "design the schema for X" question:**
+
 1. **Clarify requirements:** main entities, key screens/APIs, read vs write ratio, scale, consistency needs.
 2. **List entities and relationships**, then tables, keys and constraints.
 3. **Design for the main queries:** which indexes do they need?
@@ -2494,6 +2556,7 @@ show_seats(show_id, seat_id, status, held_by, held_until, booking_id,
 bookings(id PK, user_id, show_id, status, idempotency_key UNIQUE, created_at)
 ```
 Flow:
+
 1. **Hold** seats with a conditional update, which is atomic and only succeeds if the seat is free:
    ```sql
    UPDATE show_seats
@@ -2560,6 +2623,7 @@ Also watch for **noisy neighbours** (one big tenant slowing everyone) and make `
 ### 22.8 Zero-downtime schema migrations (expand → migrate → contract) ⭐
 
 Example: renaming `users.name` to `users.full_name` with no downtime:
+
 1. **Expand:** add `full_name` (nullable). Deploy code that writes to **both** columns and still reads `name`.
 2. **Migrate:** backfill `full_name` from `name` in batches.
 3. Deploy code that reads `full_name` (still writing both).

@@ -5,6 +5,7 @@ Each section explains **what it is, why it matters, how it works with real examp
 General concepts (replication, sharding, consistency, idempotency) are explained in [01_DB_Fundamentals.md](01_DB_Fundamentals.md). This file covers **Redis itself and caching patterns**, which is how Redis shows up in most backend and system design interviews.
 
 **How to revise with this document**
+
 - First pass: run the commands in `redis-cli` (Docker: `docker run -p 6379:6379 redis`).
 - Revision passes: read only the **Interview Questions**.
 
@@ -180,6 +181,7 @@ ZREMRANGEBYSCORE ratelimit:42 0 1762599940000          # drop entries older than
 ```
 
 **Internals (frequently asked):** a **skip list + hash table**.
+
 - **Hash table:** member → score, for O(1) `ZSCORE` and existence checks.
 - **Skip list:** members sorted by score for O(log n) insert/delete and range queries.
 - Small sorted sets (≤ 128 members, short values) use a **listpack** instead.
@@ -191,6 +193,7 @@ Level 1:  1 ──► 2 ──► 4 ──► 5 ──► 7 ──► 9     (eac
 ```
 
 **Why a skip list rather than a balanced tree (red-black / AVL)?**
+
 - Simpler to implement and debug (no rotations).
 - Range queries are natural: find the start, then walk level 1 forward.
 - Comparable average performance (O(log n)), tunable memory per node.
@@ -435,6 +438,7 @@ EXEC          # runs both, returns both results
 ```
 
 **No rollback** (very common interview question):
+
 - **Errors before EXEC** (wrong syntax, unknown command): the whole transaction is aborted (`EXECABORT`).
 - **Errors during EXEC** (e.g. `INCR` on a key holding a list): that command fails, **the others still run**. Nothing is rolled back.
 
@@ -546,6 +550,7 @@ XACK orders:stream warehouse-svc 1762600000000-0
 ```
 
 **How consumer groups work:**
+
 - Each message is delivered to **one** consumer in the group (load balancing); different groups each get every message (fan-out to services).
 - Delivered but unacknowledged messages sit in the group's **Pending Entries List (PEL)** with a delivery count.
 - If a consumer crashes, another consumer can take over its pending messages: `XPENDING` to inspect, `XCLAIM` / `XAUTOCLAIM` (6.2+) to claim messages idle longer than N ms.
@@ -791,6 +796,7 @@ Writes go straight to the database, and the cache is filled only on reads (combi
 ### 9.7 TTLs and cache warming ⭐
 
 **TTL choice** balances freshness vs hit rate:
+
 - Product details: 5–30 minutes (with invalidation on update).
 - Configuration / feature flags: 30–60 seconds.
 - Expensive aggregated data (homepage "top sellers"): refresh in the background every few minutes.
@@ -852,6 +858,7 @@ Rare, but possible:
 It requires the reader's DB read to happen before the write but its cache write after the delete: unlikely, because cache writes are much faster than DB writes, but possible under load or GC pauses.
 
 **Mitigations:**
+
 1. **Short TTLs** bound how long staleness lasts.
 2. **Delayed double delete:** delete the cache, update the DB, then delete the cache **again** after a short delay (e.g. 500ms, longer than a typical read-then-cache cycle), via a delayed job.
 3. **Versioned writes:** store a version with the cached value and only overwrite if newer (Lua script compares versions).
@@ -889,6 +896,7 @@ Delete the cache, update the database, then delete the cache again after a short
 **What:** requests for keys that **don't exist** in the cache **or** the database. Every request misses and hits the database. Often malicious: an attacker requests `/products/999999999`, `/products/-1`, random IDs.
 
 **Fixes:**
+
 1. **Cache null results** with a short TTL:
    ```javascript
    if (!product) await redis.set(`product:${id}`, "NULL", { EX: 60 });
@@ -902,6 +910,7 @@ Delete the cache, update the database, then delete the cache again after a short
 **What:** one **very hot** key expires (e.g. the flash-sale product page). In the moment before it's rebuilt, thousands of concurrent requests miss and all query the database for the same thing.
 
 **Fixes:**
+
 1. **Mutex / single-flight rebuild:** only one request rebuilds; others wait briefly or serve stale data.
    ```javascript
    async function getHotProduct(id) {
@@ -929,6 +938,7 @@ Delete the cache, update the database, then delete the cache again after a short
 **What:** **many keys expire at the same time** (all loaded with the same TTL at startup or by a batch job), or the **cache cluster goes down**. A huge wave of misses hits the database at once and can take it down, and then the whole site.
 
 **Fixes:**
+
 1. **TTL jitter:** add randomness: `EX: 600 + random(0, 120)` so expirations spread out.
 2. **High availability for the cache:** replicas, Sentinel/Cluster, multi-AZ.
 3. **Multi-level cache:** a small in-process cache (e.g. LRU in each app instance, a few seconds TTL) in front of Redis.
@@ -940,6 +950,7 @@ Delete the cache, update the database, then delete the cache again after a short
 The general case of "many concurrent misses for the same key cause duplicate expensive recomputation" (cache breakdown is one instance).
 
 **Fixes:**
+
 - **Request coalescing / single-flight:** within one app instance, concurrent requests for the same key share one in-flight database call (e.g. Go's `singleflight`, a promise map in Node). Across instances, use a Redis lock as above.
 - **Probabilistic early expiration (XFetch):** each reader, as the TTL nears its end, has a small, increasing probability of refreshing the value early. One request refreshes before expiry, so there's never a mass miss.
 - **Stale-while-revalidate:** serve the stale value while one request refreshes it (same idea as logical expiry; also an HTTP caching directive).
@@ -1011,6 +1022,7 @@ UPDATE orders SET status = 'PROCESSED', fence = 34 WHERE id = 501 AND fence < 34
 ```
 
 **Practical guidance:**
+
 - Redis locks are fine for **efficiency** (avoiding duplicate work, where an occasional double execution is harmless).
 - For **correctness** (money, inventory), don't rely on the lock alone: use database constraints, conditional updates, fencing tokens, or a consensus-based system (ZooKeeper, etcd).
 
@@ -1046,6 +1058,7 @@ estimate = current_count + previous_count × (1 − elapsed_fraction_of_current_
 ```
 
 **Token bucket** (allows controlled bursts):
+
 - A bucket holds up to `capacity` tokens and refills at `rate` tokens/second.
 - Each request takes a token; no token → rejected.
 - Store `{tokens, last_refill}` in a hash and update it in a Lua script (refill based on elapsed time, then try to take a token) so it's atomic.
@@ -1158,6 +1171,7 @@ rename-command KEYS ""
 **Big key:** a single key with a very large value (a 50MB string) or a huge collection (a hash with 5 million fields).
 
 Problems:
+
 - Reading/writing/deleting it blocks the single thread.
 - Uneven memory and network across Cluster nodes (one node fills up).
 - Slow replication and failover; network saturation.
@@ -1171,6 +1185,7 @@ Problems: in Cluster, all traffic for that key hits one node, which saturates it
 
 Detect: `redis-cli --hotkeys` (requires an LFU eviction policy), `MONITOR` sampling, client-side metrics, cloud provider key analytics.
 Fix:
+
 - **Local in-process cache** in each app instance for a few seconds (absorbs most reads).
 - **Replicate the key:** store copies `product:100:copy1..N` across slots and read a random copy.
 - **Read from replicas** for that data.
@@ -1189,6 +1204,7 @@ CLIENT LIST             # connected clients, output buffers
 ```
 
 Key metrics to alert on:
+
 - **Memory usage vs maxmemory**, and **evicted_keys** (unexpected evictions = undersized).
 - **Cache hit ratio** = hits / (hits + misses).
 - **Latency** (p99), **slowlog** entries.

@@ -38,6 +38,7 @@ A common trap: candidates use a guard to do input validation, or a pipe to do au
 Nest has its own IoC container. Providers (`@Injectable()`) are registered on a module and instantiated by the container, which resolves constructor-based dependencies by type (or by token for non-class dependencies).
 
 Three scopes:
+
 - **DEFAULT (singleton)** — one instance shared app-wide. Fastest, used almost everywhere.
 - **REQUEST** — a new instance created per incoming request; needed when a provider must hold request-specific state (e.g. tenant ID from a header). Costly: it forces every provider in the injection chain that depends on it to also become request-scoped, which hurts performance because DI subtrees get rebuilt per request.
 - **TRANSIENT** — a new instance every time it's injected, even within the same request.

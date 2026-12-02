@@ -5,6 +5,7 @@ Interview-style query problems grouped by **pattern**, each with a worked soluti
 Syntax is explained in [02_SQL_Databases.md](02_SQL_Databases.md) (SQL) and [03_NoSQL_MongoDB.md](03_NoSQL_MongoDB.md) (MongoDB).
 
 **How to practice with this document**
+
 1. Read the **Question** and **Sample tables** only.
 2. Write your own solution (on paper or in a database) **before** reading the answer.
 3. Compare with the **Approach** and **SQL**; read the **Alternative** for the other way interviewers expect.

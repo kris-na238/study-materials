@@ -5,6 +5,7 @@ Each concept section explains **what it is, why it matters, key concepts, and a 
 > Numbers (latencies, limits, company scale figures) are approximate and meant for reasoning in interviews. Quote them as orders of magnitude, not exact facts.
 
 **How to revise with this document**
+
 - First pass: read the concept sections in order. The layers build on each other.
 - Revision passes: read only the **Interview Questions** and answer them out loud before reading the answers.
 - Before an interview: [The Big Picture](#the-big-picture), the case studies, and the [Appendix](#appendix-revision-cheat-sheet).
@@ -146,6 +147,7 @@ System design follows **one user request on its journey through a system**. Ever
 I follow the same framework every time. Clarify the functional scope and non-functional goals (scale, latency, consistency, availability). Estimate the load. Define the API and the data model from the access patterns. Draw a simple end-to-end design. Then find the bottleneck that the numbers point to and deep-dive there. Unfamiliar problems still decompose into familiar building blocks: storage, caching, queues, partitioning, consistency.
 
 **Q2. What questions do you ask in the requirements phase?** ⭐⭐⭐
+
 - **Functional:** core use cases, who the users are, read vs write actions, which features are explicitly out of scope.
 - **Non-functional:** DAU/MAU, peak vs average traffic, latency targets (p99), availability target, consistency needs (can users see stale data?), durability (can we lose data?), data retention, global vs regional users, security and compliance, cost constraints.
 - **Interface:** mobile/web clients, real-time needs.
@@ -157,6 +159,7 @@ Just deep enough that the numbers and the access patterns are clear: roughly 10 
 Usually they're probing depth, not saying you're wrong. Acknowledge the concern, state the trade-off, and offer alternatives: "If we need strict ordering per user, I'd partition the queue by user ID; the cost is a hot partition for very active users, which we can mitigate by…". Defending a choice with reasoning is good; refusing to adapt to new constraints is bad.
 
 **Q5. What distinguishes a senior answer from a mid-level one?** ⭐⭐
+
 - Requirements-driven choices **backed by numbers**.
 - Explicit trade-offs and alternatives.
 - **Failure-mode thinking**: what breaks, how you detect it, how you recover.
@@ -170,6 +173,7 @@ Usually they're probing depth, not saying you're wrong. Acknowledge the concern,
 ## 2. Functional vs Non-Functional Requirements ⭐⭐⭐
 
 **What it is:**
+
 - **Functional requirements (FRs)** say *what* the system does: "users can post a photo", "users see a feed of people they follow".
 - **Non-functional requirements (NFRs)** say *how well* it does it: scale, latency, availability, consistency, durability, security, cost.
 
@@ -426,6 +430,7 @@ Treat it as a changed requirement: "If availability matters more than consistenc
 ## 7. Scalability: Vertical vs Horizontal ⭐⭐⭐
 
 **What it is:** **Scalability** is the ability to handle growing load by adding resources.
+
 - **Vertical scaling (scale up)**: a bigger machine (more CPU, RAM, faster disks).
 - **Horizontal scaling (scale out)**: more machines sharing the load.
 
@@ -454,6 +459,7 @@ Treat it as a changed requirement: "If availability matters more than consistenc
 Scale vertically first when it's cheap and simple, especially for databases, where horizontal scaling means sharding complexity. Scale horizontally for stateless tiers, for availability (no single point of failure), and once vertical limits or costs are reached. Most real systems combine them: a horizontally scaled app tier in front of a vertically scaled primary DB with read replicas, then sharding when writes outgrow one node.
 
 **Q2. How do you scale a system that runs on a single server today?** ⭐⭐
+
 1. Separate the DB onto its own server.
 2. Add a load balancer and multiple **stateless** app servers (sessions in Redis or tokens).
 3. Add caching (Redis, CDN for static assets).
@@ -477,6 +483,7 @@ Three axes of scaling. **X-axis**: run multiple identical copies behind a load b
 ## 8. Performance: Latency, Throughput & Percentiles ⭐⭐
 
 **What it is:**
+
 - **Latency**: the time to serve one request.
 - **Throughput**: requests served per unit of time.
 - **Percentiles** (p50, p95, p99, p99.9) describe the latency distribution; **tail latency** is the slow end.
@@ -523,6 +530,7 @@ Test with one user versus many. If a single request is slow, it's a performance 
 ## 9. Availability, Reliability, SLA / SLO / SLI ⭐⭐
 
 **What it is:**
+
 - **Availability**: the fraction of time a system serves requests successfully.
 - **Reliability**: the system does the right thing consistently over time.
 - **SLI** (indicator): a measured metric. **SLO** (objective): an internal target for the SLI. **SLA** (agreement): a contractual promise with penalties.
@@ -568,6 +576,7 @@ Failures are inevitable at scale: hardware, deploys, dependencies. Availability 
 ## 10. CAP Theorem & PACELC ⭐⭐⭐
 
 **What it is:**
+
 - **CAP**: in a distributed data system, when a **network Partition** happens you must choose between **Consistency** (every read sees the latest write, or an error) and **Availability** (every request gets a non-error response, possibly stale).
 - **PACELC** extends it: if **P**artition, choose **A** or **C**; **E**lse (normal operation), choose **L**atency or **C**onsistency.
 
@@ -579,9 +588,9 @@ Failures are inevitable at scale: hardware, deploys, dependencies. Availability 
 - **CP systems** reject or block some requests during a partition to stay consistent: ZooKeeper, etcd, HBase, Spanner, and traditional RDBMS with synchronous replication.
 - **AP systems** keep serving, possibly stale or conflicting data, and reconcile later: Cassandra, DynamoDB (default eventually consistent reads), CouchDB, DNS.
 - **PACELC adds the everyday trade-off**: even with no partition, synchronous replication (consistency) costs latency.
-  - Cassandra/Dynamo: **PA/EL** (available and low latency).
-  - Spanner: **PC/EC** (consistent; pays latency, mitigated by TrueTime).
-  - MongoDB (default config): roughly **PC/EC** for primary reads.
+    - Cassandra/Dynamo: **PA/EL** (available and low latency).
+    - Spanner: **PC/EC** (consistent; pays latency, mitigated by TrueTime).
+    - MongoDB (default config): roughly **PC/EC** for primary reads.
 - Many databases are **tunable per request**: Cassandra consistency levels (ONE, QUORUM, ALL), DynamoDB strongly consistent reads.
 
 ```
@@ -660,6 +669,7 @@ A user never sees older data after seeing newer data. It's violated when consecu
 ## 12. ACID vs BASE & Isolation Levels ⭐⭐⭐
 
 **What it is:**
+
 - **ACID** (Atomicity, Consistency, Isolation, Durability): transaction guarantees of relational databases.
 - **BASE** (Basically Available, Soft state, Eventually consistent): the looser model of many NoSQL systems.
 - **Isolation levels** define which concurrency anomalies a transaction may see.
@@ -669,6 +679,7 @@ A user never sees older data after seeing newer data. It's violated when consecu
 **Key concepts**
 
 *ACID:*
+
 - **Atomicity**: all or nothing (rollback on failure).
 - **Consistency**: constraints and invariants hold after each transaction.
 - **Isolation**: concurrent transactions don't interfere (up to the chosen level).
@@ -739,6 +750,7 @@ Two transactions read the same condition, then write *different* rows, together 
 ## 13. Networking Basics: TCP, UDP, TLS, HTTP Versions ⭐⭐
 
 **What it is:** The protocols every request travels over.
+
 - **TCP**: reliable, ordered, connection-oriented.
 - **UDP**: unreliable, unordered, connectionless, low overhead.
 - **TLS**: encryption and authentication on top of TCP (or inside QUIC).
@@ -951,6 +963,7 @@ Aggressive retry loops without backoff, reconnect storms after a deploy, polling
 ### Interview Questions
 
 **Q1. What happens when you type a URL into a browser?** ⭐⭐⭐
+
 1. Check the browser, OS and router caches for the DNS answer.
 2. Otherwise, a recursive resolver queries root → TLD → authoritative servers and returns the IP (cached by TTL).
 3. The browser opens a TCP connection (or QUIC) and does the TLS handshake.
@@ -1019,6 +1032,7 @@ Signed URLs or cookies with short expiry (and optionally IP or session binding),
 ## 19. WAF & DDoS Protection ⭐
 
 **What it is:**
+
 - A **Web Application Firewall (WAF)** inspects HTTP requests and blocks malicious patterns: SQL injection, XSS, bad bots, known exploit signatures.
 - **DDoS protection** absorbs or filters floods of traffic: **volumetric** (L3/L4, e.g. UDP floods), **protocol** (SYN floods), and **application-layer** (L7 HTTP floods).
 
@@ -1119,6 +1133,7 @@ Connection-level balancing places a connection once; with long-lived connections
 ## 21. Reverse Proxy vs Forward Proxy ⭐⭐
 
 **What it is:**
+
 - A **forward proxy** sits in front of **clients**, making requests to the internet on their behalf (corporate proxies, egress filtering, anonymity).
 - A **reverse proxy** sits in front of **servers**, receiving client requests and forwarding them to backends (Nginx, Envoy, HAProxy, CDNs).
 
@@ -1259,6 +1274,7 @@ return allowed and 1 or 0
 ### Interview Questions
 
 **Q1. Design a rate limiter for an API.** ⭐⭐⭐
+
 - **Requirements**: limit per user/API key (e.g., 100 req/min), low latency (< 1–2 ms), works across many gateway instances, returns 429 with headers.
 - **Algorithm**: token bucket (allows small bursts).
 - **Storage**: Redis with an atomic Lua script keyed by `rl:{key}`, with TTLs. Shard Redis by key, or use Redis Cluster.
@@ -1291,6 +1307,7 @@ In layers. At the CDN/WAF (per IP; cheap DDoS and abuse protection), at the API 
 ## 24. Monolith & Modular Monolith ⭐⭐⭐
 
 **What it is:**
+
 - A **monolith** is one deployable unit containing all of an application's functionality, usually with one codebase and one database.
 - A **modular monolith** keeps the single deployment but enforces strong internal module boundaries: each module owns its own data and exposes only an internal API.
 
@@ -1379,6 +1396,7 @@ Defence in depth: the database is never directly reachable from the internet, on
 ## 26. SOA vs Microservices ⭐
 
 **What it is:**
+
 - **Service-Oriented Architecture (SOA)**: enterprise-wide services, often integrated through a central **Enterprise Service Bus (ESB)** that handles routing, transformation and orchestration, using shared contracts (often SOAP/XML).
 - **Microservices**: an evolution with **small, independently deployable services** around business capabilities, "smart endpoints and dumb pipes", decentralized data and governance.
 
@@ -1454,6 +1472,7 @@ Use domain-driven design: identify bounded contexts where terms and rules are co
 A system split into services that are still tightly coupled: shared databases, synchronized deployments, long synchronous call chains, shared libraries containing business logic. Avoid it with database per service, backward-compatible API contracts and versioning, asynchronous events for cross-service workflows, consumer-driven contract tests, and boundaries that let services evolve independently.
 
 **Q4. What are the main challenges of microservices, and how do you address them?** ⭐⭐⭐
+
 - **Network failures**: timeouts, retries, circuit breakers.
 - **Data consistency**: sagas, outbox, idempotency.
 - **Observability**: distributed tracing, correlation IDs, centralized logs.
@@ -1473,6 +1492,7 @@ No fixed number, but a team should be able to fully own (build, deploy, operate,
 ## 28. Serverless ⭐⭐
 
 **What it is:** A cloud model where you run code or use services **without managing servers**.
+
 - **FaaS (Functions as a Service)**: event-triggered functions (AWS Lambda, Google Cloud Functions/Run, Azure Functions).
 - **BaaS (Backend as a Service)**: managed building blocks (DynamoDB, S3, Firebase, Cognito, SQS).
 
@@ -1524,6 +1544,7 @@ Keep functions stateless and store state in DynamoDB, S3 or Redis. For multi-ste
 ## 29. VMs vs Containers vs Serverless ⭐⭐
 
 **What it is:** Three compute models with different levels of abstraction.
+
 - **Virtual machines (VMs)** virtualize hardware, each running a full OS.
 - **Containers** virtualize the OS: isolated processes sharing one kernel (Docker).
 - **Serverless** abstracts the runtime entirely: functions or managed containers that scale per request.
@@ -1567,6 +1588,7 @@ Containers share the host kernel, so a kernel exploit or container escape could 
 ## 30. Containers & Orchestration (Docker, Kubernetes) ⭐
 
 **What it is:**
+
 - **Docker** packages applications into images and runs them as containers.
 - **Kubernetes (K8s)** orchestrates containers across a cluster: scheduling, scaling, service discovery, load balancing, self-healing, rolling deployments and configuration.
 
@@ -1627,6 +1649,7 @@ Requests are what the scheduler reserves (used for placement and autoscaling per
 **Key concepts**
 
 *Event types:*
+
 - **Event notification**: "something happened" (an ID only); consumers call back for details.
 - **Event-carried state transfer**: the event contains the needed data, so consumers don't call back (more decoupled; larger events, duplicated data).
 - **Event sourcing**: events are the source of truth (§32).
@@ -1661,6 +1684,7 @@ Services emit events about state changes, and other services react asynchronousl
 Choreography: services react to each other's events with no central coordinator. Very decoupled, but the overall flow is hard to see, debug and change once there are many steps. Orchestration: a central workflow engine directs each step and handles failures and compensations explicitly. Easier to reason about and monitor, with some coupling to the orchestrator. Use choreography for simple fan-out reactions and orchestration for complex business processes.
 
 **Q3. What challenges come with event-driven systems, and how do you handle them?** ⭐⭐
+
 - **Duplicates** (at-least-once delivery): idempotent consumers with dedup keys.
 - **Ordering**: partition by entity ID; use sequence/version numbers.
 - **Eventual consistency**: design the UX for it.
@@ -1683,6 +1707,7 @@ A command is a request to do something, addressed to a specific receiver that ca
 ## 32. Event Sourcing & CQRS ⭐⭐
 
 **What it is:**
+
 - **Event sourcing**: instead of storing only the current state, store the **append-only sequence of events** that led to it ("Deposited 100", "Withdrew 30"). The current state is derived by replaying events, usually from periodic snapshots.
 - **CQRS (Command Query Responsibility Segregation)**: separate the **write model** (commands, validation, consistency) from one or more **read models** (denormalized views optimized for queries), usually synchronized asynchronously.
 
@@ -1779,6 +1804,7 @@ They're complementary. Microservices define the boundaries *between* services; h
 ## 34. Cell-Based Architecture & Shuffle Sharding
 
 **What it is:**
+
 - **Cell-based architecture** partitions a whole service stack into multiple independent, identical **cells**. Each cell serves a subset of customers with its own compute, data and dependencies. A thin **routing layer** maps customers to cells.
 - **Shuffle sharding** assigns each customer to a random combination of a few nodes or cells so that one bad customer impacts very few others.
 
@@ -1862,6 +1888,7 @@ Usually by tenant ID, so each tenant's data lives on one shard (simple queries, 
 ## 36. Peer-to-Peer & Edge Computing Architectures
 
 **What it is:**
+
 - **Peer-to-peer (P2P)**: nodes act as both clients and servers, sharing resources directly without central servers. Examples: BitTorrent, blockchain networks, WebRTC calls, IPFS.
 - **Edge computing**: running computation close to users or data sources (CDN edge functions, IoT gateways, on-device inference) instead of only in central regions.
 
@@ -1870,12 +1897,14 @@ Usually by tenant ID, so each tenant's data lives on one shard (simple queries, 
 **Key concepts**
 
 *Peer-to-peer:*
+
 - **Discovery**: trackers (centralized), or **DHTs** (distributed hash tables, e.g., Kademlia) mapping content → peers.
 - **Content-addressed chunks**: files split into hashed pieces, downloaded from many peers in parallel and verified by hash.
 - **NAT traversal**: STUN (discover your public address), TURN (a relay when a direct connection fails), ICE (try candidate paths).
 - **Pros**: scales with the number of users (more peers, more capacity), no central bandwidth cost, resilience. **Cons**: unreliable peers, security and trust, legal issues, harder control.
 
 *Edge computing:*
+
 - **CDN edge functions** (Cloudflare Workers, Lambda@Edge, Fastly Compute): auth checks, A/B routing, personalization, header manipulation, geo logic, at ~ms latency near users.
 - **IoT edge**: gateways filter and aggregate sensor data locally and send summaries to the cloud (saving bandwidth, working offline).
 - **On-device ML**: privacy and latency (keyboard predictions, face unlock).
@@ -1905,6 +1934,7 @@ Consistency (many edge copies, so writes must propagate, usually eventually), li
 ## 37. Microservice Data Patterns: Database per Service, Shared DB, API Composition ⭐⭐
 
 **What it is:** Patterns for how microservices own and access data.
+
 - **Database per service**: each service owns its data privately; others access it only through the service's API or events.
 - **Shared database**: multiple services read and write the same database (an anti-pattern at scale).
 - **API composition**: a composer (gateway/BFF/service) queries several services and joins the results in memory.
@@ -1949,6 +1979,7 @@ Using different database technologies for different services or needs: relationa
 ## 38. Strangler Fig Migration & Anti-Corruption Layer ⭐⭐
 
 **What it is:**
+
 - **Strangler fig pattern**: incrementally replace a legacy system by routing specific functionality to new services one piece at a time, until the old system can be retired. Named after the vine that gradually envelops a tree.
 - **Anti-corruption layer (ACL)**: a translation layer between a new system and a legacy or external system, so the legacy model's concepts don't "corrupt" the new domain model.
 
@@ -1965,6 +1996,7 @@ Phase 3:  Clients ─► Proxy/Gateway ─┬─► Catalog ─► Orders ─►
 ```
 
 *Steps:*
+
 1. Put a routing facade (gateway/proxy) in front of the monolith.
 2. Pick a low-risk, well-bounded capability with clear value.
 3. Build the new service; sync or migrate its data (CDC, dual writes via events, backfill).
@@ -2000,6 +2032,7 @@ A capability that's well bounded with few dependencies, causes real pain (scalin
 ## 39. Sidecar, Ambassador & Service Mesh ⭐
 
 **What it is:**
+
 - **Sidecar pattern**: a helper process or container deployed alongside each service instance (same pod), providing cross-cutting features like proxying, logging and configuration.
 - **Ambassador pattern**: a sidecar that proxies a service's *outbound* calls (handling retries, routing, auth to external services).
 - **Service mesh** (Istio, Linkerd, Consul): infrastructure where a **data plane** of proxies (sidecar Envoy, or a newer sidecar-less "ambient" mode) handles service-to-service traffic, managed by a **control plane** that pushes policy.
@@ -2200,6 +2233,7 @@ The correct HTTP status plus a consistent machine-readable body: a stable error 
 ## 43. REST vs GraphQL vs gRPC ⭐⭐⭐
 
 **What it is:** Three common API styles.
+
 - **REST**: resource-oriented, HTTP-native, usually JSON.
 - **GraphQL**: one endpoint where clients query exactly the fields they need through a typed schema.
 - **gRPC**: RPC framework on HTTP/2 with Protobuf binary messages, code-generated clients, and streaming.
@@ -2247,6 +2281,7 @@ gRPC multiplexes many requests over long-lived HTTP/2 connections. An L4 load ba
 ## 44. Pagination: Offset vs Cursor ⭐⭐
 
 **What it is:** Returning large result sets in pages.
+
 - **Offset pagination**: `LIMIT 20 OFFSET 40`, i.e. "page 3".
 - **Cursor / keyset pagination**: `WHERE (created_at, id) < (:last_created_at, :last_id) ORDER BY created_at DESC, id DESC LIMIT 20`, with an opaque `next_cursor`.
 
@@ -2405,11 +2440,13 @@ Caching: clients and resolvers may cache records beyond the TTL and keep calling
 | MessagePack/CBOR | Binary JSON-like | Compact, schemaless | No schema guarantees | Caches, mobile payloads |
 
 **Compatibility types:**
+
 - **Backward compatible**: new consumers can read old data.
 - **Forward compatible**: old consumers can read new data.
 - **Full**: both.
 
 **Safe changes (Protobuf/Avro):**
+
 - Add optional fields with defaults.
 - Never reuse or change field numbers or types (Protobuf); mark removed fields `reserved`.
 - Don't rename fields in JSON or Avro without aliases.
@@ -2484,6 +2521,7 @@ For already-compressed formats (images, video, archives); for tiny payloads wher
 ## 49. Auto-Scaling ⭐⭐
 
 **What it is:** Automatically adjusting capacity (instances, pods, functions, DB capacity) to match demand.
+
 - **Reactive scaling** is based on current metrics.
 - **Scheduled scaling** is based on known patterns.
 - **Predictive scaling** is based on forecasts.
@@ -2595,6 +2633,7 @@ Hit ratio (overall and per key pattern), latency improvement (p50/p99 with and w
 ## 51. Cache Invalidation, TTLs & Eviction Policies ⭐⭐⭐
 
 **What it is:**
+
 - **Invalidation** removes or updates cached data when the source changes.
 - A **TTL** expires entries after a time.
 - **Eviction policies** decide what to remove when the cache is full: **LRU, LFU, FIFO**, random, TTL-based.
@@ -2652,6 +2691,7 @@ The database's change log (Postgres WAL, MySQL binlog) is streamed by a CDC tool
 ## 52. Cache Stampede, Thundering Herd, Penetration & Avalanche ⭐⭐⭐
 
 **What it is:** Failure modes where caches stop protecting the database.
+
 - **Stampede / dogpile**: a hot key expires and many concurrent requests miss at once and all hit the DB.
 - **Thundering herd**: many clients wake or retry simultaneously.
 - **Penetration**: requests for keys that don't exist bypass the cache every time.
@@ -2768,6 +2808,7 @@ Don't let every request hit one DB row. Pre-load the inventory into Redis and de
 | Best for | Caching + rich use cases (rate limits, leaderboards, locks, queues, sessions) | Simple, very large, multi-threaded object caching |
 
 **Redis Cluster:**
+
 - The keyspace is split into **16,384 hash slots** (`CRC16(key) mod 16384`), distributed across primary nodes, each with replicas.
 - Clients are cluster-aware (they follow `MOVED`/`ASK` redirects).
 - **Hash tags** `{user42}:cart` and `{user42}:profile` force related keys into the same slot, enabling multi-key operations.
@@ -2869,6 +2910,7 @@ The worst case is roughly the sum of TTLs along the path (CDN 60 s + L2 300 s + 
 ## 56. SQL vs NoSQL & Choosing a Database ⭐⭐⭐
 
 **What it is:**
+
 - **SQL (relational)** databases (PostgreSQL, MySQL, Oracle, SQL Server) store data in tables with schemas, support joins and ACID transactions, and are queried with SQL.
 - **NoSQL** databases use other models (key-value, document, wide-column, graph) and typically trade some relational features for horizontal scale, flexible schemas or specific access patterns.
 - **NewSQL / distributed SQL** (Spanner, CockroachDB, YugabyteDB, TiDB, Aurora DSQL) offers SQL and ACID with horizontal scaling.
@@ -2888,6 +2930,7 @@ The worst case is roughly the sum of TTLs along the path (CDN 60 s + L2 300 s + 
 | Best for | Transactions, relationships, reporting, integrity | Massive scale, simple lookups, flexible or semi-structured data, high write throughput |
 
 **Decision checklist:**
+
 1. **Access patterns**: lookups by key? complex queries and joins? full-text search? graph traversals?
 2. **Consistency and transactions**: money and inventory → ACID.
 3. **Scale**: data size and write QPS beyond one node?
@@ -3037,6 +3080,7 @@ Local indexes live on each shard and index only that shard's data. Writes stay l
 ## 59. Storage Engines: B-Tree vs LSM-Tree, WAL, MVCC ⭐⭐
 
 **What it is:**
+
 - **B-tree engines** (InnoDB, PostgreSQL heap + B-tree indexes) update pages in place and are optimized for reads.
 - **LSM-tree engines** (RocksDB, Cassandra, ScyllaDB, LevelDB, HBase) buffer writes in memory and flush sorted immutable files, merging them later (compaction). They're optimized for writes.
 - A **write-ahead log (WAL)** provides durability.
@@ -3092,6 +3136,7 @@ Deletes write tombstones rather than removing data immediately. Reads must scan 
 ## 60. Data Modeling & Normalization vs Denormalization ⭐⭐
 
 **What it is:**
+
 - **Data modelling** designs entities, relationships and storage layout around access patterns.
 - **Normalization** removes redundancy by splitting data into related tables (1NF–3NF/BCNF).
 - **Denormalization** deliberately duplicates data to make reads faster or avoid joins.
@@ -3245,12 +3290,14 @@ During a read, the coordinator compares versions from the R replicas it contacte
 | **Geo/entity-based** | By region or tenant | Data locality, residency compliance | Uneven tenant sizes |
 
 *Choosing a shard key:*
+
 - **High cardinality** and **even access distribution** (user_id, order_id). Avoid country, status or booleans.
 - **Query alignment**: the most common queries should hit **one shard** (all of a user's data on the user's shard).
 - **Avoid monotonic keys** for hash-less range sharding (timestamps, auto-increment IDs → everything hits the last shard).
 - **Consider growth**: big tenants, celebrity users.
 
 *Challenges:*
+
 - **Cross-shard queries** (scatter-gather) and **joins**: denormalize, or use global indexes and search.
 - **Cross-shard transactions**: avoid them, or use sagas or distributed SQL.
 - **Resharding/rebalancing**: use many logical shards mapped to fewer physical nodes (e.g., 1,024 logical shards on 16 servers) so growth moves whole logical shards.
@@ -3321,6 +3368,7 @@ Always acquire connections in scoped constructs (`try/finally`, `with`, try-with
 ## 65. OLTP vs OLAP: Data Warehouse, Data Lake, Lakehouse ⭐
 
 **What it is:**
+
 - **OLTP (Online Transaction Processing)**: operational databases handling many small, concurrent reads and writes (orders, payments).
 - **OLAP (Online Analytical Processing)**: analytical systems running complex aggregations over large historical datasets.
 - **Data warehouse**: structured, columnar analytics store (Snowflake, BigQuery, Redshift).
@@ -3373,6 +3421,7 @@ Stream events through Kafka into a real-time OLAP store (Apache Pinot, ClickHous
 ## 66. Hot/Warm/Cold Storage Tiers & Data Lifecycle
 
 **What it is:** Placing data on storage with different cost and performance depending on how often it's accessed.
+
 - **Hot**: frequently accessed; SSD or memory; expensive.
 - **Warm**: occasionally accessed.
 - **Cold / archive**: rarely accessed; cheap object or archival storage with slower retrieval.
@@ -3543,6 +3592,7 @@ Old and new embeddings live in different vector spaces and aren't comparable, so
 ### Interview Questions
 
 **Q1. Design a distributed unique ID generator.** ⭐⭐⭐
+
 - **Requirements**: unique, 64-bit, roughly time-ordered, very high throughput, no single point of failure.
 - **Approach**: Snowflake-style generation in each service instance (or a small ID service): 41-bit ms timestamp + 10-bit worker ID + 12-bit sequence, giving 4,096 IDs/ms per worker.
 - **Worker IDs**: assigned via etcd/ZooKeeper leases.
@@ -3566,6 +3616,7 @@ It could generate IDs with timestamps it already used, which risks duplicates if
 ## 70. Probabilistic Data Structures: Bloom Filter, HyperLogLog, Count-Min Sketch ⭐⭐
 
 **What it is:** Space-efficient structures that answer questions **approximately**, with bounded error:
+
 - **Bloom filter**: set membership. "Definitely not present" or "probably present".
 - **HyperLogLog (HLL)**: approximate count of distinct elements (cardinality).
 - **Count-Min Sketch**: approximate frequency of items in a stream (can overestimate).
@@ -3697,6 +3748,7 @@ Producers ─► [ queue: m1 m2 m3 m4 ... ] ─► Consumer workers (competing, 
 ### Interview Questions
 
 **Q1. Why use a message queue?** ⭐⭐⭐
+
 - **Decoupling**: the producer doesn't need the consumer to be up or fast.
 - **Load leveling**: absorbs spikes and lets consumers process at their own pace.
 - **Reliability**: messages persist until processed, with retries and DLQs.
@@ -3828,6 +3880,7 @@ Push: the broker sends messages to subscriber endpoints (HTTP), which is simple 
 ## 75. Fan-out on Write vs Fan-out on Read ⭐⭐⭐
 
 **What it is:** Two strategies for delivering content to many recipients, classically for social feeds.
+
 - **Fan-out on write (push model)**: when a user posts, push the post ID into every follower's precomputed feed (inbox).
 - **Fan-out on read (pull model)**: when a user opens their feed, fetch recent posts from everyone they follow and merge them.
 
@@ -3852,6 +3905,7 @@ Read: one fast lookup of the precomputed feed      Write: one insert into the au
 | Freshness | Delivered right after the async fan-out | Always fresh at read time |
 
 **Hybrid (used in practice):**
+
 - Normal users' posts: **push** to followers' feed caches (often only to *active* followers).
 - **Celebrity** posts: **not fanned out**; at read time, fetch celebrity posts the user follows and merge them with the precomputed feed.
 - Inactive users: don't maintain their feed; rebuild it on login.
@@ -3902,6 +3956,7 @@ Event ─► webhook dispatcher ─► per-endpoint queue ─► worker POSTs to
 - **Observability**: a delivery log and dashboard for customers, plus replay.
 
 *Receiving webhooks (consumer side):*
+
 1. Verify the signature and timestamp.
 2. **Respond 2xx quickly**, then enqueue for async processing (don't do heavy work inline, or the sender times out and retries).
 3. Deduplicate by event ID (idempotent processing).
@@ -3932,6 +3987,7 @@ The sender queues events and retries with backoff for a defined retry window (e.
 ## 77. Background Jobs & Workflow Orchestration ⭐
 
 **What it is:**
+
 - **Background jobs**: asynchronous tasks run by workers outside the request path (Celery, Sidekiq, BullMQ, RQ, SQS consumers).
 - **Workflow orchestration**: durable, multi-step, long-running processes with state, retries, timers and compensation (Temporal, AWS Step Functions, Airflow for data pipelines, Netflix Conductor, Camunda).
 
@@ -3977,6 +4033,7 @@ Use a distributed scheduler (Kubernetes CronJob, EventBridge Scheduler, Temporal
 ## 78. Batch vs Stream Processing; Lambda vs Kappa Architecture ⭐
 
 **What it is:**
+
 - **Batch processing** handles large bounded datasets periodically (hourly or daily jobs): Spark, Hadoop MapReduce, dbt, SQL in warehouses.
 - **Stream processing** handles unbounded data continuously as events arrive: Apache Flink, Kafka Streams, Spark Structured Streaming, Kinesis Data Analytics.
 - **Lambda architecture** runs both a batch layer (accurate) and a speed layer (real-time).
@@ -3994,6 +4051,7 @@ Use a distributed scheduler (Kubernetes CronJob, EventBridge Scheduler, Temporal
 | Use cases | Reports, ML training, billing reconciliation, backfills | Fraud detection, real-time dashboards, alerting, live recommendations |
 
 *Streaming concepts:*
+
 - **Windows**: tumbling (fixed, non-overlapping), sliding/hopping (overlapping), session (gap-based).
 - **Event time vs processing time**; **watermarks** decide when a window is complete despite late events; allowed lateness.
 - **State** (counts, joins) stored in the processor with checkpoints (Flink checkpoints to S3) for fault tolerance.
@@ -4083,6 +4141,7 @@ Initial snapshotting of large tables, schema evolution in source tables, orderin
 ## 80. Backpressure & Load Leveling ⭐⭐
 
 **What it is:**
+
 - **Backpressure**: a downstream component signals upstream to slow down when it can't keep up, instead of being overwhelmed (bounded queues, blocking, 429/503 responses, reactive streams' demand signalling).
 - **Load leveling**: placing a buffer (queue) between producers and consumers so bursts are smoothed into a steady processing rate.
 
@@ -4092,10 +4151,10 @@ Initial snapshotting of large tables, schema evolution in source tables, orderin
 
 - **Bounded queues everywhere**: in-memory buffers, thread-pool queues, connection pools, and broker queues with alerting. Unbounded queues just move the failure later and make latency unbounded.
 - **Backpressure mechanisms**:
-  - Blocking producers or rejecting (fail fast with 429/503 + `Retry-After`).
-  - Reactive streams / gRPC flow control / TCP windows (consumers request N items).
-  - Kafka consumers naturally pull at their own pace (lag grows instead of crashing consumers).
-  - Rate limiting producers; adaptive concurrency limits (e.g., Netflix's concurrency-limits library).
+    - Blocking producers or rejecting (fail fast with 429/503 + `Retry-After`).
+    - Reactive streams / gRPC flow control / TCP windows (consumers request N items).
+    - Kafka consumers naturally pull at their own pace (lag grows instead of crashing consumers).
+    - Rate limiting producers; adaptive concurrency limits (e.g., Netflix's concurrency-limits library).
 - **Load leveling with queues**: the request path enqueues work; workers drain it at a capacity-safe rate; the queue's depth and age become the scaling signal. The trade-off is latency for stability.
 - **Queue age SLOs**: if messages wait longer than X, scale out or shed low-priority work.
 - **Little's Law reminder**: if arrival rate > service rate, the queue grows without bound. Only more capacity or less work fixes it.
@@ -4294,6 +4353,7 @@ if redis.call("GET", KEYS[1]) == ARGV[1] then return redis.call("DEL", KEYS[1]) 
 For efficiency (preventing duplicate work): Redis `SET key uniqueToken NX PX ttl`, released with an atomic check-and-delete script, with a TTL longer than the expected work and lock renewal for long tasks. For correctness: a consensus-based store (etcd/ZooKeeper) with leases and **fencing tokens** validated by the protected resource. Even better, use DB transactions or constraints where possible.
 
 **Q2. What are the problems with Redis-based distributed locks?** ⭐⭐
+
 - TTL expiry during long GC pauses or slow operations lets two holders overlap.
 - Asynchronous replication: a lock written to the primary can be lost on failover, letting another client acquire it.
 - Clock and timing assumptions in Redlock.
@@ -4321,6 +4381,7 @@ TTLs or leases release the lock after expiry; long-running holders renew the lea
 **Key concepts**
 
 *Naturally idempotent vs not:*
+
 - `SET balance = 100`, `DELETE order 5`, `PUT /users/7` → idempotent.
 - `balance = balance + 100`, `POST /orders`, "send email" → **not** idempotent.
 
@@ -4338,6 +4399,7 @@ Server:
 ```
 
 *Idempotent consumers (messaging):*
+
 - Keep a **processed-message table** (`message_id` unique) updated **in the same transaction** as the business change (the inbox pattern, §88).
 - Or design operations as upserts or conditional updates: `UPDATE orders SET status='SHIPPED' WHERE id=? AND status='PAID'`.
 - Use **version numbers** to ignore stale or out-of-order events.
@@ -4374,6 +4436,7 @@ Longer than the maximum time a client or system might retry the same operation, 
 ## 86. Distributed Transactions: 2PC & 3PC ⭐⭐
 
 **What it is:** Protocols for an atomic commit across multiple databases or services.
+
 - **Two-phase commit (2PC)**: a coordinator asks all participants to **prepare** (vote yes or no, locking resources), then tells everyone to **commit** or **abort**.
 - **Three-phase commit (3PC)** adds a pre-commit phase to reduce blocking, but assumes bounded network delays, so it's rarely used.
 
@@ -4445,6 +4508,7 @@ Order saga (orchestrated):
 | Use | 2–4 simple steps | Complex, long-running, many steps |
 
 *Design rules:*
+
 - **Compensations must be idempotent and retryable** (they may run more than once).
 - **Some steps can't be compensated** (sending an email, shipping a parcel). Order the steps so irreversible actions come **last** ("pivot transaction"), after which the saga must complete (retry forward).
 - **No isolation**: other transactions can see intermediate states (dirty reads, lost updates). Countermeasures: semantic locks (status `PENDING`), commutative updates, re-reading values, versioning.
@@ -4475,6 +4539,7 @@ Retry it with backoff (it's idempotent); persist the saga state so retries survi
 ## 88. Transactional Outbox & Inbox Patterns ⭐⭐
 
 **What it is:**
+
 - **Transactional outbox**: when a service changes its database and must publish an event, it writes the event into an **outbox table in the same local transaction**; a separate **relay** (a poller, or CDC on the outbox table) publishes the events to the broker and marks them sent. That guarantees the event is published if and only if the business change committed.
 - **Inbox pattern**: the consumer records processed message IDs in an **inbox table in the same transaction** as its business update, for deduplication (idempotency).
 
@@ -4529,6 +4594,7 @@ Store a monotonically increasing sequence (or rely on the commit order via CDC),
 ## 89. Time & Ordering: Clock Skew, Lamport & Vector Clocks, HLC ⭐
 
 **What it is:** In distributed systems, machine clocks drift and are never perfectly synchronized (**clock skew**), so wall-clock timestamps can't reliably order events across nodes.
+
 - **Logical clocks** order events by causality: **Lamport timestamps** give a total order consistent with causality; **vector clocks** detect concurrency.
 - **Hybrid logical clocks (HLC)** combine physical time with logical counters.
 
@@ -4572,6 +4638,7 @@ Google's API that returns the current time as an interval [earliest, latest] wit
 ## 90. Conflict Resolution: Last-Write-Wins & CRDTs ⭐
 
 **What it is:** When replicas accept concurrent writes (multi-leader, leaderless, offline clients), the system must **resolve conflicts**.
+
 - **Last-write-wins (LWW)**: keep the write with the highest timestamp.
 - **Application-level merge**: custom logic, or ask the user.
 - **CRDTs (Conflict-free Replicated Data Types)**: data structures mathematically designed so concurrent updates always merge to the same result.
@@ -4590,6 +4657,7 @@ Google's API that returns the current time as an interval [earliest, latest] wit
 | **OT** | Transform concurrent operations against each other (text edits) | Mature for text editing (Google Docs style) | Complex; usually needs a central server |
 
 *Common CRDTs:*
+
 - **G-Counter** (grow-only counter: per-replica counts, merge = per-replica max, value = sum).
 - **PN-Counter** (increments and decrements).
 - **G-Set / 2P-Set / OR-Set** (observed-remove set: add wins over a concurrent remove).
@@ -4622,6 +4690,7 @@ With operational transformation (a central server transforms concurrent operatio
 ## 91. Heartbeats, Failure Detection, Gossip & Split Brain ⭐
 
 **What it is:**
+
 - **Heartbeats**: periodic "I'm alive" messages; missing heartbeats lead to suspected failure.
 - **Failure detectors** decide when a node is considered dead (timeouts, phi-accrual detectors).
 - **Gossip protocols** spread membership and state information epidemically: each node periodically exchanges information with random peers.
@@ -4635,10 +4704,10 @@ With operational transformation (a central server transforms concurrent operatio
 - **Phi-accrual failure detector** (Cassandra, Akka): instead of a binary timeout, compute a suspicion level from the statistical distribution of heartbeat arrival times, which adapts to network conditions.
 - **Gossip (epidemic) protocol**: every T seconds, each node picks random peers and exchanges its view (membership, heartbeat counters, versions). Information spreads to all N nodes in O(log N) rounds; it's scalable, decentralized and robust. **SWIM** adds indirect probing (ask others to ping a suspect) to reduce false positives (used by HashiCorp memberlist/Consul).
 - **Split brain prevention**:
-  - **Quorum/majority**: only the partition with a majority may act.
-  - **Fencing**: stale leaders' writes are rejected (§83, §84).
-  - **STONITH**: forcibly power off the other node in HA pairs.
-  - A **witness/tiebreaker** node in a third location for 2-site setups.
+    - **Quorum/majority**: only the partition with a majority may act.
+    - **Fencing**: stale leaders' writes are rejected (§83, §84).
+    - **STONITH**: forcibly power off the other node in HA pairs.
+    - A **witness/tiebreaker** node in a third location for 2-site setups.
 - **Health check depth**: liveness (process alive) vs deep checks (dependencies). Deep checks can cause mass failovers when a shared dependency fails.
 
 **Real-world scenario:** A 2-node active-passive database cluster across two datacentres lost the link between them. Each side thought the other had died and promoted itself to primary, so both accepted writes for 20 minutes. Reconciling the conflicting orders took days. The redesign added a **third witness node** in another location (majority-based decisions) and **fencing** so a node that loses quorum stops accepting writes.
@@ -4681,9 +4750,9 @@ Replica X and Y: compare roots → differ → compare H12 (same) and H34 (differ
 
 - **Efficiency**: comparing two replicas of N keys exchanges O(log N) hashes to locate the differences, instead of transferring all the data.
 - **Repair mechanisms in Dynamo-style stores**:
-  1. **Read repair**: fix stale replicas during reads.
-  2. **Hinted handoff**: replay missed writes after short outages.
-  3. **Anti-entropy with Merkle trees**: periodic full comparison for everything else (e.g., Cassandra's `nodetool repair`, which must run within `gc_grace_seconds` so deleted data doesn't resurrect).
+    1. **Read repair**: fix stale replicas during reads.
+    2. **Hinted handoff**: replay missed writes after short outages.
+    3. **Anti-entropy with Merkle trees**: periodic full comparison for everything else (e.g., Cassandra's `nodetool repair`, which must run within `gc_grace_seconds` so deleted data doesn't resurrect).
 - **Other uses**: Git (commits and trees are content-addressed hashes); blockchains (transaction inclusion proofs); file sync tools comparing directory trees; data integrity verification (S3/ZFS checksums); certificate transparency logs.
 - **Cost**: building trees requires reading and hashing data (I/O heavy); trees must be rebuilt as data changes.
 
@@ -4715,6 +4784,7 @@ Deletes are tombstones, which are purged after `gc_grace_seconds`. If a replica 
 ## 93. Redundancy & Failover: Active-Active vs Active-Passive ⭐⭐
 
 **What it is:** **Redundancy** means running extra capacity or copies so a failure doesn't cause an outage. **Failover** shifts traffic or responsibility from a failed component to a healthy one.
+
 - **Active-passive**: a standby takes over when the primary fails.
 - **Active-active**: all copies serve traffic simultaneously.
 
@@ -4760,6 +4830,7 @@ Untested scripts, configuration drift between primary and standby, standby capac
 ## 94. Timeouts & Retries with Exponential Backoff and Jitter ⭐⭐⭐
 
 **What it is:**
+
 - **Timeouts** bound how long a caller waits for a response.
 - **Retries** re-attempt failed operations that may succeed on another try (transient failures).
 - **Exponential backoff** increases the delay between retries (e.g., 100 ms, 200 ms, 400 ms…); **jitter** randomizes the delays so clients don't retry in sync.
@@ -4785,9 +4856,9 @@ for attempt in range(MAX_ATTEMPTS):           # e.g., 3 attempts
 - **Set timeouts everywhere**: connect timeout (short) and request/read timeout (based on the dependency's p99.9 plus margin). Default library timeouts are often infinite.
 - **Deadline propagation**: pass the remaining time budget downstream (gRPC deadlines) so inner services don't keep working after the caller has given up.
 - **Retry only when it can help and is safe**:
-  - Transient errors: timeouts, 503, 429 (respect `Retry-After`), connection resets.
-  - Not 4xx validation errors.
-  - Only idempotent operations, or those with idempotency keys.
+    - Transient errors: timeouts, 503, 429 (respect `Retry-After`), connection resets.
+    - Not 4xx validation errors.
+    - Only idempotent operations, or those with idempotency keys.
 - **Retry amplification**: if each of 4 layers retries 3 times, one user request can become 3⁴ = 81 calls to the bottom service. Retry at **one layer** (usually closest to the failure, or the edge), and use **retry budgets** (e.g., retries ≤ 10% of requests).
 - **Hedged requests**: for tail latency, send a second request to another replica if the first hasn't answered by the p95 time (only for idempotent reads).
 - **Circuit breakers** stop retrying a dependency that's clearly down (§95).
@@ -4816,6 +4887,7 @@ From the dependency's measured latency distribution and the caller's overall lat
 ## 95. Circuit Breaker & Bulkhead ⭐⭐⭐
 
 **What it is:**
+
 - A **circuit breaker** stops calling a failing dependency after errors exceed a threshold (**open** state: fail fast), then periodically lets a few test requests through (**half-open**) and resumes normal calls when they succeed (**closed**).
 - **Bulkheads** isolate resources (thread pools, connection pools, instances) per dependency or workload, so one failing part can't exhaust the resources shared by everything else.
 
@@ -4873,6 +4945,7 @@ Base them on the dependency's normal error rate and latency: e.g., open when mor
 ## 96. Graceful Degradation, Load Shedding & Fallbacks ⭐⭐
 
 **What it is:**
+
 - **Graceful degradation**: under failure or overload, the system keeps its core functions working by disabling or simplifying non-essential features.
 - **Load shedding**: deliberately rejecting some requests (preferably low-priority ones) when capacity is exceeded, so the rest can be served well.
 - **Fallbacks**: alternative responses when a dependency fails.
@@ -4907,6 +4980,7 @@ Keeping the core function working when parts of the system fail or are overloade
 Deliberately rejecting excess requests to keep the system within capacity so the accepted requests succeed with good latency, instead of everything slowing down and timing out. Do it as early as possible (edge/LB), prioritize by request criticality (shed bots, analytics and prefetch before checkout), return fast 429/503 responses with `Retry-After`, and trigger on saturation signals (concurrency, queue time, CPU).
 
 **Q3. How would you prepare a system for a flash sale with 10× normal traffic?** ⭐⭐
+
 - **Capacity**: load test to 10× and beyond, pre-scale, warm caches, prepare the DB.
 - **Waiting room or queue** for admission control.
 - **CDN and caching** for product and category pages.
@@ -4971,6 +5045,7 @@ Use DNS-based geo or latency routing or an anycast global load balancer for the 
 ## 98. Disaster Recovery: RPO, RTO & DR Strategies ⭐
 
 **What it is:** Planning to recover from major disasters: region outages, data corruption, ransomware, accidental deletion.
+
 - **RPO (Recovery Point Objective)**: how much data loss is acceptable (time between the last good copy and the disaster).
 - **RTO (Recovery Time Objective)**: how long recovery may take.
 
@@ -5023,6 +5098,7 @@ Regular DR drills: actually fail over to the DR region or restore backups into a
 **Key concepts**
 
 *The chaos experiment loop:*
+
 1. Define **steady state** with measurable metrics (success rate, p99 latency, orders per minute).
 2. Form a **hypothesis**: "If one AZ fails, steady state continues."
 3. **Inject a failure** in a controlled way (start in staging; then production with a limited **blast radius**).
@@ -5073,6 +5149,7 @@ Traditional tests verify known behaviour against expected outputs, usually in pr
 ## 100. Authentication: Sessions, JWT, OAuth 2.0, OIDC, SSO ⭐⭐⭐
 
 **What it is:** **Authentication (AuthN)** verifies *who* a user or service is.
+
 - **Sessions/cookies** and **JWTs** carry the authenticated identity.
 - **OAuth 2.0** is a framework for **delegated authorization** (granting an app access to an API on a user's behalf).
 - **OpenID Connect (OIDC)** is an identity layer on top of OAuth 2.0 for login, issuing **ID tokens**.
@@ -5112,6 +5189,97 @@ App ──Bearer access token──► API ──validates signature/expiry/audi
 - **Microservices**: the gateway validates tokens and services get verified identity (propagated JWT, or a short-lived internal token). Service-to-service calls use client credentials or mTLS identities.
 - **Passwords**: hash with bcrypt/scrypt/Argon2 (slow, salted); never encrypt or store them in plaintext.
 
+**Each mechanism in detail**
+
+*1. Sessions (stateful, server-side)*
+
+- **How it works**: on login the server creates a session record (`session_id → user_id, expiry, device, roles`) in memory, Redis or a DB, and returns only a random **opaque session ID** in a cookie: `Set-Cookie: sid=…; HttpOnly; Secure; SameSite=Lax`.
+- **Per request**: the browser sends the cookie automatically; the server looks up the session store to find the user.
+- **State lives on the server**: the cookie is just a pointer with no meaning of its own, so nothing sensitive reaches the client.
+- **Revocation is instant**: delete the record (logout, password change, "log out of all devices", banned user).
+- **Scaling**: needs a shared session store (Redis) or sticky sessions; costs one lookup per request (sub-millisecond with Redis).
+- **Security concerns**: **CSRF** (cookies are sent automatically, so use `SameSite` + CSRF tokens); **session fixation** (regenerate the ID at login); idle and absolute timeouts.
+- **Best for**: server-rendered web apps, same-domain SPAs, BFFs, banking and admin apps where instant revocation matters.
+- **Weak for**: third-party API clients, cross-domain APIs, and mobile/native clients (cookies are awkward there).
+
+*2. JWT (stateless, self-contained token)*
+
+- **A token format** (RFC 7519), **not a protocol**: `header.payload.signature`, base64url-encoded.
+- **Self-contained**: the issuer signs claims (`sub`, `iss`, `aud`, `exp`, `iat`, `jti`, roles, tenant); the client sends it as `Authorization: Bearer <jwt>` (or in a cookie).
+- **Local verification**: any service holding the public key (fetched from **JWKS**) can verify it with **no DB or network call**, which is why it scales well across microservices.
+- **Revocation is hard**: a JWT stays valid until `exp`. Mitigate with short TTLs (5–15 min) + refresh-token rotation, a `jti` denylist in Redis, or a per-user `token_version` claim.
+- **Stale claims**: a role change isn't reflected until the token is refreshed.
+- **Size**: often 0.5–2 KB, sent on every request (it's much bigger than a session ID).
+- **Signing**: HS256 (shared secret: every verifier can also *forge* tokens) vs RS256/ES256 (private key signs, public key verifies; preferred). **JWS** = signed (readable); **JWE** = encrypted.
+- **Pitfalls**: `alg=none`, algorithm confusion (RS256 → HS256), skipped `aud`/`iss` checks, long expiry, storing in `localStorage`.
+- **Best for**: API access tokens, microservices, mobile apps, service-to-service calls.
+
+*3. OAuth 2.0 (delegated authorization framework)*
+
+- **The problem it solves**: let app X access your data in service Y **without giving X your password** (for example, a printing app reading your Google Photos).
+- **Four roles**: **Resource Owner** (the user), **Client** (the app), **Authorization Server** (issues tokens), **Resource Server** (the API).
+- **Output**: an **access token** (+ optional refresh token) limited by **scopes** the user consented to. OAuth doesn't mandate the token format (opaque or JWT).
+- **Validation by the API**: verify the JWT locally, or call the **introspection endpoint** (RFC 7662) for opaque tokens.
+- **It is not login**: the access token is meant for the **API**, not for the client, and says nothing standard about *who* the user is. Using bare OAuth for login ("pseudo-authentication") opens the door to token-substitution attacks.
+- **Safety features**: exact redirect-URI matching, the `state` parameter (CSRF), **PKCE**, a token revocation endpoint, and least-privilege scopes.
+- **Best for**: third-party API access, "connect your account" integrations, machine-to-machine access (client credentials).
+
+*4. OpenID Connect, or OIDC (authentication on top of OAuth 2.0)*
+
+- **Same flow as OAuth**: add the `openid` scope to the Authorization Code + PKCE flow, and the IdP returns an **ID token** alongside the access token.
+- **ID token**: always a JWT, with claims such as `iss`, `sub` (stable user ID), `aud` (= your `client_id`), `exp`, `iat`, `nonce`, `auth_time`, `amr` (how they logged in, e.g. MFA), `email`, `name`.
+- **Audience**: the ID token is **for the client app** to learn who logged in. **Never send it to APIs**; APIs take access tokens.
+- **Standardized extras**: a `/userinfo` endpoint, discovery at `/.well-known/openid-configuration`, JWKS, standard scopes (`profile`, `email`), and a `nonce` against replay.
+- **After login**: the app validates the ID token (signature, `iss`, `aud`, `exp`, `nonce`) and then usually **creates its own session** (or issues its own tokens).
+- **Best for**: "Sign in with Google/Apple/Microsoft", enterprise login, and modern SSO.
+
+*5. SSO (a user experience, not a protocol)*
+
+- **Definition**: log in **once** at a central IdP and access many apps without entering credentials again.
+- **Under the hood**: the IdP keeps **its own session cookie** on its own domain. When app B redirects you to the IdP, it sees the existing session and immediately issues tokens or an assertion, with no login prompt.
+- **Implemented with**: **OIDC** (modern; JSON/JWT; works for web, mobile and SPAs) or **SAML 2.0** (XML assertions; common in older enterprise SaaS), and sometimes Kerberos on internal networks.
+- **Each app still has its own local session**: SSO only shares the *IdP* session.
+- **Single Logout (SLO) is hard**: ending every app's session needs OIDC front-channel/back-channel logout or SAML SLO.
+- **Benefits**: fewer passwords, MFA enforced centrally, one-click offboarding (disable the user once, every app loses access), central audit.
+- **Risks**: the IdP becomes a SPOF and a high-value target, so it needs high availability and strong, phishing-resistant MFA.
+- **Usually paired with SCIM**: SCIM automates provisioning and deprovisioning of user accounts across apps.
+
+**Side-by-side comparison**
+
+| | Sessions | JWT | OAuth 2.0 | OIDC | SSO |
+|---|---|---|---|---|---|
+| **What it is** | State-management mechanism | Token format | Authorization framework/protocol | Authentication protocol (on OAuth 2.0) | Capability / user experience |
+| **Question it answers** | "Which logged-in user is this request from?" | "Can I trust these claims without a lookup?" | "May this app call this API for the user?" | "Who is the user who just logged in?" | "Can one login cover many apps?" |
+| **Where state lives** | Server (session store) | Inside the token (client holds it) | Authorization server | IdP | IdP session + each app's local session |
+| **Main artifact** | Opaque session ID cookie | Signed JSON token | Access token + refresh token (scopes) | ID token (JWT) + access token | IdP session cookie, then OIDC tokens or SAML assertion |
+| **Consumed by** | The same server | Any service with the key | Resource server (API) | Client app | Every participating app |
+| **Revocation** | Instant (delete the record) | Hard (wait for `exp`, or keep a denylist) | Revoke refresh token / introspection | Via OAuth tokens + IdP session | Disable at IdP; SLO for live sessions |
+| **Typical use** | Web apps, BFF | APIs, microservices, mobile | Third-party API access, M2M | "Login with Google", enterprise login | Workforce apps, product suites (Google, Microsoft 365) |
+| **Spec** | No single spec (cookies RFC 6265) | RFC 7519 (JWS/JWE) | RFC 6749 (+ PKCE RFC 7636) | OpenID Connect Core 1.0 | Built on OIDC, SAML 2.0, Kerberos |
+
+**Common confusions (the differences interviewers probe)**
+
+- **Sessions vs JWT**: the difference is **where state lives** (server-side record vs self-contained token), *not* cookie vs header. A JWT can travel in a cookie, and a session ID can travel in a header.
+- **JWT vs OAuth 2.0**: JWT is a **format**; OAuth is a **protocol** for obtaining tokens. OAuth tokens may be JWTs or opaque strings, and JWTs are used in plenty of places without OAuth.
+- **OAuth 2.0 vs OIDC**: OAuth = **authorization** (access token, for the API); OIDC = **authentication** (ID token, for the client). OIDC is OAuth 2.0 + `openid` scope + ID token + userinfo + discovery.
+- **OIDC vs SSO**: OIDC is a **protocol**; SSO is the **outcome**. You can build SSO with OIDC or SAML, and you can use OIDC for a single app without any SSO.
+- **OIDC vs SAML**: both deliver SSO. SAML uses XML assertions over browser POSTs (enterprise, older); OIDC uses JSON/JWT over REST (simpler, mobile- and SPA-friendly, preferred for new systems).
+- **Access token vs ID token vs refresh token**: access token → sent to APIs; ID token → read by the client to know the user; refresh token → sent only to the token endpoint to get new access tokens.
+
+**How they fit together in one login**
+```
+1. User opens app B and clicks "Login"                                   ← wants SSO
+2. App B redirects to the IdP using OIDC (an OAuth 2.0 Auth Code + PKCE flow)
+3. IdP already has a session cookie from app A, so no password prompt    ← SSO
+4. IdP returns a code → app B's backend exchanges it for:
+     ID token (JWT)       → backend learns who the user is              ← OIDC
+     access token (JWT)   → used to call APIs with scopes               ← OAuth 2.0 + JWT
+     refresh token        → kept server-side
+5. App B's backend (BFF) creates its own session and sets an
+   HttpOnly session cookie in the browser                               ← Session
+6. Browser → BFF (cookie) → APIs (Bearer access token, verified via JWKS)
+```
+
 **Real-world scenario:** "Login with Google" on a food-delivery app uses **OIDC Authorization Code + PKCE**. The app gets an ID token (the user's identity) and creates its own session, while Google never shares the user's password. The app's backend then issues its **own short-lived access tokens** for its microservices. Internally, the order service calls the payment service with **client-credentials tokens** scoped to `payments:create`.
 
 ### Interview Questions
@@ -5134,11 +5302,24 @@ A central identity provider issues tokens. The API gateway validates incoming to
 **Q6. Where should a web app store tokens?** ⭐
 Ideally not in JavaScript-accessible storage. Use a backend-for-frontend that keeps tokens server-side and gives the browser an `HttpOnly`, `Secure`, `SameSite` session cookie, protecting against token theft via XSS. If tokens must live in the browser, keep access tokens in memory, short-lived, with refresh-token rotation. `localStorage` is readable by any injected script.
 
+**Q7. Sessions vs JWT: which would you choose, and why?** ⭐⭐⭐
+Sessions keep state on the server, so revocation is instant and the cookie reveals nothing, but every request needs a shared-store lookup (Redis). JWTs carry signed claims, so any service verifies them locally (good for microservices, mobile and cross-domain APIs), but they're hard to revoke, larger, and their claims go stale. A common senior answer is a hybrid: a server-side session (BFF) for the browser, plus short-lived JWT access tokens with rotating refresh tokens for API and service calls. Revocation then happens by killing the session or refresh token.
+
+**Q8. Can you use plain OAuth 2.0 for login? Why is OIDC needed?** ⭐⭐
+Not safely. An OAuth access token is meant for the resource server, says nothing standard about who the user is, and may be opaque. If a client accepts any access token as proof of login, an attacker can replay a token issued to a *different* app (token substitution). OIDC fixes this with an ID token whose `aud` is your client ID and that carries a `nonce`, `iss`, `sub` and authentication time, so the client can verify the login was meant for it. OIDC also standardizes userinfo and discovery.
+
+**Q9. How does SSO work under the hood? OIDC vs SAML?** ⭐⭐
+The IdP holds a session cookie on its own domain. When the user opens app B, B redirects to the IdP. The IdP sees its existing session, skips the login prompt, and redirects back with an OIDC code (exchanged for tokens) or a signed SAML assertion. B validates it and creates its own local session. SAML is XML-based, browser-POST-only and common in legacy enterprise SaaS. OIDC is JSON/JWT-based, works for SPAs, mobile and APIs, and is the default for new systems. Logout across all apps needs SLO (front-channel or back-channel logout).
+
+**Q10. What's the difference between an access token, an ID token and a refresh token?** ⭐⭐
+Access token: short-lived, sent to **APIs** as a Bearer token, carries scopes; the API validates its audience. ID token (OIDC): a JWT read by the **client app** to learn who logged in, never sent to APIs. Refresh token: long-lived, sent **only to the authorization server's token endpoint** to get new access tokens; stored server-side or securely, rotated on every use, and revocable. Reuse of an old refresh token signals theft, so revoke the whole token family.
+
 ---
 
 ## 101. Authorization: RBAC, ABAC, ReBAC & Policy Engines ⭐⭐
 
 **What it is:** **Authorization (AuthZ)** decides whether an identity may perform an action on a resource.
+
 - **RBAC**: permissions via roles.
 - **ABAC**: rules over attributes of the user, resource and environment.
 - **ReBAC**: permissions derived from relationships, as in Google Zanzibar ("user is an editor of the folder containing this doc").
@@ -5185,6 +5366,7 @@ Policies are defined once, in a declarative language, decoupled from application
 ## 102. Encryption & Secrets Management ⭐
 
 **What it is:**
+
 - **Encryption in transit** protects data moving over networks (TLS, mTLS).
 - **Encryption at rest** protects stored data (disk, DB, object storage, backups).
 - **Key management (KMS/HSM)** controls the encryption keys.
@@ -5201,10 +5383,10 @@ Policies are defined once, in a declarative language, decoupled from application
 - **Tokenization**: replace sensitive values (card numbers) with tokens; the real values live in a secure vault. That shrinks PCI scope.
 - **Hashing ≠ encryption**: passwords are hashed (bcrypt/Argon2), not encrypted.
 - **Secrets management best practices**:
-  - **Never in code or images**; no secrets in git (use pre-commit and CI secret scanning).
-  - Fetch at runtime from a secrets manager, using workload identity (IAM roles, Kubernetes service accounts), not static keys.
-  - **Rotate automatically**; prefer **short-lived dynamic credentials** (Vault dynamic DB credentials, STS tokens).
-  - Least privilege per service; audit access; don't log secrets.
+    - **Never in code or images**; no secrets in git (use pre-commit and CI secret scanning).
+    - Fetch at runtime from a secrets manager, using workload identity (IAM roles, Kubernetes service accounts), not static keys.
+    - **Rotate automatically**; prefer **short-lived dynamic credentials** (Vault dynamic DB credentials, STS tokens).
+    - Least privilege per service; audit access; don't log secrets.
 
 **Real-world scenario:** A developer accidentally committed AWS access keys to a public GitHub repository, and bots found and abused them within minutes to spin up crypto-mining instances (a pattern reported many times). The remediation pattern: revoke the keys immediately, move to **IAM roles / workload identity** (no long-lived keys), add **secret scanning** in pre-commit and CI (GitHub push protection), and alert on anomalous usage.
 
@@ -5364,6 +5546,7 @@ Every extra step (CAPTCHA, MFA, verification) reduces abuse but also lowers conv
 ## 106. Data Privacy & Compliance: PII, GDPR, Data Residency, Audit Logs ⭐
 
 **What it is:** Designing systems to handle personal data lawfully and safely:
+
 - Identifying **PII** (personally identifiable information).
 - Complying with regulations: **GDPR** (EU), **DPDP Act 2023** (India), CCPA (California), HIPAA (US health), **PCI DSS** (card data), RBI data localisation for payments.
 - **Data residency** (where data is stored).
@@ -5417,6 +5600,7 @@ Don't let card data touch your systems: use the payment provider's hosted paymen
 ## 107. Logs, Metrics, Traces & OpenTelemetry ⭐⭐
 
 **What it is:** **Observability** is the ability to understand a system's internal state from its outputs. It rests on three pillars:
+
 - **Logs**: discrete event records.
 - **Metrics**: numeric time series.
 - **Traces**: the end-to-end path of a request across services.
@@ -5465,6 +5649,7 @@ Head-based sampling decides at the start of a trace (e.g., keep 1%): cheap and s
 ## 108. Monitoring & Alerting: Golden Signals & SLO Burn-Rate Alerts ⭐⭐
 
 **What it is:** **Monitoring** continuously tracks system health; **alerting** notifies humans when action is needed.
+
 - **The four golden signals** (Google SRE): **latency, traffic, errors, saturation**.
 - **SLO-based alerting** pages on how fast the **error budget** is being consumed (**burn rate**) rather than on raw thresholds.
 
@@ -5494,6 +5679,7 @@ Head-based sampling decides at the start of a trace (e.g., keep 1%): cheap and s
 Latency (how long requests take, separating successful from failed), traffic (demand, e.g., requests per second), errors (rate of failed requests, explicit or implicit), and saturation (how "full" the service is: CPU, memory, queue depth, connection pools, often the leading indicator). Monitoring these for every service covers most user-impacting problems.
 
 **Q2. What would you monitor and alert on for a payment service?** ⭐⭐
+
 - **Page** on SLO burn rate for payment API availability and latency.
 - **Business metrics**: payment success rate by provider and method, transactions per minute versus expected.
 - **Dependencies**: provider error rate and latency, with circuit breaker state.
@@ -5517,6 +5703,7 @@ Only page for actionable, user-impacting conditions; link every alert to a runbo
 ## 109. Deployment Strategies: Rolling, Blue-Green, Canary ⭐⭐
 
 **What it is:** Ways to release new versions with minimal risk and downtime.
+
 - **Rolling**: replace instances gradually.
 - **Blue-green**: run the new version alongside the old and switch traffic all at once.
 - **Canary**: send a small percentage of traffic to the new version, observe, then expand.
@@ -5622,6 +5809,7 @@ Canary deployments gradually expose a new *version of the binary* (all of its ch
 ```
 
 *Rules of thumb:*
+
 - **Every schema change must be compatible with both the currently running and the next app version** (rolling deploys run both).
 - **Add** columns as nullable or with defaults (cheap in modern Postgres/MySQL for constant defaults); never add `NOT NULL` without a default to big tables in one step.
 - **Never rename or drop in one step**: expand, migrate, then contract across several releases.
@@ -5655,6 +5843,7 @@ Destructive changes (dropping columns, changing types) make rolling back the app
 ## 112. Capacity Planning & Load Testing ⭐
 
 **What it is:**
+
 - **Capacity planning** forecasts the resources needed (compute, storage, DB throughput, network, third-party quotas) for expected load plus headroom, and over time.
 - **Load testing** validates actual capacity and finds bottlenecks by simulating traffic: load, stress, spike and soak tests.
 
@@ -5744,6 +5933,7 @@ Expressing infrastructure cost per business unit (cost per order, per active use
 ## 114. Infrastructure as Code & Configuration Management
 
 **What it is:**
+
 - **Infrastructure as Code (IaC)** defines and provisions infrastructure (networks, clusters, databases, IAM) through declarative code: Terraform/OpenTofu, AWS CloudFormation/CDK, Pulumi.
 - **Configuration management** handles application and system configuration (feature settings, environment variables, secrets references) consistently across environments (Ansible, Helm, Kustomize, Consul KV, AppConfig).
 - **GitOps** uses git as the source of truth, with automated reconciliation (Argo CD, Flux).
@@ -5867,6 +6057,7 @@ Client (debounce ~100–200 ms) ─► CDN/edge cache for popular prefixes ─�
 ### Interview Questions
 
 **Q1. Design a search autocomplete system.** ⭐⭐⭐
+
 - **Requirements**: top 5–10 suggestions per prefix, under 100 ms, high QPS, updated at least daily, with trending.
 - **Offline**: aggregate query logs with counts and time decay, filter bad terms, and build a trie (or prefix → top-k map) with top-k precomputed per prefix.
 - **Online**: in-memory suggestion servers (replicated, sharded by prefix if large), CDN/edge caching for short popular prefixes, and client debouncing and caching.
@@ -5964,6 +6155,7 @@ Executors (worker pools per job type) consume the queue, run the job (idempotent
 ### Interview Questions
 
 **Q1. Design a distributed job scheduler.** ⭐⭐⭐
+
 - **API**: create, update, delete jobs with cron or one-time schedules.
 - **Storage**: a durable job store indexed by `next_run_at` (sharded for scale).
 - **Scheduler workers**: poll for due jobs and claim them atomically (row locks with `SKIP LOCKED`, leases or partition ownership), push execution messages to a queue, and compute the next run time.
@@ -5987,6 +6179,7 @@ Add jitter or spreading where business rules allow, rate-limit the dispatch into
 ## 119. LLM / GenAI System Design ⭐⭐
 
 **What it is:** Designing production systems around large language models:
+
 - **An LLM gateway**: routing, auth, rate limits, cost tracking, failover between models and providers.
 - **RAG (retrieval-augmented generation)**: grounding answers in your data.
 - **Prompt and context management**; **streaming** responses.
@@ -6028,6 +6221,7 @@ Observability: traces of each step, token usage & cost per tenant, latency (TTFT
 ### Interview Questions
 
 **Q1. Design a RAG-based question-answering system over company documents.** ⭐⭐⭐
+
 - **Ingestion**: connectors pull documents → parse → chunk (e.g., 300–800 tokens, overlapping, structure-aware) → embed → store in a vector DB with metadata and ACLs; re-index on change via events.
 - **Query**: authenticate → rewrite the query → hybrid retrieval filtered by the user's permissions → rerank → assemble the prompt with the top chunks and instructions → stream the LLM answer with citations.
 - **Plus**: caching, guardrails, tracing, feedback capture, and an offline evaluation set to measure retrieval recall and answer faithfulness.
@@ -6112,10 +6306,12 @@ Each case study follows the interview flow: **Requirements → Estimates → API
 ## 121. Design a URL Shortener (TinyURL / Bitly) ⭐⭐⭐
 
 **1. Requirements**
+
 - *Functional:* create a short URL for a long URL (optional custom alias and expiry); redirect short → long; basic click analytics; delete or disable links.
 - *Non-functional:* very low redirect latency (< 50 ms p99), high availability for redirects, read-heavy (~100:1), unpredictable codes (no easy enumeration), durable mappings.
 
 **2. Estimates**
+
 - 100M new URLs/month ≈ 40 writes/s (peak ~200/s).
 - Redirects ≈ 4,000/s average, ~40k/s peak.
 - Storage ≈ 500 B × 100M × 12 × 5 years ≈ 3 TB (before replication).
@@ -6131,6 +6327,7 @@ DELETE /v1/urls/{code}
 ```
 
 **4. Data model**
+
 - `urls(code PK, long_url, owner_id, created_at, expires_at, is_active)` in a KV / wide-column / sharded SQL store keyed by `code`.
 - `clicks` events go to Kafka, then are aggregated into `daily_stats(code, date, count, by_country…)`.
 
@@ -6143,17 +6340,19 @@ Client ─► API (auth, rate limit) ─► Create service ─► ID generator (
 ```
 
 **6. Deep dives**
+
 - **Code generation** (§69):
-  - (a) Counter-based: a unique 64-bit ID (Snowflake or DB ranges allocated per server) → base62. No collisions, but sequential codes are guessable, so shuffle the bits with a reversible permutation or encrypt the ID.
-  - (b) Hash the long URL and take 7 characters, checking for collisions.
-  - (c) A pre-generated random key pool.
-  - Custom aliases check uniqueness with a conditional insert.
+    - (a) Counter-based: a unique 64-bit ID (Snowflake or DB ranges allocated per server) → base62. No collisions, but sequential codes are guessable, so shuffle the bits with a reversible permutation or encrypt the ID.
+    - (b) Hash the long URL and take 7 characters, checking for collisions.
+    - (c) A pre-generated random key pool.
+    - Custom aliases check uniqueness with a conditional insert.
 - **Caching**: redirects are extremely cache-friendly (immutable mappings). Use a Redis cache-aside with long TTLs plus CDN caching of `302` responses for viral links (§50, §53). Negative-cache unknown codes (§52).
 - **301 vs 302**: 301 is cached by browsers (less load, but you lose analytics and can't change the target); 302 or 307 keeps every click visible.
 - **Analytics**: never write synchronously on the redirect path; emit events asynchronously (§72, §78).
 - **Abuse**: rate limits on creation, malware/phishing URL scanning, link disabling.
 
 **7. Trade-offs & failure modes**
+
 - Cache outage → the DB must survive the redirect load (replicas, circuit breakers).
 - Hot links → CDN plus local caches.
 - Dedup of the same long URL is optional (it costs a lookup and an index on `long_url`).
@@ -6181,10 +6380,12 @@ For custom aliases, validate them (charset, length, reserved words, offensive te
 ## 122. Design a Rate Limiter Service ⭐⭐⭐
 
 **1. Requirements**
+
 - *Functional:* limit requests per client key (user, API key, IP) per rule (e.g., 100/min, 1,000/day per plan); return allow or deny with remaining quota; configurable rules per endpoint and plan.
 - *Non-functional:* very low added latency (< 1–2 ms), highly available (fail open or closed per rule), accurate across many gateway instances, scales to millions of keys and hundreds of thousands of checks per second.
 
 **2. Estimates**
+
 - 500k requests/s through the gateways, each needing 1 check, so ~500k Redis ops/s: a Redis Cluster with ~10+ shards.
 - Memory: 10M active keys × ~100 B ≈ 1 GB.
 
@@ -6197,6 +6398,7 @@ Rules API: CRUD rules {rule_id, match (route, plan), limit, window, algorithm, f
 ```
 
 **4. Data model**
+
 - Rules in a config store, cached in each gateway.
 - Counters or token buckets in Redis: `rl:{rule}:{key}` → `{tokens, last_refill}` with a TTL.
 
@@ -6210,6 +6412,7 @@ Metrics: throttled counts per rule/key → monitoring; abuse detection consumers
 ```
 
 **6. Deep dives** (§23)
+
 - **Algorithm**: token bucket (bursts plus a smooth average) or sliding-window counter (accuracy at low cost). Implement as an atomic Lua script in Redis.
 - **Distributed accuracy vs latency**: a central Redis gives accurate global counts. For extreme throughput, use local token buckets that sync with Redis periodically (an approximate global limit), or partition clients consistently to gateway instances.
 - **Multi-region**: per-region limits (the global limit divided across regions) or async synchronization of counters (eventually consistent, slightly over-permissive).
@@ -6240,10 +6443,12 @@ Options: split the global quota across regions (simple, but unused quota in one 
 ## 123. Design a Chat Application (WhatsApp / Messenger) ⭐⭐⭐
 
 **1. Requirements**
+
 - *Functional:* 1:1 and group chats (up to ~1,000 members), send and receive messages in real time, delivery and read receipts, online/last-seen presence, message history sync across devices, media (images, video), push notifications when offline.
 - *Non-functional:* low latency (< 200 ms delivery when online), messages never lost and ordered per conversation, high availability, scale to ~500M DAU, end-to-end encryption (optional discussion).
 
 **2. Estimates**
+
 - 500M DAU × 40 messages/day = 20B messages/day ≈ 230k messages/s avg, ~1M/s peak.
 - ~100 B per text message → ~2 TB/day of text (plus replication); media in object storage (much larger).
 - Concurrent connections: ~100M+ persistent connections, so ~1,000+ gateway servers at ~100k connections each.
@@ -6258,6 +6463,7 @@ REST: GET /conversations/{id}/messages?before_seq=…&limit=50   (history, pagin
 ```
 
 **4. Data model**
+
 - `messages(conv_id, seq, msg_id, sender_id, body/media_ref, created_at)`: partition key `conv_id` (with time buckets for huge groups), clustering by `seq`, in a wide-column store (Cassandra/ScyllaDB) (§57).
 - `conversations(conv_id, type, members…)`, `user_conversations(user_id, conv_id, last_read_seq)` → inbox.
 - Connection registry: `user_id → gateway_id` in Redis (TTL with heartbeats).
@@ -6278,6 +6484,7 @@ Media: client ─► presigned upload to object storage ─► CDN for download
 ```
 
 **6. Deep dives**
+
 - **Message flow & reliability**: the client generates `client_msg_id` (for idempotent retries) → the server persists the message with a per-conversation **sequence number** and acknowledges the sender (one tick) → it's delivered to the recipients' devices → the device ACKs (two ticks) → a read receipt follows (blue ticks). On reconnect, the client syncs from its `last_seq` per conversation (§14, §89).
 - **Ordering**: a per-conversation sequencer (all messages of a conversation go through one partition or owner); clients order by `seq` and detect gaps.
 - **Group fan-out**: write the message once (to the conversation partition); fan out delivery to members' connections (fan-out on read for history, push for online members). Very large groups or channels use pull-based sync (§75).
@@ -6286,6 +6493,7 @@ Media: client ─► presigned upload to object storage ─► CDN for download
 - **E2E encryption** (Signal protocol): the server stores ciphertext only; key exchange via prekeys; group encryption with sender keys. The server can't read content, so search and moderation happen on the device.
 
 **7. Trade-offs & failure modes**
+
 - Gateway crash → clients reconnect (backoff with jitter) to another gateway; the registry updates; missed messages are synced from storage.
 - Kafka or a fan-out delay → messages are stored safely and delivered late but in order.
 - Hot groups → partition-level limits, slower fan-out.
@@ -6312,10 +6520,12 @@ Store the message once per group, not per member. Delivery fans out to all onlin
 ## 124. Design a News Feed (Twitter / Instagram) ⭐⭐⭐
 
 **1. Requirements**
+
 - *Functional:* post (text and media); follow users; home feed of followed users' posts (ranked or chronological), paginated; like and comment.
 - *Non-functional:* feed load < 200 ms p99; read-heavy (reads ≫ writes); eventual consistency OK (posts appear within seconds); highly available; handle celebrities with tens of millions of followers.
 
 **2. Estimates**
+
 - 300M DAU; 1 post/user/day average → ~3,500 posts/s (peak 10k+).
 - 10 feed loads/user/day → 3B/day ≈ 35k feed reads/s (peak 100k+).
 - Average 200 followers, so fan-out on write ≈ 700k feed inserts/s average: feasible with a cache cluster, but celebrity posts must be excluded.
@@ -6329,6 +6539,7 @@ POST /v1/users/{id}/follow ; DELETE … ; POST /v1/posts/{id}/like
 ```
 
 **4. Data model**
+
 - `posts(post_id, author_id, text, media_refs, created_at)`: sharded by `post_id`; cached.
 - `user_posts(author_id, created_at, post_id)`: recent posts per author.
 - `follows(follower_id, followee_id)` with both directions indexed (`followers_of`, `following_of`), in a graph or sharded SQL/KV store.
@@ -6346,6 +6557,7 @@ Media served via CDN.
 ```
 
 **6. Deep dives**
+
 - **Hybrid fan-out** (§75): push for normal users, pull at read time for celebrities (follower count > threshold); skip pushing to inactive users and rebuild their feeds on login.
 - **Hydration**: the feed stores IDs; batch-fetch post and author details from caches (multi-get); deleted posts are filtered.
 - **Ranking**: candidates → features → model score → re-rank (diversity, freshness); cache the ranked page per user briefly.
@@ -6354,6 +6566,7 @@ Media served via CDN.
 - **Media**: upload via presigned URLs, async transcoding and thumbnails, served through the CDN (§67, §18).
 
 **7. Trade-offs & failure modes**
+
 - Fan-out lag during spikes (queue backlog) → posts appear late, which is acceptable.
 - A Redis feed cache loss → rebuild the feed on demand from followees' recent posts (fan-out on read fallback).
 - Hot posts → replicated caches.
@@ -6381,10 +6594,12 @@ Read-your-writes: after posting, the client inserts the post locally at the top 
 ## 125. Design a Notification System ⭐⭐⭐
 
 **1. Requirements**
+
 - *Functional:* send notifications via push (iOS/Android/web), SMS, email and in-app; triggered by events (transactional) or campaigns (bulk); templates and localization; user preferences and opt-outs; scheduling; delivery tracking.
 - *Non-functional:* reliable (critical notifications like OTPs and payment alerts must go out quickly), at-least-once with dedup (no spamming duplicates), scalable to millions per minute for campaigns, priority isolation, respecting provider rate limits, observability.
 
 **2. Estimates**
+
 - 50M notifications/day transactional (~600/s avg, peaks of thousands/s).
 - Campaigns: 20M users in 30 minutes ≈ 11k/s.
 - Provider limits: e.g., the SMS provider at 500/s, so rate-controlled queues are needed.
@@ -6398,6 +6613,7 @@ User prefs: GET/PUT /v1/users/{id}/notification-preferences
 ```
 
 **4. Data model**
+
 - `notifications(id, user_id, template_id, channel, status, priority, dedup_key UNIQUE, created_at, sent_at, provider_msg_id)`.
 - `user_preferences(user_id, channel, category, opted_in, quiet_hours, locale)`.
 - `device_tokens(user_id, token, platform, last_seen)`.
@@ -6419,6 +6635,7 @@ Scheduler (§118) for send_at and campaigns; Campaign service expands segments i
 ```
 
 **6. Deep dives**
+
 - **Priority isolation**: separate queues and worker pools so a 20M-user marketing campaign never delays OTPs (bulkheads, §95; load leveling, §80).
 - **Dedup and idempotency**: dedup keys (event ID + channel + user) with unique constraints; idempotent workers (§85).
 - **Preferences and compliance**: opt-outs, quiet hours (time zone aware), frequency capping, regulatory rules (e.g., commercial SMS restrictions, unsubscribe links in email).
@@ -6450,10 +6667,12 @@ Workers detect errors or timeouts, and circuit breakers open for that provider; 
 ## 126. Design a Video Streaming Platform (YouTube / Netflix) ⭐⭐⭐
 
 **1. Requirements**
+
 - *Functional:* upload videos; process (transcode) into multiple resolutions; stream with adaptive quality on any device; video metadata, search and recommendations; view counts, likes and comments.
 - *Non-functional:* smooth playback (fast start < 2 s, minimal rebuffering), global scale, high availability, massive storage and bandwidth efficiency, upload processing within minutes.
 
 **2. Estimates**
+
 - 500 hours of video uploaded per minute (YouTube-scale figures are often cited around this order).
 - Stored in ~5 renditions with ~1–2 GB per hour of source → petabytes per month.
 - Streaming: 100M concurrent viewers × ~3 Mbps ≈ 300 Tbps, which only a CDN can serve.
@@ -6468,6 +6687,7 @@ GET  manifest & segments via CDN (signed URLs for paid content)
 ```
 
 **4. Data model**
+
 - `videos(video_id, owner_id, title, status{UPLOADING,PROCESSING,READY,FAILED}, duration, renditions, created_at)`: SQL/NoSQL metadata.
 - Object storage: `raw/{video_id}`, `hls/{video_id}/{rendition}/{segment_n}.ts`, manifests, thumbnails.
 - View counts and engagement in distributed counters (§71); search index (§115).
@@ -6485,6 +6705,7 @@ Views/engagement events ─► Kafka ─► counters, analytics, recommendations
 ```
 
 **6. Deep dives**
+
 - **Transcoding pipeline**: chunk the source into segments, transcode in parallel on a worker fleet (spot instances, §113), with retries per chunk and an orchestrated workflow (Temporal/Step Functions), then reassemble. Priority queues let premium or short videos go first.
 - **Adaptive bitrate streaming**: HLS/DASH serve the video as small segments at multiple bitrates; the player switches quality per segment based on measured throughput and buffer. This is the key to smooth playback.
 - **CDN strategy**: most bytes come from the CDN; popular content is pre-positioned (push) and long-tail content is pulled with an origin shield (§18). Netflix's Open Connect places appliances inside ISPs.
@@ -6500,6 +6721,7 @@ Views/engagement events ─► Kafka ─► counters, analytics, recommendations
 The video is encoded at several bitrates and resolutions and cut into short segments (2–6 s), described by a manifest (HLS/DASH). The player downloads segments sequentially, measuring throughput and buffer health, and picks the best rendition for each next segment, dropping quality when bandwidth falls and raising it when bandwidth recovers. That minimizes rebuffering on variable networks.
 
 **Q2. Design the video upload and processing pipeline.** ⭐⭐⭐
+
 - **Upload**: resumable multipart uploads directly to object storage via presigned URLs; a completion event creates a processing job.
 - **Processing**: a workflow orchestrator splits the video into chunks; parallel workers transcode each chunk into all target renditions (spot fleets, retries per chunk); outputs are segmented and packaged (HLS/DASH, DRM); thumbnails, captions and moderation run in parallel.
 - **Finish**: write the manifests, update the status to READY, warm the CDN for expected-popular videos, and notify subscribers.
@@ -6518,10 +6740,12 @@ Efficient codecs (H.265/AV1, encoding per title or per scene), dropping rarely w
 ## 127. Design a Ride-Sharing Service (Uber / Ola) ⭐⭐⭐
 
 **1. Requirements**
+
 - *Functional:* riders request rides with pickup and drop; see nearby drivers and an ETA and fare estimate; match a rider to a nearby available driver; drivers accept or decline; real-time location tracking during the trip; trip lifecycle; payment at the end; ratings.
 - *Non-functional:* matching within seconds; location updates every ~4 s; high availability (especially matching and trip state); strong consistency for trip state and driver assignment (a driver can't take two trips); scale to millions of drivers and riders; city-level isolation.
 
 **2. Estimates**
+
 - 5M active drivers sending location every 4 s → **~1.25M location updates/s** (in-memory, not a relational DB).
 - 20M trips/day ≈ 230 trip requests/s average, peaks of thousands/s (rain, events).
 
@@ -6535,6 +6759,7 @@ Rider:  POST /v1/rides {pickup, dropoff, product} → {ride_id, status=MATCHING}
 ```
 
 **4. Data model**
+
 - Driver location index: in-memory geo index keyed by H3/geohash cell → driver IDs with `lat`, `lng`, status, TTL (Redis GEO or a custom sharded service) (§117).
 - `trips(trip_id, rider_id, driver_id, status, pickup, dropoff, fare, timestamps…)` in a strongly consistent DB (sharded by city or trip ID); trip state machine.
 - `driver_state(driver_id, status{OFFLINE,AVAILABLE,OFFERED,ON_TRIP}, version)` for an atomic assignment.
@@ -6554,6 +6779,7 @@ Pricing service (surge per H3 cell from supply/demand) · Payments (§128) at tr
 ```
 
 **6. Deep dives**
+
 - **Location ingestion**: a high write rate, ephemeral data → in-memory geo index with TTL (stale drivers disappear); write to durable storage asynchronously and sampled.
 - **Matching**: find candidates in the rider's cell and expanding rings, compute road ETAs (a routing service), and offer to the best driver. **Prevent double assignment** with an atomic conditional update (`AVAILABLE → OFFERED` with a version check) (§12, §84). Offers time out (e.g., 15 s), then go to the next driver.
 - **Trip state machine**: `REQUESTED → MATCHED → DRIVER_ARRIVING → IN_PROGRESS → COMPLETED/CANCELLED`, persisted with strong consistency; events emitted via outbox (§88).
@@ -6562,6 +6788,7 @@ Pricing service (surge per H3 cell from supply/demand) · Payments (§128) at tr
 - **Real-time tracking to the rider**: driver location updates are forwarded via pub/sub to the rider's connection during the trip.
 
 **7. Trade-offs & failure modes**
+
 - A geo-index node loss → drivers re-send their location within seconds, so the index rebuilds quickly.
 - Strong consistency is required only for assignment and trip state; locations and ETAs are eventually consistent.
 - Dispatch is a regional service: a city's outage is isolated.
@@ -6588,10 +6815,12 @@ Strong: driver assignment, trip state transitions, payments and fare finalizatio
 ## 128. Design a Payment System ⭐⭐⭐
 
 **1. Requirements**
+
 - *Functional:* accept payments (cards, UPI, wallets, net banking) for orders via external payment service providers (PSPs, e.g., Stripe, Razorpay); refunds; payment status tracking; merchant payouts; ledger and reconciliation.
 - *Non-functional:* **correctness above all**: no double charges, no lost payments, exactly-once effects; strong consistency; auditability; PCI DSS compliance; high availability; idempotent APIs; latency of a few seconds is acceptable.
 
 **2. Estimates**
+
 - 10M transactions/day ≈ 115 TPS average, peaks of 1,000+ TPS during sales. Throughput is modest; **correctness and reliability** are the design drivers.
 
 **3. API**
@@ -6605,6 +6834,7 @@ Webhook from PSP → POST /internal/psp-webhooks (signature verified)
 ```
 
 **4. Data model** (relational, ACID)
+
 - `payments(payment_id, order_id, amount, currency, status, psp, psp_reference, idempotency_key UNIQUE, created_at, updated_at, version)`.
 - `payment_attempts(attempt_id, payment_id, psp_request_id, status, error)`.
 - **Ledger** (double-entry, append-only): `ledger_entries(entry_id, txn_id, account_id, direction{DEBIT,CREDIT}, amount, created_at)`, where every transaction's debits = credits.
@@ -6624,6 +6854,7 @@ Card data never touches our servers: client-side tokenization / hosted fields (P
 ```
 
 **6. Deep dives**
+
 - **Idempotency end to end** (§85): idempotency keys on our API; pass a unique reference to the PSP so *their* side also deduplicates; a unique `order_id` constraint so the same order can't be paid twice.
 - **Payment state machine**: `CREATED → PENDING → (REQUIRES_ACTION for 3DS/OTP) → SUCCEEDED | FAILED`, plus `REFUNDED`. Transitions use conditional updates (version checks). Terminal states are immutable.
 - **Unknown outcomes**: if the PSP call times out, *don't* mark it failed and retry blindly. Mark it `PENDING`, then query the PSP status API and wait for the webhook. Reconciliation resolves anything left over.
@@ -6659,10 +6890,12 @@ Never let raw card data reach your servers: use the PSP's hosted checkout or cli
 ## 129. Design E-Commerce Checkout, Inventory & Flash Sales ⭐⭐
 
 **1. Requirements**
+
 - *Functional:* cart; checkout (address, payment); inventory reservation and decrement; order creation; flash sales of limited stock (e.g., 10,000 phones at 12:00 to millions of users).
 - *Non-functional:* **no overselling**; checkout highly available and fast; handle 100× traffic spikes during sales; fair access; idempotent order placement.
 
 **2. Estimates (flash sale)**
+
 - 5M users hit "Buy" within the first minute: ~80k+ requests/s at the start, against only 10k units, so >99% of requests must be rejected cheaply and quickly.
 
 **3. API**
@@ -6674,6 +6907,7 @@ Flash sale: POST /v1/sales/{sale_id}/reserve {sku} → {reservation_id, expires_
 ```
 
 **4. Data model**
+
 - `inventory(sku, warehouse_id, available, reserved, version)`.
 - `reservations(reservation_id, sku, user_id, qty, status, expires_at)`.
 - `orders(order_id, user_id, status, total, idempotency_key UNIQUE…)`, `order_items(...)`.
@@ -6694,9 +6928,10 @@ Client ─► CDN (static sale page, countdown) ─► Waiting room / token gate
 ```
 
 **6. Deep dives**
+
 - **Preventing overselling**:
-  - Normal traffic: conditional updates `UPDATE inventory SET available = available - :q, reserved = reserved + :q WHERE sku = :s AND available >= :q` (check affected rows) (§12).
-  - Flash sales: an **atomic Redis decrement via Lua** in front of the DB, because the DB row would be a hot spot (§53). Redis count = admission tokens; the DB stays the source of truth, reconciled asynchronously.
+    - Normal traffic: conditional updates `UPDATE inventory SET available = available - :q, reserved = reserved + :q WHERE sku = :s AND available >= :q` (check affected rows) (§12).
+    - Flash sales: an **atomic Redis decrement via Lua** in front of the DB, because the DB row would be a hot spot (§53). Redis count = admission tokens; the DB stays the source of truth, reconciled asynchronously.
 - **Reservations with TTL**: hold stock during payment and release it on expiry or failure (a scheduled cleanup job, or Redis key expiry events → compensation), as in a saga (§87).
 - **Load protection**: waiting room or queue (admission control), CDN-cached pages, bot detection and per-user limits (§105), rate limits, rejecting quickly once sold out (a "sold out" flag cached at the edge).
 - **Async order processing**: a successful reservation returns quickly; order creation and payment proceed through queues, with status shown by polling or push.
@@ -6711,6 +6946,7 @@ Client ─► CDN (static sale page, countdown) ─► Waiting room / token gate
 Make the decrement atomic and conditional on available stock: in the DB, a conditional `UPDATE … WHERE available >= qty` checking the affected row count (or row locks); for very hot items, an atomic Redis Lua script that checks and decrements stock as a gate before writing orders. Combine it with reservations (holds with TTL) during payment and reconciliation between Redis and the DB.
 
 **Q2. How would you design a flash sale for 10,000 items and 5M users?** ⭐⭐
+
 - **Before the sale**: serve static pages from the CDN, pre-load stock into Redis, and pre-scale everything.
 - **At the start**: a waiting room or token gate admits users at a controlled rate; bot protection and per-user limits apply.
 - **Reservation**: an atomic Redis decrement grants or denies instantly, and the sold-out state is cached at the edge so excess requests are rejected cheaply.
@@ -6731,6 +6967,7 @@ Stateless, autoscaled services pre-scaled before peaks; caching of catalog and p
 ## 130. Design a Ticket Booking System (BookMyShow / IRCTC) ⭐⭐⭐
 
 **1. Requirements**
+
 - *Functional:* browse shows or trains; view the seat map with live availability; select seats and hold them for a few minutes; pay; confirm booking and issue tickets; cancellations and refunds; waitlists (trains).
 - *Non-functional:* **no double booking** of a seat; high contention for popular events (concert sales, Tatkal train booking at 10:00 AM); fairness; holds expire automatically; high availability at peak.
 
@@ -6746,6 +6983,7 @@ DELETE /v1/holds/{id}
 ```
 
 **4. Data model**
+
 - `seats(show_id, seat_id, status{AVAILABLE,HELD,BOOKED}, hold_id, hold_expires_at, booking_id, version)`: primary key `(show_id, seat_id)`.
 - `holds(hold_id, user_id, show_id, seat_ids, expires_at, status)`; `bookings(booking_id, user_id, show_id, seats, payment_id, status)`.
 
@@ -6761,6 +6999,7 @@ Events: BookingConfirmed → ticket generation (PDF/QR), notifications (§125)
 ```
 
 **6. Deep dives**
+
 - **Seat hold atomically, all or nothing**:
 
 ```sql
@@ -6772,6 +7011,7 @@ COMMIT;
 ```
 
   Or Redis with a Lua script per show for very hot shows, with the DB as the system of record.
+
 - **Expiry of holds**: a scheduled release job, or lazy checks (`status='HELD' AND hold_expires_at < now()` treated as available, with conditional updates).
 - **Confirm only with a valid hold**: `UPDATE … SET status='BOOKED' WHERE hold_id=:h AND status='HELD' AND hold_expires_at > now()`. If the hold expired, refund or retry.
 - **Contention and fairness**: virtual waiting rooms; per-user seat limits; CAPTCHA/bot detection for Tatkal-like rushes; sharding by show or train (each show's seats are independent, which naturally partitions the load).
@@ -6802,10 +7042,12 @@ Optimistic, with conditional updates, is usually better: a seat is held by a sin
 ## 131. Design File Storage & Sync (Dropbox / Google Drive) ⭐⭐
 
 **1. Requirements**
+
 - *Functional:* upload and download files of any size; sync files across a user's devices automatically; share files and folders with permissions; version history; offline edits that sync later.
 - *Non-functional:* durability (never lose files), bandwidth efficiency (only upload changed parts), consistency of metadata, reliable conflict handling, scale to billions of files.
 
 **2. Estimates**
+
 - 500M users, 10% DAU = 50M; each syncs ~10 file changes/day → 500M changes/day ≈ 6k/s.
 - Storage: exabyte scale, so deduplication and compression matter.
 
@@ -6819,6 +7061,7 @@ GET  /v1/files/{id}/content → block URLs ; POST /v1/shares {file_id, user/emai
 ```
 
 **4. Data model**
+
 - **Metadata DB** (strongly consistent, sharded by namespace/user): `files(file_id, namespace_id, path, latest_version, is_deleted)`, `file_versions(file_id, version, block_list[], size, modified_by, created_at)`, `namespaces/shares/ACLs`, `journal(namespace_id, seq, change)` for sync cursors.
 - **Block store**: object storage keyed by content hash `blocks/{sha256}` (deduplicated, immutable).
 
@@ -6834,6 +7077,7 @@ Sharing/ACL service; Version history; Garbage collection of unreferenced blocks
 ```
 
 **6. Deep dives**
+
 - **Chunking and delta sync**: split files into blocks; on change, only modified blocks (new hashes) are uploaded. **Content-defined chunking** (rolling hash) keeps block boundaries stable when bytes are inserted. This saves bandwidth massively.
 - **Deduplication**: blocks are addressed by content hash, so identical blocks across files or users are stored once (careful with privacy and side-channels across users; dedupe per user or namespace for sensitive cases).
 - **Metadata consistency**: commits are conditional on the client's base version (optimistic concurrency, §12). The journal per namespace gives an ordered change feed with cursors for sync.
@@ -6865,10 +7109,12 @@ Blocks are stored under their content hash, so uploading a block whose hash alre
 ## 132. Design a Web Crawler ⭐⭐
 
 **1. Requirements**
+
 - *Functional:* start from seed URLs, fetch pages, extract links, discover and crawl new URLs, store content for indexing; re-crawl pages periodically based on change frequency.
 - *Non-functional:* scale to billions of pages; **politeness** (respect robots.txt and per-host rate limits); robustness against traps and bad content; deduplication of URLs and content; extensible (parsers for different content types); prioritization of important pages.
 
 **2. Estimates**
+
 - 1B pages/month ≈ 400 pages/s average (design for ~1,000–2,000/s).
 - Average page ~100 KB → ~100 TB/month raw (compressed less).
 - The URL frontier has billions of entries; the seen-URL set needs billions of entries (Bloom filter + disk-backed store).
@@ -6891,11 +7137,13 @@ Seed URLs ─► URL Frontier (prioritized + per-host politeness queues)
 ```
 
 **4. Data model**
+
 - Frontier queues (Kafka topics or a custom disk-backed priority queue partitioned by host hash).
 - `url_metadata(url_hash, url, last_crawled, next_crawl_at, priority, content_hash, status)`.
 - Content in object storage keyed by `url_hash/timestamp`.
 
 **5. Deep dives**
+
 - **URL frontier design** (Mercator-style): *front queues* by priority (PageRank-like importance, freshness need) → *back queues* **one per host**, so each host is fetched by one worker at a time with a delay between requests (politeness). Partition by `hash(host)` across crawler nodes so politeness is enforced locally.
 - **Politeness**: obey `robots.txt` (cached, refreshed daily) and crawl-delay; limit concurrent connections per host and IP; identify with a user-agent and contact info.
 - **Dedup**: URL normalization (lowercasing the host, removing fragments, sorting parameters, removing tracking parameters), a **Bloom filter** for "seen" checks (§70) with a backing store for certainty, and content dedup by hash or **SimHash** for near-duplicate pages (mirrors).
@@ -6927,16 +7175,19 @@ Distribute the work by host hash across many crawler nodes, each running async f
 ## 133. Design Search Autocomplete (Case Study) ⭐⭐
 
 **1. Requirements**
+
 - *Functional:* as the user types, return the top 5–10 suggestions for the prefix, ranked by popularity (with trending and optional personalization); filter offensive terms.
 - *Non-functional:* < 100 ms end to end (server < 20 ms), very high QPS (every keystroke), highly available, updated daily plus near-real-time trending.
 
 **2. Estimates**
+
 - 100M DAU × 10 searches × ~6 keystrokes ≈ 6B requests/day ≈ 70k QPS avg, 200k+ peak (before client debouncing and caching cut it substantially).
 - Top 10M queries × ~30 B ≈ 300 MB raw; the trie with top-k per node is a few GB, which fits in memory and can be replicated.
 
 **3. API:** `GET /v1/suggest?q=iph&lang=en&loc=IN → ["iphone 16","iphone 15","iphone case",…]` (cacheable).
 
 **4. Data**
+
 - Query logs → aggregated counts `(query, count, last_seen)` with time decay.
 - Serving structure: a **trie with top-k per node**, or a `prefix → top-k` KV map (Redis or an embedded store).
 
@@ -6950,6 +7201,7 @@ Client (debounce 150 ms, local cache) ─► CDN/edge cache (short TTL for short
 ```
 
 **6. Deep dives** (see also §116)
+
 - **Top-k per node** avoids subtree traversal: O(len(prefix)).
 - **Updates**: rebuild offline and swap atomically (immutable snapshots) rather than mutating a live trie; trending overlay from the stream.
 - **Sharding**: if too big for one node, shard by prefix range (beware the skew: "s" is huge), or shard by the first two characters with weighting.
@@ -6980,6 +7232,7 @@ Partition by prefix ranges (e.g., the first one or two characters), with shard s
 ## 134. Design a Distributed Key-Value Store (Dynamo-style) ⭐⭐
 
 **1. Requirements**
+
 - *Functional:* `put(key, value)`, `get(key)`, `delete(key)`; values up to ~1 MB.
 - *Non-functional:* high availability (always writable), horizontal scalability to petabytes, low latency (single-digit ms), tunable consistency, fault tolerance across nodes and AZs, no single point of failure.
 
@@ -6998,6 +7251,7 @@ Repair: read repair + hinted handoff + Merkle-tree anti-entropy (§62, §92)
 ```
 
 **5. Deep dives**
+
 - **Partitioning**: consistent hashing with virtual nodes (§81), giving even distribution and incremental scaling.
 - **Replication**: each key on N nodes (the next distinct physical nodes clockwise, spread across racks and AZs).
 - **Consistency**: tunable quorums (R + W > N for read-your-writes-like overlap) (§62).
@@ -7031,6 +7285,7 @@ An LSM-tree engine (like RocksDB, or Cassandra's engine): writes go to a commit 
 ## 135. Design a Leaderboard / Top-K System ⭐⭐
 
 **1. Requirements**
+
 - *Functional:* update player scores in real time; show the top N players (global, regional, friends); show a player's rank and nearby players; time windows (daily, weekly, all-time).
 - *Non-functional:* low-latency reads (< 50 ms), high write throughput (score events), accuracy for the top ranks, scale to tens of millions of players.
 
@@ -7045,6 +7300,7 @@ GET  /v1/leaderboards/{board}/players/{id}  → {rank, score, neighbors[±5]}
 ```
 
 **4. Data model**
+
 - Redis sorted set per board: `lb:{game}:{period}` → member = player_id, score = points (§54).
 - Durable score history in a DB (for recovery and audit); a player profile cache.
 
@@ -7059,6 +7315,7 @@ Clients ─► Leaderboard API ─► Redis: ZREVRANGE (top N), ZREVRANK + ZSCOR
 ```
 
 **6. Deep dives**
+
 - **Sorted sets**: `ZINCRBY` O(log N), `ZREVRANGE 0 99` O(log N + 100), `ZREVRANK` O(log N): ideal up to tens of millions of members per set.
 - **Scaling beyond one shard**: shard by game, region or tier; for one gigantic global board, keep per-shard top-K and merge them for the global top-K (exact for the top-K if each shard contributes its top-K), and approximate the rank of players outside the top via score histograms or percentile buckets.
 - **Time windows**: separate keys per day or week (`lb:game:2026-W45`) with TTLs; all-time totals kept separately.
@@ -7091,10 +7348,12 @@ Compute or validate scores server-side (game servers, not clients); sign score e
 ## 136. Design a Metrics & Logging Platform ⭐
 
 **1. Requirements**
+
 - *Functional:* ingest metrics (time series) and logs from thousands of services and hosts; query dashboards (metrics over time, aggregations); search logs by fields and text; alerting rules; retention tiers.
 - *Non-functional:* very high write throughput, ingestion must not lose critical data or back-pressure applications, queries over recent data fast (seconds), long-term storage cheap, multi-tenant (teams), cost controls (cardinality, volume).
 
 **2. Estimates**
+
 - Metrics: 10k hosts × 5k series = 50M active series, one sample every 15 s ≈ 3.3M samples/s.
 - Logs: 2M log lines/s × 500 B ≈ 1 GB/s ≈ 86 TB/day raw (compressed ~10×).
 
@@ -7111,6 +7370,7 @@ Dashboards (Grafana) query TSDB/log stores
 ```
 
 **4. Deep dives**
+
 - **Time-series storage**: append-only, per-series chunks; delta-of-delta timestamps and XOR float compression (Gorilla) give ~1–2 bytes per sample; in-memory head block for recent data, immutable blocks for older data; indexes from labels to series IDs (§57).
 - **Cardinality control**: limits per tenant on series and label values, dropping high-cardinality labels (user IDs) at the agent (§107).
 - **Downsampling and retention**: raw data for 15 days, 5-minute rollups for 6 months, 1-hour rollups for 2+ years (§66).
@@ -7142,6 +7402,7 @@ Pull (Prometheus scraping endpoints) makes it easy to know whether a target is d
 ## 137. Design a Distributed Job Scheduler (Case Study) ⭐⭐
 
 **1. Requirements**
+
 - *Functional:* users register jobs (cron expressions or one-time at a timestamp) with a payload (HTTP callback, queue message, container task); pause, resume, delete; view execution history; retries with backoff; notifications on failure.
 - *Non-functional:* jobs trigger within a few seconds of their scheduled time; each scheduled occurrence executes effectively once; scale to 100M scheduled jobs and 50k triggers/s at peak (e.g., the top of the hour); highly available; multi-tenant fairness.
 
@@ -7156,6 +7417,7 @@ GET /v1/jobs/{id}/executions?cursor=…
 ```
 
 **4. Data model**
+
 - `jobs(job_id, tenant_id, schedule, tz, next_run_at, status, target, retry_policy, version)`: sharded by `job_id`; index on `(shard, next_run_at)`.
 - `executions(execution_id = job_id + scheduled_time, status, attempts, started_at, finished_at, error)`: unique on `(job_id, scheduled_time)`.
 
@@ -7174,6 +7436,7 @@ Executors (autoscaled per queue): call target (HTTP with timeout / publish messa
 ```
 
 **6. Deep dives** (see also §77, §118)
+
 - **Partition ownership with leases** avoids every scheduler scanning every job; on a node failure, its leases expire and another node takes over its partitions (fencing via lease epochs).
 - **Exactly-once effects**: the unique execution key `(job_id, scheduled_time)` prevents double-triggering even if two schedulers overlap briefly; executors and targets are idempotent (pass the execution ID downstream).
 - **Precision**: a near-term lookahead window loaded into an in-memory timing wheel fires jobs within milliseconds of their scheduled time; DB polling every few seconds feeds the wheel.
@@ -7205,10 +7468,12 @@ Per-job retry policies: a maximum number of attempts, exponential backoff with j
 ## 138. Design a GenAI Assistant (RAG / LLM Platform) ⭐⭐
 
 **1. Requirements**
+
 - *Functional:* chat assistant answering questions over company knowledge (docs, wikis, tickets) with citations; multi-turn conversations; streaming responses; tool use (create a ticket, look up an order) with user permissions; feedback (👍/👎); admin ingestion of sources.
 - *Non-functional:* time to first token < 1–2 s; grounded answers (minimal hallucination); respect document-level permissions; tenant isolation; cost control per tenant; high availability despite provider rate limits; auditability; PII protection.
 
 **2. Estimates**
+
 - 50k employees, 20% daily active, 10 questions/day → 100k questions/day ≈ 1–2 QPS average, peaks of ~20 QPS.
 - ~3k input + 500 output tokens per answer → ~350M tokens/day, so **cost** and **latency** dominate, not raw QPS.
 - Corpus: 2M documents → ~20M chunks × 1,024-dimension embeddings ≈ 80 GB of vectors (float32), which can be quantized.
@@ -7222,6 +7487,7 @@ Admin: POST /v1/sources {type, connector_config} ; GET /v1/sources/{id}/status
 ```
 
 **4. Data model**
+
 - `conversations(id, user_id, tenant_id, created_at)`, `messages(id, conv_id, role, content, tokens, model, latency, cost)`.
 - Vector store: `chunks(chunk_id, doc_id, tenant_id, acl_principals[], text, embedding, metadata{source, updated_at, section})` (§68).
 - `documents(doc_id, source, version, acl, hash)` for incremental re-ingestion; an evaluation dataset and feedback store.
@@ -7246,6 +7512,7 @@ Evaluation & monitoring: offline eval suite on every prompt/model/chunking chang
 ```
 
 **6. Deep dives** (see also §119)
+
 - **Permission-aware retrieval**: ACLs are stored with chunks and filtered at query time by the user's identities and groups. Never let the LLM see documents the user can't access. Permission changes propagate quickly (re-index the ACL metadata).
 - **Chunking and retrieval quality**: structure-aware chunks (headings), overlap, metadata filters (recency, product); hybrid search + reranking; query rewriting for follow-up questions; measure recall@k on an eval set.
 - **Grounding**: instruct the model to answer only from the provided context and cite chunk IDs; post-check that the citations exist; "I don't know" when retrieval confidence is low.

@@ -5837,8 +5837,8 @@ test('user can checkout', async ({ page }) => {
 **Explanation**
 
 - **Snapshot tests** store the rendered output and fail when it changes.
-  - ✅ Good for small, stable output (serialisers, error messages).
-  - ❌ Large snapshots get approved without anyone reading them, and break on every markup change, so they protect very little.
+    - ✅ Good for small, stable output (serialisers, error messages).
+    - ❌ Large snapshots get approved without anyone reading them, and break on every markup change, so they protect very little.
 - **Visual regression** (Chromatic, Percy, Playwright `toHaveScreenshot`) compares **pixels**. Better for design-system components.
 
 ```jsx
@@ -7004,9 +7004,9 @@ Move strings into translation files and use a library such as react-i18next or F
 - **Scope**: where variables can be accessed: global, function, block (`let`/`const`).
 - **Closure**: a function **remembers the variables from the scope where it was defined**, even after that scope has finished running.
 - **Hoisting**: declarations are moved to the top of their scope during compilation.
-  - `var` → hoisted and initialised to `undefined`.
-  - `let`/`const` → hoisted but **not initialised**. Accessing them before the declaration throws `ReferenceError` (the **Temporal Dead Zone**).
-  - Function declarations → fully hoisted (can be called before their definition); function expressions/arrows → follow `var`/`let` rules.
+    - `var` → hoisted and initialised to `undefined`.
+    - `let`/`const` → hoisted but **not initialised**. Accessing them before the declaration throws `ReferenceError` (the **Temporal Dead Zone**).
+    - Function declarations → fully hoisted (can be called before their definition); function expressions/arrows → follow `var`/`let` rules.
 
 ```js
 function makeCounter() {

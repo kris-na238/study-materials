@@ -18,6 +18,7 @@ Each section explains **what the service is, why it exists, key concepts, real-w
 ## Table of Contents
 
 **Part 1 — Core AWS**
+
 1. Compute: [EC2 ⭐⭐⭐](#1-ec2-elastic-compute-cloud-) · [Auto Scaling ⭐⭐](#2-auto-scaling-groups-asg-) · [Lambda ⭐⭐⭐](#3-aws-lambda-) · [ECS/Fargate/ECR ⭐⭐](#4-ecs-fargate--ecr-) · [EKS ⭐⭐](#5-eks-elastic-kubernetes-service-) · [App Runner & Beanstalk](#6-app-runner--elastic-beanstalk)
 2. Networking: [VPC ⭐⭐⭐](#7-vpc-virtual-private-cloud-) · [VPC Connectivity ⭐⭐](#8-vpc-connectivity-peering-transit-gateway-privatelink-endpoints-) · [Load Balancers ⭐⭐⭐](#9-elastic-load-balancing-alb-nlb-gwlb-) · [Route 53 ⭐⭐](#10-route-53-) · [CloudFront ⭐⭐](#11-cloudfront-) · [Hybrid & Global ⭐](#12-direct-connect-site-to-site-vpn-global-accelerator-)
 3. Storage & DB: [S3 ⭐⭐⭐](#13-s3-simple-storage-service-) · [EBS/EFS/FSx ⭐⭐](#14-ebs-efs-fsx-) · [RDS & Aurora ⭐⭐⭐](#15-rds--aurora-incl-aurora-dsql-rds-proxy-) · [DynamoDB ⭐⭐⭐](#16-dynamodb-) · [ElastiCache/MemoryDB ⭐⭐](#17-elasticache--memorydb-redis--valkey-) · [Analytics & Purpose-built DBs ⭐](#18-purpose-built-data-services-redshift-athena-opensearch-neptune-documentdb-)
@@ -28,6 +29,7 @@ Each section explains **what the service is, why it exists, key concepts, real-w
 8. IaC & CI/CD: [CloudFormation ⭐](#41-cloudformation-) · [CDK ⭐](#42-aws-cdk-) · [SAM](#43-aws-sam) · [CodePipeline/Build/Deploy ⭐](#44-codepipeline-codebuild-codedeploy-)
 
 **Part 2 — AI / GenAI on AWS**
+
 [Bedrock ⭐⭐⭐](#45-amazon-bedrock-) · [Knowledge Bases ⭐⭐⭐](#46-bedrock-knowledge-bases-managed-rag-) · [Bedrock Agents ⭐⭐](#47-bedrock-agents-) · [AgentCore ⭐](#48-bedrock-agentcore-) · [Guardrails ⭐⭐](#49-bedrock-guardrails-) · [Evals/Distillation/Prompt Mgmt/Flows ⭐](#50-bedrock-evaluations-model-distillation-prompt-management-flows-) · [Nova](#51-amazon-nova-models) · [Strands Agents](#52-strands-agents-sdk) · [Q Developer](#53-amazon-q-developer) · [Kiro](#54-kiro) · [Frontier Agents](#55-aws-frontier-agents-devops-agent-security-agent-kiro-autonomous-agent) · [AWS MCP Servers ⭐](#56-aws-mcp-servers-) · [Q Business](#57-amazon-q-business) · [SageMaker AI ⭐](#58-sagemaker-ai-) · [DevOps Guru & CodeGuru](#59-devops-guru--codeguru) · [Trainium & Inferentia](#60-trainium--inferentia) · [GenAI System Design ⭐⭐](#61-genai-system-design-on-aws--scenario-questions-)
 
 ---
@@ -43,6 +45,7 @@ Each section explains **what the service is, why it exists, key concepts, real-w
 **Purpose:** Full control over the OS, runtime, networking and storage when managed/serverless options don't fit (legacy apps, licensed software, GPU workloads, custom kernels, long-running stateful processes).
 
 **Key concepts**
+
 - **Instance types & families:** An instance type sets the vCPU, memory, network bandwidth and local storage. Naming: `m7g.large` = family `m`, generation `7`, attribute `g`, size `large`. Newer generations usually give better price-performance at the same or lower price, so default to the latest one. The families, attributes and sizes are explained in the tables below.
 
 **Instance families**
@@ -88,10 +91,10 @@ Each section explains **what the service is, why it exists, key concepts, real-w
 - **Nitro System:** AWS's modern virtualization platform. Networking, EBS storage, monitoring and security run on **dedicated Nitro cards**, and a lightweight hypervisor handles only CPU and memory. Result: near-bare-metal performance, more of the host's resources available to you, ENA enhanced networking, EBS-optimized by default, bare-metal (`.metal`) instance options, and **Nitro Enclaves** (isolated environments for processing sensitive data). Every current-generation instance runs on Nitro.
 - **AMI (Amazon Machine Image):** The template an instance is launched from: OS + pre-installed software + configuration + block device mapping (which volumes to attach). **Region-scoped**, but can be copied to other regions (e.g. for DR) and shared with other accounts or AWS Organizations. Sources: AWS-provided (Amazon Linux 2023, Ubuntu, Windows), Marketplace, or **custom "golden" AMIs** built with EC2 Image Builder or Packer. Baking dependencies into an AMI makes launches faster and more consistent than installing them at boot.
 - **Instance lifecycle (stop vs terminate vs hibernate):**
-  - **Stop** (EBS-backed only): the OS shuts down and the EBS volumes are kept. No compute charge while stopped, but you **still pay for EBS** (and Elastic IPs). On start, the instance usually lands on a **different physical host**, keeps its **private IP**, and gets a **new public IP** unless it has an Elastic IP. Instance store data is lost.
-  - **Terminate:** the instance is permanently deleted. The **root EBS volume is deleted by default** (`DeleteOnTermination=true`). Extra data volumes are kept by default, so check this flag to avoid losing data or paying for orphaned volumes. Use **termination protection** on critical instances.
-  - **Hibernate:** RAM contents are saved to the (encrypted) EBS root volume, and on start the instance **resumes where it left off** (processes and in-memory caches intact). Must be enabled at launch. Useful for apps with long warm-up times. ASG warm pools can use hibernated instances.
-  - **Reboot:** same host, same public IP, nothing is lost.
+    - **Stop** (EBS-backed only): the OS shuts down and the EBS volumes are kept. No compute charge while stopped, but you **still pay for EBS** (and Elastic IPs). On start, the instance usually lands on a **different physical host**, keeps its **private IP**, and gets a **new public IP** unless it has an Elastic IP. Instance store data is lost.
+    - **Terminate:** the instance is permanently deleted. The **root EBS volume is deleted by default** (`DeleteOnTermination=true`). Extra data volumes are kept by default, so check this flag to avoid losing data or paying for orphaned volumes. Use **termination protection** on critical instances.
+    - **Hibernate:** RAM contents are saved to the (encrypted) EBS root volume, and on start the instance **resumes where it left off** (processes and in-memory caches intact). Must be enabled at launch. Useful for apps with long warm-up times. ASG warm pools can use hibernated instances.
+    - **Reboot:** same host, same public IP, nothing is lost.
 - **Public IP vs Elastic IP vs private IP:** The **private IP** is fixed for the life of the instance and used inside the VPC. The auto-assigned **public IP** comes from an AWS pool and is **released on every stop/start**. An **Elastic IP** is a static public IPv4 address owned by your account that you can move between instances (all public IPv4 addresses are billed hourly since 2024, see §7). In production, avoid depending on instance IPs at all: put instances behind a **load balancer** or a **DNS name**.
 - **Key pairs & access:** A key pair (RSA or ED25519) is used for SSH to Linux, or to decrypt the Windows admin password. AWS keeps only the **public key** (placed in `~/.ssh/authorized_keys` at launch), and you download the **private `.pem` key once**. AWS can't recover it. Alternatives that avoid managing keys: **EC2 Instance Connect** (pushes a short-lived public key through an IAM-authorized API call) and **SSM Session Manager** (no inbound port 22 at all, IAM-controlled, sessions logged). Session Manager is the best-practice default.
 - **IAM roles & instance profiles:** The way an app on EC2 gets AWS permissions (e.g. read from S3) **without access keys on disk**. You attach an IAM role to the instance through an **instance profile** (a container for the role). AWS delivers **temporary credentials** through IMDS and **rotates them automatically**, and the AWS SDKs/CLI pick them up with no code changes. Never hard-code keys or put them in user data. Apply least privilege to the role.
@@ -165,13 +168,14 @@ Run it in an **Auto Scaling Group across at least 2–3 AZs**, behind an **ALB**
 **Purpose:** Elasticity (pay for what you need), self-healing, and AZ-balanced high availability.
 
 **Key concepts**
+
 - **Launch Template:** Versioned instance config (AMI, type, SG, user data, IAM profile). Launch Configurations are legacy.
 - **Min / Desired / Max** capacity.
 - **Scaling policies:**
-  - *Target tracking* — "keep average CPU at 50%" or ALB `RequestCountPerTarget` (most common, recommended).
-  - *Step scaling* — add N instances based on alarm breach size.
-  - *Scheduled* — known patterns (business hours).
-  - *Predictive* — ML forecasts daily/weekly cycles and pre-scales.
+    - *Target tracking* — "keep average CPU at 50%" or ALB `RequestCountPerTarget` (most common, recommended).
+    - *Step scaling* — add N instances based on alarm breach size.
+    - *Scheduled* — known patterns (business hours).
+    - *Predictive* — ML forecasts daily/weekly cycles and pre-scales.
 - **Health checks:** EC2 (status checks) or ELB (application health) — use ELB for web tiers.
 - **Lifecycle hooks:** Pause on launch/terminate (e.g. warm caches, drain connections, ship logs).
 - **Warm pools:** Pre-initialized stopped instances to cut scale-out time for slow-booting apps.
@@ -210,12 +214,13 @@ ASG distributes instances evenly across configured AZs. If an AZ fails, ELB heal
 **Purpose:** Run code without managing servers, scale to zero, pay only for execution — ideal for event-driven glue, APIs with variable traffic, and async processing.
 
 **Key concepts & limits**
+
 - Memory 128 MB–10 GB (CPU scales proportionally; ~1,769 MB = 1 vCPU), timeout **15 min max**, `/tmp` up to 10 GB.
 - Payload: 6 MB synchronous; asynchronous invocation payload was raised to 1 MB in 2025.
 - **Invocation models:**
-  - *Synchronous* (API Gateway, ALB, SDK `RequestResponse`) — caller handles errors.
-  - *Asynchronous* (S3, SNS, EventBridge) — Lambda queues internally, retries 2×, then **on-failure destination**/DLQ.
-  - *Event source mapping / poll-based* (SQS, Kinesis, DynamoDB Streams, MSK, Kafka) — Lambda polls and invokes with batches.
+    - *Synchronous* (API Gateway, ALB, SDK `RequestResponse`) — caller handles errors.
+    - *Asynchronous* (S3, SNS, EventBridge) — Lambda queues internally, retries 2×, then **on-failure destination**/DLQ.
+    - *Event source mapping / poll-based* (SQS, Kinesis, DynamoDB Streams, MSK, Kafka) — Lambda polls and invokes with batches.
 - **Cold start:** New execution environment (download code, start runtime, run init code). Mitigations: Provisioned Concurrency, **SnapStart** (Java, Python, .NET — snapshot of initialized environment), smaller packages, init outside handler, avoid VPC-heavy init (VPC cold start penalty was largely fixed in 2019 with Hyperplane ENIs).
 - **Concurrency:** Account default 1,000 per region (soft). *Reserved concurrency* = guaranteed and capped; *Provisioned concurrency* = pre-warmed environments.
 - **Layers:** Share libraries/runtimes across functions. **Container images** up to 10 GB.
@@ -253,11 +258,13 @@ Structured JSON logs to CloudWatch Logs (Powertools Logger with correlation IDs)
 ## 4. ECS, Fargate & ECR ⭐⭐
 
 **What they are:**
+
 - **ECS (Elastic Container Service):** AWS-native container orchestrator — simpler than Kubernetes, deeply integrated with IAM, ALB, CloudWatch.
 - **Fargate:** Serverless compute engine for containers (ECS and EKS) — no EC2 nodes to manage; you pay per vCPU/GB-second per task.
 - **ECR (Elastic Container Registry):** Private (and public) OCI image registry with image scanning, lifecycle policies, replication and pull-through cache.
 
 **Key concepts**
+
 - **Task definition:** Blueprint (images, CPU/memory, ports, env vars, secrets, IAM roles, log config).
 - **Task:** Running instance of a task definition. **Service:** Keeps N tasks running, integrates with ALB/NLB, handles rolling or blue/green deploys.
 - **Launch types / capacity providers:** EC2 (you manage instances, cheaper at scale, GPUs, daemon tasks) vs Fargate / Fargate Spot. **ECS Managed Instances** (2025) — AWS manages the EC2 fleet for you.
@@ -297,11 +304,12 @@ Reference Secrets Manager or SSM Parameter Store ARNs in the task definition `se
 **Purpose:** Run standard Kubernetes on AWS with AWS integrations (IAM, VPC networking, ELB, EBS/EFS).
 
 **Key concepts**
+
 - **Data plane options:**
-  - *Managed node groups* — AWS manages ASG lifecycle/updates of EC2 nodes.
-  - *Karpenter* — open-source, fast, just-in-time node provisioner; picks optimal instance types per pending pod requirements, consolidates underutilized nodes, handles Spot.
-  - *Fargate* — pod-per-microVM, no nodes (no DaemonSets, no GPUs).
-  - *EKS Auto Mode* (Dec 2024) — AWS manages nodes, Karpenter-based autoscaling, networking, storage, load balancing add-ons, and OS patching.
+    - *Managed node groups* — AWS manages ASG lifecycle/updates of EC2 nodes.
+    - *Karpenter* — open-source, fast, just-in-time node provisioner; picks optimal instance types per pending pod requirements, consolidates underutilized nodes, handles Spot.
+    - *Fargate* — pod-per-microVM, no nodes (no DaemonSets, no GPUs).
+    - *EKS Auto Mode* (Dec 2024) — AWS manages nodes, Karpenter-based autoscaling, networking, storage, load balancing add-ons, and OS patching.
 - **Networking:** *Amazon VPC CNI* gives pods real VPC IPs (watch IP exhaustion → prefix delegation, secondary CIDRs, IPv6).
 - **IAM for pods:** **IRSA** (IAM Roles for Service Accounts via OIDC) and the newer, simpler **EKS Pod Identity**.
 - **Access:** EKS **access entries** (API-based) replace the `aws-auth` ConfigMap.
@@ -339,6 +347,7 @@ Auto Mode offloads node management to AWS: it provisions EC2 nodes (Bottlerocket
 ## 6. App Runner & Elastic Beanstalk
 
 **What they are:**
+
 - **App Runner:** Fully managed service that builds and runs containerized web apps/APIs from source or an image — handles TLS, load balancing, autoscaling (incl. based on concurrent requests), and deployments. Minimal config.
 - **Elastic Beanstalk:** Older PaaS that provisions EC2, ASG, ELB, and monitoring from your code (Java, .NET, Node, Python, PHP, Ruby, Go, Docker). You keep access to the underlying resources.
 
@@ -372,6 +381,7 @@ You clone the environment (green), deploy the new version, test, then swap CNAME
 **Purpose:** Network isolation and control over how resources communicate with each other, the internet, and on-prem.
 
 **Key concepts**
+
 - **CIDR:** e.g. `10.0.0.0/16` (65,536 IPs). AWS reserves 5 IPs per subnet (first 4 + last). Plan non-overlapping CIDRs across VPCs/on-prem (essential for peering/TGW later).
 - **Subnets:** AZ-scoped. *Public* = route `0.0.0.0/0 → Internet Gateway`. *Private* = route to NAT Gateway for outbound only. *Isolated* = no internet route (DBs).
 - **Internet Gateway (IGW):** Horizontally scaled, HA gateway for public internet; performs 1:1 NAT for public IPs.
@@ -418,12 +428,13 @@ Use **VPC Reachability Analyzer** (static path analysis between source/destinati
 ## 8. VPC Connectivity: Peering, Transit Gateway, PrivateLink, Endpoints ⭐⭐
 
 **What they are:**
+
 - **VPC Peering:** 1:1 private connection between two VPCs (same/different accounts/regions). Non-transitive, no overlapping CIDRs, no bandwidth bottleneck, no hourly charge.
 - **Transit Gateway (TGW):** Regional hub router connecting thousands of VPCs, VPNs, and Direct Connect. Supports route tables for segmentation, inter-region peering, multicast. Charged per attachment hour + per GB.
 - **AWS PrivateLink:** Expose a service (behind an NLB) to other VPCs/accounts via **interface endpoints** — consumers see a private ENI in their own subnet. One-directional, works with overlapping CIDRs, no routing between networks.
 - **VPC Endpoints:**
-  - *Gateway endpoints* — S3 and DynamoDB only; route table entry; free.
-  - *Interface endpoints* — PrivateLink ENIs for most AWS services (and SaaS); per-hour + per-GB charge; supports endpoint policies & private DNS.
+    - *Gateway endpoints* — S3 and DynamoDB only; route table entry; free.
+    - *Interface endpoints* — PrivateLink ENIs for most AWS services (and SaaS); per-hour + per-GB charge; supports endpoint policies & private DNS.
 - **VPC Lattice:** Application-layer service networking across VPCs/accounts (service discovery, auth policies, routing) without managing network connectivity.
 - **Cloud WAN:** Global managed WAN using policy-defined segments across regions.
 
@@ -487,6 +498,7 @@ ALB nodes scale and change IPs, so you must use its DNS name. Workarounds: put *
 **What it is:** Highly available (100% SLA) managed DNS service + domain registration + health checking.
 
 **Key concepts**
+
 - **Hosted zones:** Public (internet) and private (associated with VPCs).
 - **Records:** A, AAAA, CNAME, MX, TXT, NS, SOA, CAA, and **Alias** (AWS extension — points to AWS resources like ALB, CloudFront, S3 website; works at zone apex; free queries).
 - **Routing policies:** Simple, **Weighted**, **Latency-based**, **Failover** (active-passive), **Geolocation**, **Geoproximity** (with bias, via Traffic Flow), **Multivalue answer**, **IP-based** (CIDR).
@@ -519,6 +531,7 @@ Client/resolver caching beyond TTL (some resolvers ignore TTL), long TTLs config
 **What it is:** AWS's global CDN with 600+ points of presence — caches content at edge locations close to users, and accelerates dynamic content over the AWS backbone.
 
 **Key concepts**
+
 - **Origins:** S3, ALB, EC2, API Gateway, any HTTP server, MediaPackage; origin groups for failover.
 - **Cache behaviors:** Path patterns with separate cache/origin request policies.
 - **Cache key & TTLs:** Cache policies define which headers/cookies/query strings are part of the cache key — fewer = higher hit ratio.
@@ -552,6 +565,7 @@ Use content-hashed filenames for JS/CSS (immutable, long TTL), and short TTL or 
 ## 12. Direct Connect, Site-to-Site VPN, Global Accelerator ⭐
 
 **What they are:**
+
 - **Site-to-Site VPN:** IPsec tunnels over the internet between on-prem (customer gateway) and AWS (virtual private gateway or TGW). Two tunnels for redundancy; ~1.25 Gbps per tunnel; quick to set up.
 - **Direct Connect (DX):** Dedicated private fiber connection from on-prem/colo to AWS (1/10/100/400 Gbps dedicated or hosted). Consistent latency, lower data-transfer-out cost, not encrypted by default (use MACsec or VPN over DX). Takes weeks to provision. **DX Gateway** connects to multiple regions/VPCs.
 - **Global Accelerator:** Two static anycast IPs that route user traffic onto the AWS global backbone at the nearest edge, then to regional endpoints (ALB, NLB, EC2, EIP). Fast failover (seconds), not DNS-dependent; works for TCP/UDP. No caching (unlike CloudFront).
@@ -582,6 +596,7 @@ CloudFront caches HTTP(S) content at the edge — best for static and cacheable 
 **Purpose:** Durable, cheap storage for files, backups, data lakes, static websites, logs, ML datasets, and increasingly as the foundation for analytics (Iceberg tables) and AI (vector storage).
 
 **Key concepts**
+
 - **Consistency:** Strong read-after-write consistency for all operations (since Dec 2020).
 - **Storage classes:** Standard → Intelligent-Tiering (auto-moves between tiers, no retrieval fees) → Standard-IA / One Zone-IA (infrequent, retrieval fee, 30-day min) → Glacier Instant Retrieval (ms access) → Glacier Flexible Retrieval (minutes–hours) → Glacier Deep Archive (12–48 h, cheapest). **S3 Express One Zone** — single-AZ, single-digit ms latency directory buckets for high-performance workloads.
 - **Lifecycle policies:** Transition/expire objects and old versions, abort incomplete multipart uploads.
@@ -624,6 +639,7 @@ S3 Vectors adds **vector buckets and vector indexes** natively in S3 — you sto
 ## 14. EBS, EFS, FSx ⭐⭐
 
 **What they are:**
+
 - **EBS (Elastic Block Store):** Network-attached block volumes for a single EC2 instance (Multi-Attach for io1/io2 in same AZ). AZ-scoped. Types: **gp3** (general SSD — baseline 3,000 IOPS/125 MB/s, independently provisionable IOPS & throughput, ~20% cheaper than gp2), **io2 Block Express** (up to 256k IOPS, 99.999% durability, databases), **st1** (throughput HDD — big data/logs), **sc1** (cold HDD). Snapshots are incremental and stored in S3; can be copied cross-region; Fast Snapshot Restore avoids lazy-loading latency.
 - **EFS (Elastic File System):** Managed NFS file system, multi-AZ, shared across thousands of instances/containers/Lambda, grows automatically. Performance modes and throughput modes (Elastic throughput recommended). Storage classes Standard/IA/Archive with lifecycle.
 - **FSx:** Managed third-party file systems: **FSx for Windows File Server** (SMB, AD), **FSx for Lustre** (HPC/ML, S3-linked, hundreds of GB/s), **FSx for NetApp ONTAP** (multi-protocol, snapshots, dedupe), **FSx for OpenZFS**.
@@ -650,6 +666,7 @@ Use **Elastic throughput** mode, parallelize I/O across threads/clients, increas
 ## 15. RDS & Aurora (incl. Aurora DSQL, RDS Proxy) ⭐⭐⭐
 
 **What they are:**
+
 - **RDS:** Managed relational databases — PostgreSQL, MySQL, MariaDB, Oracle, SQL Server, Db2. AWS handles provisioning, patching, backups, failover.
 - **Aurora:** AWS-built MySQL/PostgreSQL-compatible engine with a distributed storage layer: data replicated **6 ways across 3 AZs**, auto-grows to 128 TB (256 TB on newer versions), up to 15 low-lag read replicas sharing storage, fast failover (~30 s or less).
 - **Aurora Serverless v2:** Scales capacity in fine-grained ACUs in seconds; can scale to zero (auto-pause, 2024).
@@ -692,6 +709,7 @@ Enable **storage autoscaling** (with a max), investigate growth (bloat from dead
 **Purpose:** High-scale, predictable-latency workloads with known access patterns: user profiles, sessions, carts, gaming state, IoT, metadata, idempotency keys, leaderboards.
 
 **Key concepts**
+
 - **Primary key:** *Partition key* (hash) or *Partition key + Sort key* (composite). Items up to **400 KB**.
 - **Partitions:** Data distributed by hash of partition key; each partition supports ~**3,000 RCU / 1,000 WCU** and ~10 GB. **Adaptive capacity** shifts throughput to hot partitions, but a single hot key is still limited.
 - **Capacity modes:** *On-demand* (pay per request, instant scaling — default recommendation now, prices cut ~50% in late 2024) vs *Provisioned* (with auto scaling, cheaper for steady traffic, reserved capacity).
@@ -734,12 +752,14 @@ Default (multi-region eventual consistency): all replicas accept writes, replica
 ## 17. ElastiCache & MemoryDB (Redis / Valkey) ⭐⭐
 
 **What they are:**
+
 - **ElastiCache:** Managed in-memory cache — **Valkey** (open-source Redis fork, AWS-recommended, cheaper), **Redis OSS**, **Memcached**. Provisioned clusters or **ElastiCache Serverless**.
 - **MemoryDB:** Redis/Valkey-compatible **durable** in-memory **primary database** using a multi-AZ transactional log — microsecond reads, single-digit ms writes. Also supports **vector search**.
 
 **Key concepts:** Cluster mode (sharding across up to 500 shards), replicas & Multi-AZ auto-failover, eviction policies (`allkeys-lru`, `volatile-ttl`...), data structures (strings, hashes, sorted sets, streams, HyperLogLog, geo), Pub/Sub, persistence (RDB/AOF — not durable in ElastiCache), Global Datastore (cross-region replication).
 
 **Caching strategies:**
+
 - **Cache-aside (lazy loading):** App reads cache → on miss reads DB → populates cache. Simple; first request slow; possible stale data.
 - **Write-through:** Write to cache and DB together. Fresh cache; writes slower; caches unread data.
 - **Write-behind:** Write to cache, asynchronously flush to DB. Fast; risk of loss.
@@ -767,6 +787,7 @@ Sliding-window or token bucket using atomic operations: e.g. a sorted set per us
 ## 18. Purpose-built Data Services: Redshift, Athena, OpenSearch, Neptune, DocumentDB ⭐
 
 **What they are:**
+
 - **Redshift:** Columnar, MPP **data warehouse** for analytics (OLAP). Provisioned RA3 (compute/storage separation) or **Redshift Serverless**. Spectrum queries S3; zero-ETL integrations from Aurora/RDS/DynamoDB; data sharing across clusters.
 - **Athena:** Serverless **SQL on S3** (Trino/Presto engine), pay per TB scanned. Works with Glue Data Catalog, Iceberg tables. Optimize with Parquet/ORC, partitioning, compression.
 - **OpenSearch Service:** Managed OpenSearch (Elasticsearch fork) — full-text search, log analytics, observability, and **vector search** (k-NN for RAG). Provisioned or Serverless collections.
@@ -798,6 +819,7 @@ Managed, near-real-time replication from operational stores (Aurora MySQL/Postgr
 **What it is:** Fully managed message queue for decoupling producers and consumers. Pull-based, virtually unlimited throughput (Standard).
 
 **Key concepts**
+
 - **Standard queue:** Nearly unlimited TPS, **at-least-once** delivery, best-effort ordering → consumers must be idempotent.
 - **FIFO queue:** Exactly-once processing (5-minute deduplication window via dedup ID or content-based), strict ordering per **message group ID**; 300 TPS per API (3,000 with batching), high-throughput mode up to tens of thousands TPS.
 - **Visibility timeout:** After a consumer receives a message, it's hidden (default 30 s, max 12 h). If not deleted in time → visible again (reprocessed). Extend with `ChangeMessageVisibility` for long tasks.
@@ -836,6 +858,7 @@ SQS: queue — one consumer group pulls, buffering, retries, decoupling. SNS: pu
 **What it is:** Fully managed pub/sub messaging. Publishers send to a **topic**; SNS pushes to all subscribers.
 
 **Key concepts**
+
 - **Subscribers:** SQS, Lambda, HTTP/S endpoints, Firehose, email, SMS, mobile push.
 - **Standard topics:** At-least-once, best-effort ordering, very high throughput. **FIFO topics:** ordering + dedupe, only SQS FIFO subscribers.
 - **Message filtering:** Subscription filter policies on message attributes or body — subscribers receive only relevant messages.
@@ -868,6 +891,7 @@ Use an SNS **FIFO topic** with message group IDs and SQS FIFO queue subscribers.
 **What it is:** Serverless event bus for building event-driven applications — routes events from AWS services, your apps, and SaaS partners to targets based on rules.
 
 **Key concepts**
+
 - **Event buses:** Default (AWS service events), custom, partner (SaaS like Datadog, Zendesk, Stripe via partner sources).
 - **Rules:** Event pattern matching (content-based filtering) → up to 5 targets per rule (Lambda, SQS, SNS, Step Functions, Kinesis, API destinations, another bus...).
 - **Input transformation:** Reshape event before delivering.
@@ -901,6 +925,7 @@ Typical latency is low hundreds of ms; throughput is limited by `PutEvents` quot
 ## 22. Kinesis & MSK ⭐⭐
 
 **What they are:**
+
 - **Kinesis Data Streams (KDS):** Real-time data streaming with **shards** (provisioned) or on-demand mode. Each shard: 1 MB/s or 1,000 records/s in, 2 MB/s out (shared) or 2 MB/s per consumer with **Enhanced Fan-Out**. Ordering per partition key within a shard. Retention 24 h default up to 365 days — **replayable**.
 - **Amazon Data Firehose:** Fully managed delivery to S3, Redshift, OpenSearch, Splunk, HTTP, Iceberg tables — with buffering, batching, compression, format conversion (Parquet), Lambda transforms. Near-real-time (buffer intervals).
 - **Managed Service for Apache Flink:** Stateful stream processing (windows, joins, aggregations).
@@ -930,6 +955,7 @@ Clients → API Gateway/ALB → Kinesis Data Streams (partition key = sessionId)
 **What it is:** Serverless workflow orchestration using state machines defined in **Amazon States Language (ASL)** (JSON), with a visual designer (Workflow Studio).
 
 **Key concepts**
+
 - **Standard workflows:** Up to 1 year, **exactly-once** execution, full execution history, priced per state transition. For long-running, auditable business processes.
 - **Express workflows:** Up to 5 minutes, high volume (100k+/s), **at-least-once** (async) / at-most-once (sync), priced per execution & duration. For high-throughput event processing.
 - **States:** Task, Choice, Parallel, **Map** (incl. **Distributed Map** — process millions of S3 objects with up to 10,000 parallel child executions), Wait, Pass, Succeed, Fail.
@@ -970,6 +996,7 @@ Orchestration: central coordinator, explicit flow, easy to see state/debug, good
 | Cost/latency | Higher | ~70% cheaper, lower latency | Per message + connection minutes |
 
 **Key concepts**
+
 - **Endpoint types:** Edge-optimized, Regional, Private (via VPC interface endpoint).
 - **Integrations:** Lambda proxy, HTTP, AWS service (direct to SQS/DynamoDB/Step Functions without Lambda), mock, **VPC Link** to NLB/ALB/Cloud Map.
 - **Auth:** IAM (SigV4), Cognito user pools, Lambda authorizers (token/request, with caching), JWT authorizers (HTTP API), mTLS, resource policies.
@@ -1031,15 +1058,16 @@ A way to combine multiple source GraphQL APIs owned by different teams into one 
 **What it is:** Global service controlling **who** (authentication) can do **what** on **which resources** under **which conditions** (authorization) in AWS.
 
 **Key concepts**
+
 - **Principals:** Root user (lock away, MFA, no access keys), IAM users (avoid for humans — use Identity Center), **roles** (temporary credentials via STS — preferred for everything), federated identities, AWS services.
 - **Policies (JSON):** `Effect`, `Action`, `Resource`, `Condition`, `Principal` (resource-based only).
-  - *Identity-based* (attached to user/group/role) — managed (AWS/customer) or inline.
-  - *Resource-based* (S3 bucket policy, KMS key policy, SQS/SNS policy, Lambda resource policy, role **trust policy**).
-  - *Permission boundaries* — max permissions an identity can have (delegated admin).
-  - *SCPs / RCPs* (Organizations) — account-level guardrails.
-  - *Session policies* — further restrict an assumed-role session.
+    - *Identity-based* (attached to user/group/role) — managed (AWS/customer) or inline.
+    - *Resource-based* (S3 bucket policy, KMS key policy, SQS/SNS policy, Lambda resource policy, role **trust policy**).
+    - *Permission boundaries* — max permissions an identity can have (delegated admin).
+    - *SCPs / RCPs* (Organizations) — account-level guardrails.
+    - *Session policies* — further restrict an assumed-role session.
 - **Policy evaluation logic:** Default implicit deny → **explicit Deny anywhere wins** → must be allowed by SCP **and** RCP **and** permission boundary **and** session policy **and** (identity policy **or** resource policy, for same-account).
-  - Cross-account: need allow on **both** sides (identity policy in caller account AND resource policy/trust in target account).
+    - Cross-account: need allow on **both** sides (identity policy in caller account AND resource policy/trust in target account).
 - **STS:** `AssumeRole`, `AssumeRoleWithWebIdentity` (OIDC — EKS IRSA, GitHub Actions), `AssumeRoleWithSAML`, `GetSessionToken`. `ExternalId` prevents confused-deputy in third-party access.
 - **Conditions:** `aws:PrincipalOrgID`, `aws:SourceIp`, `aws:SourceVpce`, `aws:RequestedRegion`, `aws:MultiFactorAuthPresent`, `aws:PrincipalTag`/`aws:ResourceTag` (**ABAC**), `aws:SourceArn`/`aws:SourceAccount` (confused deputy protection for services).
 - **Tools:** IAM Access Analyzer (external access findings, unused access, policy validation, policy generation from CloudTrail), credential reports, last-accessed data, IAM Roles Anywhere (for on-prem workloads with X.509 certs).
@@ -1047,6 +1075,7 @@ A way to combine multiple source GraphQL APIs owned by different teams into one 
 ### Interview Questions
 
 **Q1. Walk through IAM policy evaluation logic.** ⭐⭐⭐
+
 1. Start with implicit deny. 2. Evaluate all applicable policies; if any **explicit Deny** matches → deny. 3. Organizations **SCPs** (and RCPs for resources) must allow. 4. Resource-based policies — within the same account, an allow in a resource policy can grant access by itself. 5. Identity-based policy must allow. 6. **Permission boundary** must allow (if set). 7. **Session policy** must allow (if used). Effective permission = intersection of guardrails, union of identity + resource grants (same account). Cross-account requires allows on both sides.
 
 **Q2. How does cross-account access work?** ⭐⭐⭐
@@ -1072,6 +1101,7 @@ Start with roles per workload (never shared), use AWS managed policies only to b
 ## 27. AWS Organizations, SCPs, RCPs, Control Tower ⭐⭐
 
 **What they are:**
+
 - **AWS Organizations:** Centrally manage multiple accounts — **Organizational Units (OUs)**, consolidated billing (volume discounts, shared RIs/SPs), policies.
 - **SCPs (Service Control Policies):** Guardrails limiting the **maximum** permissions for principals in member accounts (do not grant; don't affect the management account; affect root user of member accounts).
 - **RCPs (Resource Control Policies, Nov 2024):** Guardrails on **resources** (S3, STS, KMS, SQS, Secrets Manager...) — e.g. ensure no resource in the org can be accessed by identities outside the org (data perimeter).
@@ -1101,10 +1131,11 @@ Opinionated, automated landing zone setup (log archive & audit accounts, org-wid
 ## 28. IAM Identity Center & Cognito ⭐⭐
 
 **What they are:**
+
 - **IAM Identity Center (successor to AWS SSO):** Workforce identity — single sign-on for **employees** to multiple AWS accounts and business apps. Connects to an external IdP (Okta, Entra ID, Google) via SAML + SCIM provisioning or uses its own directory. **Permission sets** define roles provisioned into accounts. Provides short-lived CLI credentials (`aws sso login`). Trusted identity propagation for analytics/AI services (e.g. Q Business).
 - **Amazon Cognito:** Customer identity (CIAM) for **your app's end users**.
-  - *User Pools:* user directory + authentication (sign-up/sign-in, MFA, social/SAML/OIDC federation, hosted UI/managed login, passwordless/passkeys), issues **JWTs** (ID, access, refresh tokens). Lambda triggers for customization.
-  - *Identity Pools (Federated Identities):* exchange tokens (from User Pools, social, SAML) for **temporary AWS credentials** to call AWS services directly (e.g. upload to S3 from mobile app), including guest access.
+    - *User Pools:* user directory + authentication (sign-up/sign-in, MFA, social/SAML/OIDC federation, hosted UI/managed login, passwordless/passkeys), issues **JWTs** (ID, access, refresh tokens). Lambda triggers for customization.
+    - *Identity Pools (Federated Identities):* exchange tokens (from User Pools, social, SAML) for **temporary AWS credentials** to call AWS services directly (e.g. upload to S3 from mobile app), including guest access.
 
 ### Interview Questions
 
@@ -1128,10 +1159,11 @@ Fetch the JWKS from `https://cognito-idp.{region}.amazonaws.com/{userPoolId}/.we
 ## 29. KMS, Secrets Manager, SSM Parameter Store ⭐⭐
 
 **What they are:**
+
 - **KMS (Key Management Service):** Create and control cryptographic keys (FIPS 140-3 validated HSMs). Integrated with almost every AWS service for encryption at rest.
-  - Key types: **AWS owned**, **AWS managed** (`aws/s3`, can't edit policy), **customer managed (CMK)** — full control of key policy, rotation, grants. Symmetric (default) and asymmetric/HMAC keys. Multi-Region keys. External key store (XKS) / CloudHSM custom key store.
-  - **Envelope encryption:** KMS generates a **data key** (`GenerateDataKey`) → plaintext data key encrypts data locally → encrypted data key stored alongside data → to decrypt, KMS decrypts the data key. Keeps large data out of KMS (4 KB limit on direct `Encrypt`), reduces latency/cost.
-  - Key policies (resource policy — required), grants (temporary delegations), automatic rotation (yearly or custom 90 days–7 years; old material retained).
+    - Key types: **AWS owned**, **AWS managed** (`aws/s3`, can't edit policy), **customer managed (CMK)** — full control of key policy, rotation, grants. Symmetric (default) and asymmetric/HMAC keys. Multi-Region keys. External key store (XKS) / CloudHSM custom key store.
+    - **Envelope encryption:** KMS generates a **data key** (`GenerateDataKey`) → plaintext data key encrypts data locally → encrypted data key stored alongside data → to decrypt, KMS decrypts the data key. Keeps large data out of KMS (4 KB limit on direct `Encrypt`), reduces latency/cost.
+    - Key policies (resource policy — required), grants (temporary delegations), automatic rotation (yearly or custom 90 days–7 years; old material retained).
 - **Secrets Manager:** Store, retrieve, and **automatically rotate** secrets (DB credentials, API keys) with Lambda rotation functions (built-in for RDS/Aurora/Redshift/DocumentDB); cross-region replication; resource policies; ~$0.40/secret/month.
 - **SSM Parameter Store:** Hierarchical config and secrets storage (`/app/prod/db/url`). Standard (free, 4 KB) and Advanced tiers (8 KB, policies like expiry). `SecureString` encrypted with KMS. No native rotation.
 
@@ -1199,6 +1231,7 @@ AWS Config rule (e.g. `s3-bucket-public-read-prohibited`) → automatic remediat
 ## 31. Verified Permissions & Verified Access
 
 **What they are:**
+
 - **Amazon Verified Permissions (AVP):** Managed fine-grained **authorization** service for *your applications*, using the open-source **Cedar** policy language (RBAC + ABAC + ReBAC). Your app calls `IsAuthorized(principal, action, resource, context)`; policies are managed centrally, versioned and analyzable.
 - **AWS Verified Access:** **Zero-trust** access to corporate applications (HTTP and, now, non-HTTP like SSH/RDP/databases) **without a VPN** — every request is evaluated against identity (IdP) and device posture (CrowdStrike, Jamf, etc.) policies written in Cedar.
 
@@ -1233,6 +1266,7 @@ Store Cedar policies in Git, run unit tests with the Cedar CLI/SDK against fixtu
 **What it is:** AWS's native monitoring and observability service: metrics, logs, alarms, dashboards, events, application monitoring.
 
 **Key concepts**
+
 - **Metrics:** Namespaces/dimensions; standard (1-min, many services 5-min basic for EC2) vs detailed; **custom metrics** (PutMetricData or **Embedded Metric Format** from logs); high resolution (1 s). Metric math, anomaly detection, Metrics Insights (SQL).
 - **Alarms:** Threshold or anomaly-based; states OK/ALARM/INSUFFICIENT_DATA; `M out of N` datapoints; **composite alarms** to reduce noise; actions to SNS, ASG, EC2, SSM, Lambda.
 - **Logs:** Log groups/streams, retention policies (default *never expire* — set it!), **Logs Insights** query language, metric filters, subscription filters (to Lambda/Kinesis/Firehose/OpenSearch), Live Tail, data protection (PII masking), Infrequent Access log class, centralized cross-account logging.
@@ -1269,6 +1303,7 @@ The three pillars correlated by trace ID: metrics (RED: rate, errors, duration p
 ## 33. X-Ray, ADOT, Managed Prometheus & Grafana ⭐
 
 **What they are:**
+
 - **AWS X-Ray:** Distributed tracing — traces, segments/subsegments, service map, sampling rules, annotations (indexed) vs metadata. Now accepts **OpenTelemetry** natively (OTLP endpoint) and is integrated into CloudWatch (Transaction Search, Application Signals). The X-Ray SDKs/daemon are moving to maintenance in favor of OpenTelemetry.
 - **ADOT (AWS Distro for OpenTelemetry):** AWS-supported OTel distribution (collector + SDKs/auto-instrumentation) to send traces/metrics/logs to X-Ray, CloudWatch, Managed Prometheus, or third parties.
 - **Amazon Managed Service for Prometheus (AMP):** Serverless, Prometheus-compatible metrics storage & PromQL queries; scrape with ADOT/agentless collectors on EKS.
@@ -1298,6 +1333,7 @@ Inject trace ID and span ID into every structured log line (OTel log correlation
 **What it is:** AWS's set of best practices and design principles for evaluating and improving cloud architectures, organized into **six pillars**, with a free Well-Architected Tool and specialized **Lenses** (Serverless, SaaS, Generative AI, Machine Learning, Container Build, Financial Services...).
 
 **The 6 pillars**
+
 1. **Operational Excellence** — IaC, small reversible changes, observability, runbooks, learn from failures.
 2. **Security** — strong identity foundation, traceability, defense in depth, encrypt everywhere, automate security, prepare for incidents.
 3. **Reliability** — automatic recovery, test recovery procedures, scale horizontally, stop guessing capacity, manage change via automation.
@@ -1327,6 +1363,7 @@ A system is statically stable if it continues to operate correctly during a depe
 ## 35. High Availability & Disaster Recovery ⭐⭐⭐
 
 **Key definitions**
+
 - **High Availability (HA):** Keep the system running through component/AZ failures (typically multi-AZ, automatic).
 - **Disaster Recovery (DR):** Recover from large-scale events (region outage, data corruption, ransomware, human error).
 - **RTO (Recovery Time Objective):** Max acceptable downtime.
@@ -1368,6 +1405,7 @@ Serial: roughly 0.9995 × 0.9995 ≈ 99.90% (plus the LB). Increase with redunda
 ## 36. Multi-Region & Cell-Based Architecture ⭐⭐
 
 **What it is:**
+
 - **Multi-region:** Deploying workloads in two or more AWS regions for DR, lower latency to global users, or data residency.
 - **Cell-based architecture:** Partition the workload into multiple independent, identical copies (**cells**), each serving a subset of customers, with a thin **routing layer** mapping customers → cell. Failures (bad deployment, poison request, noisy neighbor) are contained to one cell. AWS itself uses this widely.
 - **Shuffle sharding:** Assign each customer to a random combination of resources so two customers rarely share all the same resources — limits blast radius from a single bad customer.
@@ -1398,6 +1436,7 @@ With 8 workers and simple sharding into 4 shards of 2 workers, a poison customer
 ### 37A. Architecture Styles: Monolith vs Microservices vs Serverless vs Event-Driven ⭐⭐⭐
 
 **What they are:**
+
 - **Monolith (incl. modular monolith):** One deployable unit containing all business capabilities, usually one database. A *modular monolith* enforces clear internal module boundaries while still deploying as one unit. On AWS: EC2/ASG, Beanstalk, a single ECS service.
 - **Microservices:** The system is split into small, independently deployable services, each owning one business capability (a *bounded context*) and **its own data store**. Services talk over APIs (sync) or events (async). On AWS: ECS/EKS/Lambda per service, API Gateway/ALB, a database per service, Cloud Map/Service Connect/VPC Lattice for discovery.
 - **Serverless:** A way of *running* code (not a decomposition style): no servers to manage, scale-to-zero, pay-per-use, event-triggered. On AWS: Lambda, API Gateway, DynamoDB, S3, SQS/SNS, EventBridge, Step Functions, Fargate, Aurora Serverless.
@@ -1417,6 +1456,7 @@ These are **not mutually exclusive**: a typical modern AWS system is *microservi
 | Main risks | Slow deploys, scaling limits, "big ball of mud" | **Distributed monolith**, network failures, data consistency | Cold starts, limits (15 min), vendor lock-in, cost at sustained high load | Hard to trace flows, duplicates, out-of-order events, schema evolution |
 
 **Key concepts to know**
+
 - **Bounded context / Domain-Driven Design (DDD):** Service boundaries follow business capabilities, not technical layers.
 - **Database per service:** No shared tables. Share data via APIs or events.
 - **Sync vs async communication:** REST/gRPC (simple, immediate answer, temporal coupling) vs events/queues (resilient, decoupled, eventually consistent).
@@ -1451,6 +1491,7 @@ Give up distributed ACID transactions (two-phase commit doesn't scale and couple
 ### 37B. Distributed System Patterns on AWS ⭐⭐⭐
 
 **Patterns frequently asked**
+
 - **Idempotency:** Same request applied multiple times has the same effect. Idempotency keys stored in DynamoDB with conditional writes; Powertools idempotency utility.
 - **Retries with exponential backoff + jitter:** Avoid retry storms; AWS SDKs have adaptive/standard retry modes; set **timeouts** everywhere; use **retry budgets/token buckets**.
 - **Circuit breaker:** Stop calling a failing dependency, fail fast, probe for recovery (half-open).
@@ -1492,6 +1533,7 @@ Timeouts on every call (shorter than callers' timeouts), retries with backoff/ji
 **Tools:** Cost Explorer, **AWS Budgets** (alerts/actions), **Cost and Usage Report (CUR 2.0) / Data Exports** + Athena/QuickSight, Cost Anomaly Detection, **Compute Optimizer** (rightsizing EC2/EBS/Lambda/ECS/RDS), Trusted Advisor, **Cost Optimization Hub**, Savings Plans/RI recommendations, cost allocation **tags**, Cost Categories, Billing Conductor, Pricing Calculator.
 
 **Main levers**
+
 1. **Right-size** (Compute Optimizer), turn off non-prod off-hours (Instance Scheduler).
 2. **Pricing models:** Savings Plans/RIs for baseline, Spot for flexible.
 3. **Modernize:** Graviton, serverless, managed services, gp3, Aurora I/O-Optimized when I/O-heavy.
@@ -1522,6 +1564,7 @@ Choose the smallest model meeting quality (model routing/cascades), **prompt cac
 ## 39. Migration Strategies (The 7 Rs) ⭐
 
 **The 7 Rs**
+
 1. **Retire** — decommission what's no longer needed.
 2. **Retain** — keep on-prem for now (compliance, recent investment, not ready).
 3. **Rehost** ("lift and shift") — move VMs as-is (AWS Application Migration Service — MGN).
@@ -1558,6 +1601,7 @@ An agentic AI service (2025) that automates large-scale modernization: mainframe
 **What it is:** Security and compliance split: **AWS is responsible for security "OF" the cloud** (physical data centers, hardware, network, hypervisor, managed service infrastructure); **the customer is responsible for security "IN" the cloud** (data, IAM, OS patching on EC2, application security, network configuration, encryption choices).
 
 The line shifts by service type:
+
 - **IaaS (EC2):** Customer patches guest OS, configures firewall/SGs, installs agents, manages data.
 - **Containers (ECS on EC2 vs Fargate):** Fargate shifts host OS patching to AWS.
 - **Managed/abstracted (S3, DynamoDB, Lambda):** AWS manages OS/platform; customer manages data, IAM, encryption settings, code.
@@ -1587,6 +1631,7 @@ More responsibility shifts to AWS (no OS/runtime management), but new customer r
 **What it is:** AWS-native **Infrastructure as Code** — declarative JSON/YAML templates defining resources; CloudFormation provisions them as **stacks**, managing dependencies, ordering, updates and rollbacks.
 
 **Key concepts**
+
 - **Template sections:** Parameters, Mappings, Conditions, Resources (only required section), Outputs, Transform (SAM/macros).
 - **Intrinsic functions:** `!Ref`, `!GetAtt`, `!Sub`, `!Join`, `!If`, `!ImportValue`, `!FindInMap`.
 - **Change sets:** Preview changes before applying (watch for **Replacement: True**).
@@ -1624,6 +1669,7 @@ CloudFormation: AWS-native, managed state (no backend to manage), rollback on fa
 **What it is:** **Cloud Development Kit** — define infrastructure in general-purpose languages (TypeScript, Python, Java, C#, Go). CDK **synthesizes** CloudFormation templates and deploys them.
 
 **Key concepts**
+
 - **Constructs:** Building blocks. **L1** (`Cfn*` — 1:1 CloudFormation resources), **L2** (curated, sensible defaults, helper methods like `bucket.grantRead(fn)`), **L3 / patterns** (multi-resource patterns, e.g. `ApplicationLoadBalancedFargateService`).
 - **App → Stacks → Constructs** tree; **Stages** for environments.
 - **Bootstrapping:** `cdk bootstrap` creates S3/ECR assets and deployment roles per account/region.
@@ -1680,6 +1726,7 @@ It bypasses full CloudFormation deployments for code-only changes, updating Lamb
 ## 44. CodePipeline, CodeBuild, CodeDeploy ⭐
 
 **What they are:**
+
 - **CodePipeline:** Managed CI/CD orchestration — stages (Source → Build → Test → Deploy) with actions; V2 pipelines support triggers on git tags/branches/file paths, variables, stage-level conditions and automatic rollback.
 - **CodeBuild:** Managed build service running `buildspec.yml` in containers (or Lambda compute, reserved fleets, GPU); pay per build minute; can act as **self-hosted GitHub Actions runners**.
 - **CodeDeploy:** Automated deployments to EC2/on-prem, Lambda, and ECS with in-place or **blue/green**, traffic shifting (canary/linear/all-at-once), lifecycle hooks (`appspec.yml`), and alarm-based automatic rollback.
@@ -1715,13 +1762,14 @@ Enable caching (local Docker layer cache, S3 cache for dependencies), use larger
 **Purpose:** Access state-of-the-art models securely inside your AWS account boundary (data isn't used to train models, stays in region unless you opt into cross-region inference, private connectivity via PrivateLink), with built-in tools for RAG, agents, guardrails, evaluation, and customization.
 
 **Key concepts**
+
 - **APIs:** `InvokeModel` (model-specific payloads), **`Converse` / `ConverseStream`** (unified, model-agnostic chat API with tool use, system prompts, multimodal input — preferred), streaming responses, OpenAI-compatible endpoints for some models, Bedrock API keys for quick starts (IAM SigV4 preferred).
 - **Inference options:**
-  - *On-demand* — pay per input/output token.
-  - *Cross-region inference profiles* (geo, e.g. `us.`/`eu.` prefixes, and *global*) — route requests across regions for higher throughput/resilience.
-  - *Provisioned Throughput* — reserved model units for consistent high volume (required for some custom models).
-  - *Batch inference* — async jobs from S3, ~50% cheaper.
-  - *Service tiers* (Priority / Standard / Flex) — trade latency priority vs price.
+    - *On-demand* — pay per input/output token.
+    - *Cross-region inference profiles* (geo, e.g. `us.`/`eu.` prefixes, and *global*) — route requests across regions for higher throughput/resilience.
+    - *Provisioned Throughput* — reserved model units for consistent high volume (required for some custom models).
+    - *Batch inference* — async jobs from S3, ~50% cheaper.
+    - *Service tiers* (Priority / Standard / Flex) — trade latency priority vs price.
 - **Prompt caching:** Cache long, repeated prompt prefixes (system prompts, documents, tool definitions) → lower latency and cost on cache hits.
 - **Intelligent Prompt Routing:** Routes requests between models in a family (e.g. smaller vs larger) based on predicted quality/cost.
 - **Model customization:** Fine-tuning (labeled data), continued pre-training (unlabeled domain data), **reinforcement fine-tuning**, **distillation**, **Custom Model Import** (bring your own open-weight model weights), Bedrock Marketplace (100+ specialized models on managed endpoints).
@@ -1761,6 +1809,7 @@ Prompt engineering first: cheapest, fastest iteration (instructions, few-shot, s
 **What it is:** Fully managed **Retrieval-Augmented Generation** — connects FMs to your data sources, handling ingestion, parsing, chunking, embedding, vector storage, retrieval, and prompt augmentation with citations.
 
 **Key concepts**
+
 - **Data sources:** S3, web crawler, Confluence, SharePoint, Salesforce, custom connectors (direct ingestion API); sync jobs for incremental updates.
 - **Parsing:** Default text parsing, **foundation-model parsing** or **Bedrock Data Automation** for complex PDFs (tables, figures, images).
 - **Chunking strategies:** Fixed-size (with overlap), **hierarchical** (parent/child — retrieve small chunks, return larger parent context), **semantic** (split by meaning), none (one doc per chunk), or **custom Lambda** chunking (e.g. LangChain/LlamaIndex splitters).
@@ -1803,6 +1852,7 @@ Schedule or event-trigger **sync jobs** (S3 event → EventBridge → Lambda `St
 **What it is:** Managed capability to build **agents** that use an FM to reason, plan multi-step tasks, call APIs (**action groups**), query Knowledge Bases, and maintain conversation context — configured rather than coded.
 
 **Key concepts**
+
 - **Instructions:** Natural-language role and behavior.
 - **Action groups:** Tools defined via OpenAPI schema or function details, executed by a Lambda function (or **return of control** to your application).
 - **Knowledge base association** for RAG.
@@ -1878,6 +1928,7 @@ Trace every step (model calls with token counts/latency, tool calls with inputs/
 **What it is:** Configurable safeguards applied to model **inputs and outputs** to implement responsible AI policies — usable with any Bedrock model, Agents, Knowledge Bases, and via the standalone **`ApplyGuardrail` API** for any model (including self-hosted or third-party).
 
 **Policies**
+
 - **Content filters:** Hate, insults, sexual, violence, misconduct, and **prompt attacks** (jailbreaks, prompt injection) with configurable strengths; text and image.
 - **Denied topics:** Natural-language topic definitions to block (e.g. "investment advice").
 - **Word filters:** Profanity and custom word lists.
@@ -1908,6 +1959,7 @@ To apply the same centrally governed safety policy to any model (self-hosted on 
 ## 50. Bedrock Evaluations, Model Distillation, Prompt Management, Flows ⭐
 
 **What they are:**
+
 - **Bedrock Evaluations:** Evaluate models and RAG systems — *automatic* (accuracy, robustness, toxicity with built-in/custom datasets), **LLM-as-a-judge** (correctness, completeness, faithfulness, helpfulness, harmfulness, custom metrics), *human evaluation* (your team or AWS-managed workforce), **RAG evaluation** for Knowledge Bases or any RAG source (retrieval: context relevance/coverage; generation: correctness, faithfulness, citation precision).
 - **Model Distillation:** Uses a larger "teacher" model to generate responses for your prompts, then fine-tunes a smaller "student" model — achieving close-to-teacher accuracy for your use case at much lower cost/latency.
 - **Prompt Management:** Create, version, and share prompts with variables, model/inference config, and compare variants; reference prompt versions by ARN from apps/flows.
@@ -1938,6 +1990,7 @@ Flows: low-code, GenAI-centric pipelines (prompt chaining, conditions, KB lookup
 **What it is:** Amazon's own family of foundation models available on Bedrock, focused on strong price-performance.
 
 **Family (as of late 2025)**
+
 - **Understanding models:** Nova **Micro** (text-only, lowest latency/cost), **Lite** (multimodal: text, image, video input; low cost), **Pro** (balanced accuracy/speed/cost), **Premier** (most capable, also a teacher for distillation). **Nova 2** generation (re:Invent 2025): Nova 2 Lite (reasoning with adjustable thinking), Nova 2 Pro, Nova 2 Omni (multimodal input & output), Nova 2 Sonic.
 - **Creative models:** Nova **Canvas** (image generation/editing), Nova **Reel** (video generation).
 - **Speech:** Nova **Sonic** — real-time speech-to-speech conversational model (voice agents) with tool use.
@@ -1970,6 +2023,7 @@ Understanding (LLM/multimodal) models take text/images/video and produce text (a
 **What it is:** AWS's **open-source** SDK (Python, and TypeScript) for building AI agents with a **model-driven** approach: you give the model a prompt and tools, and the model's reasoning drives the loop (plan → call tools → reflect) instead of hand-coded workflows. Used internally at AWS (e.g. Q Developer, Kiro, AWS Glue features).
 
 **Key concepts**
+
 - **Agent = model + tools + prompt.** Tools defined with a `@tool` decorator on Python functions (docstring → description), pre-built tools, or any **MCP server**.
 - **Model providers:** Bedrock (default), Anthropic, OpenAI, LiteLLM, Ollama, Llama API, etc.
 - **Multi-agent patterns:** Agents-as-tools, **Swarm** (self-organizing team), **Graph** (deterministic DAG), **Workflow**; **A2A** (Agent2Agent protocol) support.
@@ -2016,6 +2070,7 @@ Deploy to AgentCore Runtime (session isolation, scaling) or Lambda/Fargate; pers
 **What it is:** AWS's generative AI assistant for software development and AWS operations — in IDEs (VS Code, JetBrains, Visual Studio, Eclipse), the command line, the AWS Console, chat apps (Slack/Teams), and GitHub/GitLab integrations.
 
 **Capabilities**
+
 - Inline code suggestions and chat in IDE; **agentic coding** (multi-file feature implementation, test generation, documentation, code review) with MCP support.
 - **CLI agent** (Q Developer CLI — evolved into the **Kiro CLI** in late 2025): agentic coding and AWS operations in the terminal.
 - **Security scanning** and auto-fix suggestions.
@@ -2047,6 +2102,7 @@ Use enterprise tiers with contractual guarantees (content not used for service i
 **What it is:** AWS's **agentic IDE** (preview July 2025, GA November 2025; built on Code OSS/VS Code base) plus **Kiro CLI**, centered on **spec-driven development** — turning prompts into structured requirements, design, and tasks before code is written — aiming to move from "vibe coding" to production-quality software.
 
 **Key concepts**
+
 - **Specs:** For a feature, Kiro generates `requirements.md` (user stories with acceptance criteria in **EARS** notation — "WHEN … THE SYSTEM SHALL …"), `design.md` (architecture, data models, interfaces, sequence diagrams), and `tasks.md` (sequenced implementation tasks linked to requirements). Specs live in the repo and stay in sync with code.
 - **Steering files:** `.kiro/steering/*.md` — persistent project context (tech stack, conventions, product goals) included in agent interactions.
 - **Agent hooks:** Event-driven automations triggered by IDE events (file save/create/delete, manual) — e.g. update tests when a component changes, update docs, run security checks.
@@ -2076,6 +2132,7 @@ Q Developer: assistant across IDE, console and AWS operations, strong AWS knowle
 ## 55. AWS Frontier Agents (DevOps Agent, Security Agent, Kiro Autonomous Agent)
 
 **What they are:** A class of autonomous, long-running AI agents announced at re:Invent 2025 (preview) that work for hours/days on behalf of teams, with scale and persistent context:
+
 - **AWS DevOps Agent:** "Always-on" on-call engineer — when an alarm/incident fires, it investigates autonomously across telemetry (CloudWatch, Datadog, Dynatrace, New Relic, Splunk), code repos and CI/CD (GitHub, GitLab), and ticketing (ServiceNow, PagerDuty), builds a topology of your application, identifies probable root cause, coordinates in Slack, and recommends mitigations plus longer-term prevention improvements.
 - **AWS Security Agent:** Reviews design documents and code/PRs against your organization's security requirements, and performs on-demand context-aware **penetration testing** of applications.
 - **Kiro autonomous agent:** Works independently on development tasks across multiple repositories (bug triage, features, upgrades), maintains context across sessions, learns from team feedback, and opens PRs for review.
@@ -2104,6 +2161,7 @@ Assign well-scoped tickets with clear acceptance criteria; agent works on branch
 **What it is:** **Model Context Protocol (MCP)** is an open protocol (introduced by Anthropic) standardizing how AI applications (clients — IDEs, agents, chat apps) connect to external tools and data (**servers**) — "USB-C for AI tools". Servers expose **tools** (actions), **resources** (data), and **prompts**. Transports: stdio (local) and Streamable HTTP (remote), with OAuth-based auth for remote servers.
 
 **AWS MCP offerings**
+
 - **Open-source AWS MCP servers** (`awslabs/mcp` on GitHub): AWS Documentation, AWS API (call AWS CLI-style operations), CDK, Terraform, CloudFormation, Cost Analysis/Billing, CloudWatch, EKS, ECS, Lambda tool, DynamoDB, Aurora/RDS, Bedrock Knowledge Bases retrieval, Serverless/SAM, IAM, diagram generation, and more.
 - **AWS Knowledge MCP Server:** Remote, AWS-hosted server providing up-to-date docs, API references, blogs and best practices.
 - **AgentCore Gateway:** Turn your own APIs/Lambda into MCP tools; **AgentCore Runtime** can host MCP servers.
@@ -2156,6 +2214,7 @@ Adoption (weekly active users), answer helpfulness feedback (thumbs up/down), de
 **What it is:** AWS's fully managed platform to **build, train, tune, deploy and monitor** machine learning models (renamed **SageMaker AI** in Dec 2024). The broader "next generation" **Amazon SageMaker** is the unified data + analytics + AI platform with **SageMaker Unified Studio** (single environment for EMR, Glue, Athena, Redshift, Bedrock, and SageMaker AI) and **SageMaker Lakehouse** (Iceberg-compatible unified access to S3 and Redshift data).
 
 **Key capabilities**
+
 - **Develop:** Studio (JupyterLab, Code Editor), notebooks, Data Wrangler, Feature Store, Ground Truth (labeling), **managed MLflow** (experiment tracking).
 - **Train:** Managed training jobs (any framework, built-in algorithms), **managed Spot training** with checkpoints (up to ~90% savings), distributed training libraries, automatic model tuning (hyperparameter optimization), **HyperPod** (resilient, self-healing clusters for large-scale FM training/fine-tuning with Slurm or EKS orchestration, task governance).
 - **JumpStart:** Hub of pre-trained/open-weight models (Llama, Mistral, DeepSeek, etc.) deployable/fine-tunable in a few clicks.
@@ -2187,6 +2246,7 @@ Persistent, managed clusters for distributed training of large models over weeks
 ## 59. DevOps Guru & CodeGuru
 
 **What they are:**
+
 - **Amazon DevOps Guru:** ML-powered **AIOps** service that analyzes CloudWatch metrics, logs, events, CloudTrail and Config to detect **operational anomalies** (e.g. Lambda latency spike, DynamoDB throttling, RDS performance issues with DevOps Guru for RDS), groups related anomalies into **insights**, and recommends remediation. Coverage defined by CloudFormation stacks/tags.
 - **Amazon CodeGuru:** *Reviewer* (ML-based code review for Java/Python — security and quality issues) and *Profiler* (runtime performance and cost profiling of applications, identifies expensive lines of code). Note: AWS is consolidating these capabilities — code security scanning lives in **Amazon Inspector code security** and **Q Developer/Kiro**; CodeGuru Reviewer stopped accepting new repository associations, so check status before recommending it.
 
@@ -2212,6 +2272,7 @@ Detect (CloudWatch alarm / DevOps Guru insight / Config rule) → EventBridge �
 ## 60. Trainium & Inferentia
 
 **What they are:** AWS-designed ML accelerator chips offering better price-performance than comparable GPUs for many workloads.
+
 - **AWS Trainium:** Training (and increasingly inference). **Trn1** (Trainium1), **Trn2** instances and **Trn2 UltraServers** (64 chips interconnected via NeuronLink), **Trainium3** (3 nm, re:Invent 2025, Trn3 UltraServers). Used for large-scale training (e.g. Anthropic's Project Rainier cluster).
 - **AWS Inferentia:** Inference-optimized. **Inf2** (Inferentia2) supports large models with high throughput and low cost per inference.
 - **AWS Neuron SDK:** Compiler, runtime, and libraries integrating with PyTorch (via PyTorch/XLA and native support) and JAX, Hugging Face Optimum Neuron, vLLM Neuron support, NxD (distributed training/inference libraries). Available on EC2, EKS, ECS, SageMaker AI and HyperPod.
@@ -2240,6 +2301,7 @@ Use **capacity blocks** or SageMaker **flexible training plans** to reserve acce
 These combine many services and are increasingly common in senior interviews.
 
 **Q1. Design an enterprise RAG chatbot over internal documents.** ⭐⭐⭐
+
 - **Ingestion:** Documents in S3/SharePoint/Confluence → Bedrock Knowledge Bases (FM/Data Automation parsing for PDFs with tables, hierarchical chunking, Titan/Cohere embeddings) → OpenSearch Serverless (hybrid search) or S3 Vectors for cost; metadata (department, ACL groups, updated date). Sync via EventBridge-triggered ingestion jobs.
 - **Query path:** Client → CloudFront + WAF → API Gateway (Cognito/IdP JWT) → Lambda/ECS orchestrator → Guardrails input check → query rewrite → KB `Retrieve` with **user-ACL metadata filters** → rerank → prompt with instructions + context (prompt caching for system prompt) → Claude/Nova via `ConverseStream` → Guardrails output (PII masking, contextual grounding) → stream answer with citations.
 - **State:** Conversation history in DynamoDB (TTL).
