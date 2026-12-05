@@ -118,6 +118,12 @@ Each section explains **what the service is, why it exists, key concepts, real-w
 
 **Uses:** Web/app servers, batch processing, GPU training/inference, self-managed databases, CI runners, Windows workloads.
 
+**Terms**
+
+| Term | Short description |
+|---|---|
+| **Spot interruption** | AWS reclaims a **Spot instance** (spare EC2 capacity at up to ~90% off) when it needs the capacity back. You get a **2-minute warning** via instance metadata and an EventBridge event (sometimes earlier via a *rebalance recommendation*). Handle it by draining/checkpointing work, using many instance types and AZs, and running only stateless or fault-tolerant workloads on Spot. |
+
 ### Interview Questions
 
 **Q1. How do you choose between On-Demand, Savings Plans, Reserved Instances and Spot?** ⭐⭐⭐
@@ -215,18 +221,94 @@ ASG distributes instances evenly across configured AZs. If an AZ fails, ELB heal
 
 **Key concepts & limits**
 
-- Memory 128 MB–10 GB (CPU scales proportionally; ~1,769 MB = 1 vCPU), timeout **15 min max**, `/tmp` up to 10 GB.
-- Payload: 6 MB synchronous; asynchronous invocation payload was raised to 1 MB in 2025.
-- **Invocation models:**
-    - *Synchronous* (API Gateway, ALB, SDK `RequestResponse`) — caller handles errors.
-    - *Asynchronous* (S3, SNS, EventBridge) — Lambda queues internally, retries 2×, then **on-failure destination**/DLQ.
-    - *Event source mapping / poll-based* (SQS, Kinesis, DynamoDB Streams, MSK, Kafka) — Lambda polls and invokes with batches.
-- **Cold start:** New execution environment (download code, start runtime, run init code). Mitigations: Provisioned Concurrency, **SnapStart** (Java, Python, .NET — snapshot of initialized environment), smaller packages, init outside handler, avoid VPC-heavy init (VPC cold start penalty was largely fixed in 2019 with Hyperplane ENIs).
-- **Concurrency:** Account default 1,000 per region (soft). *Reserved concurrency* = guaranteed and capped; *Provisioned concurrency* = pre-warmed environments.
-- **Layers:** Share libraries/runtimes across functions. **Container images** up to 10 GB.
-- **Lambda@Edge / CloudFront Functions:** Code at the edge.
-- **Function URLs:** Built-in HTTPS endpoint without API Gateway.
-- **Newer (2025):** *Lambda Managed Instances* (run Lambda on EC2 capacity you choose, for steady high-volume workloads with EC2 pricing) and *durable functions* (checkpointed, long-running multi-step workflows in code).
+*1. How a function runs: the execution environment lifecycle*
+
+- Each request runs inside an **execution environment**: a Firecracker micro-VM with your runtime (e.g. Node.js), your code and any layers. One environment handles **one request at a time**; 50 concurrent requests need 50 environments.
+- **Init phase:** download code, start the runtime, run code **outside the handler** (imports, SDK clients, DB connections, config loading). Limited to 10 s for on-demand functions. Since Aug 2025 the init phase is billed like the rest of the invocation.
+- **Invoke phase:** runs your `handler(event, context)` for each request; billed per ms of duration.
+- **Freeze / thaw:** after the handler returns, the environment is **frozen** (no CPU, timers and background work stop). The next request may **thaw and reuse** it — a *warm start* — so anything created outside the handler is reused (connections, caches, `/tmp` files).
+- **Shutdown:** idle environments are discarded after minutes to hours (not guaranteed). Never rely on in-memory or `/tmp` state surviving — treat every invocation as possibly the first.
+
+*2. Cold starts*
+
+- A **cold start** = a request that needs a new environment (first request, scale-up, after a deploy, after idle). It adds the init phase to latency: typically ~100–500 ms for Node.js/Python, 1–several seconds for Java/.NET with heavy frameworks.
+- Only a small share of requests in steady traffic are cold, but they hit **p99 latency** and bursty traffic.
+- **Measure:** `Init Duration` in the `REPORT` log line (only present on cold starts).
+- **Reduce:**
+    - Smaller packages: bundle and tree-shake (esbuild), import only the SDK clients you use (`@aws-sdk/client-dynamodb`, not the whole SDK), lazy-load rarely used modules.
+    - Initialize clients **outside** the handler so warm invocations reuse them.
+    - More memory = more CPU = faster init.
+    - **SnapStart** (Java, Python, .NET): Lambda snapshots the initialized environment at publish time and restores from it — watch for uniqueness (random seeds, unique IDs) and stale connections after restore.
+    - **Provisioned concurrency** for latency-critical paths (see below).
+- VPC cold starts are no longer a big factor: since 2019 Lambda uses shared **Hyperplane ENIs** created when the function is configured, not per invocation.
+
+*3. Resources: memory, CPU, timeout, storage*
+
+- **Memory:** 128 MB – 10,240 MB in 1 MB steps. It's the **only performance knob**: CPU and network bandwidth scale with memory (~1,769 MB = 1 full vCPU, up to 6 vCPUs at 10 GB).
+- Raising memory often makes a function **cheaper**, not dearer: cost = memory × duration, so if doubling memory halves duration, cost stays the same and latency drops. Tune with **AWS Lambda Power Tuning** (a Step Functions tool that tries different memory sizes).
+- **Timeout:** default 3 s, max **15 min (900 s)**. Set it close to real need — a long timeout on a hung call keeps billing and holds concurrency. API Gateway in front times out at 29 s by default anyway.
+- **`/tmp` ephemeral storage:** 512 MB default, up to 10 GB. Per environment, survives warm starts, never shared across environments. For lasting or shared files use S3 or EFS (Lambda can mount EFS).
+- **Architecture:** `x86_64` or `arm64` (**Graviton**) — arm64 is ~20% cheaper per GB-second with similar or better performance; a near-free win for Node.js/Python if native dependencies support arm.
+
+*4. Payload and package limits*
+
+- **Request/response payload:** 6 MB for synchronous calls; 1 MB for asynchronous events (raised from 256 KB in 2025). Larger files → upload/download directly to S3 with **presigned URLs** and pass only the S3 key.
+- **Response streaming** (Function URLs and API Gateway, Node.js natively): send the response in chunks — larger responses and faster time-to-first-byte, useful for LLM token streaming and big downloads.
+- **Deployment package:** 50 MB zipped (direct upload), **250 MB unzipped** including layers; **container images up to 10 GB** (when you need big dependencies like ML libraries).
+- **Layers:** up to 5 per function; share libraries, runtimes or extensions across functions, versioned independently. They count toward the 250 MB limit.
+- **Environment variables:** 4 KB total. Put secrets in Secrets Manager / SSM Parameter Store (cache them with the Parameters & Secrets extension or Powertools) — not in plain env vars.
+
+*5. Invocation models (how a function gets called)*
+
+- **Synchronous** — API Gateway, ALB, Function URLs, Cognito triggers, SDK `Invoke` with `RequestResponse`:
+    - The caller waits for the result. **Lambda doesn't retry** — the caller gets the error and decides (API Gateway returns 502/500 to the client).
+- **Asynchronous** — S3 events, SNS, EventBridge, SDK `Invoke` with `Event`:
+    - Lambda puts the event in an **internal queue** and returns `202` immediately.
+    - On error it **retries 2 times** by default (configurable 0–2), with backoff; events can wait up to 6 hours (*maximum event age*).
+    - After retries fail, send the event to an **on-failure destination** (SQS, SNS, EventBridge, another Lambda, S3) or a DLQ — destinations are preferred because they include error details. **On-success destinations** let you chain without code.
+- **Event source mapping (poll-based)** — SQS, Kinesis, DynamoDB Streams, MSK / self-managed Kafka, Amazon MQ, DocumentDB:
+    - Lambda runs **pollers** that read the source and invoke your function with **batches** (batch size + batching window).
+    - **SQS:** a failed batch becomes visible again after the visibility timeout; use `ReportBatchItemFailures` to retry only failed messages; the DLQ is configured on the queue; `MaximumConcurrency` caps how many functions consume at once.
+    - **Kinesis / DynamoDB Streams:** ordered per shard; a failing batch **blocks the shard** until it succeeds or expires — use *bisect batch on error*, *maximum retry attempts*, and an on-failure destination; `ParallelizationFactor` (up to 10) processes a shard with multiple invocations; watch `IteratorAge`.
+    - Filtering: **event filtering** on the mapping drops events you don't care about before invoking (and before billing).
+- **Idempotency:** async and poll-based sources are **at-least-once**, so the same event can arrive twice — make handlers idempotent (Powertools idempotency utility with DynamoDB).
+
+*6. Concurrency and scaling*
+
+- **Concurrency** = number of requests being handled at the same moment ≈ requests per second × average duration in seconds (e.g. 200 RPS × 0.5 s = 100).
+- **Account limit:** 1,000 concurrent executions per Region by default (soft — request an increase; new accounts may start lower).
+- **Scaling rate:** each function can add **1,000 execution environments every 10 seconds**, independent of other functions. Beyond the limit, requests are **throttled**: sync callers get `429 TooManyRequestsException`; async and poll-based sources retry automatically.
+- **Reserved concurrency:** guarantees a function N concurrency **and** caps it at N; free. Use it to protect a downstream (DB, third-party API) or to stop a noisy function from starving others. Setting it to 0 disables the function (an emergency stop).
+- **Provisioned concurrency:** keeps N environments **initialized and warm** → no cold starts for those N; you pay for them while they exist. Configure on a version/alias; scale it on a schedule or with Application Auto Scaling (e.g. raise before business hours).
+
+*7. Versions, aliases and deployment*
+
+- **`$LATEST`** is the editable code; **publishing** creates an immutable, numbered **version** (code + config snapshot).
+- **Aliases** (`prod`, `staging`) point to a version — callers use the alias ARN, so deploying = moving the alias.
+- **Weighted aliases** split traffic between two versions (e.g. 90/10) → **canary and linear deployments** with **CodeDeploy**, which shifts traffic gradually and rolls back automatically on CloudWatch alarms. SAM sets this up with `DeploymentPreference`.
+- Infrastructure as code: **SAM**, **CDK**, Serverless Framework or Terraform — never click-ops for production functions.
+
+*8. Permissions and networking*
+
+- **Execution role** (IAM role the function **assumes**): what the function can call — e.g. `dynamodb:PutItem` on one table. Keep it least-privilege, one role per function.
+- **Resource-based policy:** who can **invoke** the function — e.g. API Gateway, S3, SNS or another account.
+- **VPC access:** attach the function to private subnets to reach RDS, ElastiCache or internal services. It then has **no internet access** unless the subnets route through a **NAT gateway**; reach AWS services privately via **VPC endpoints** (gateway endpoints for S3/DynamoDB are free). Don't put a function in a VPC unless it needs private resources.
+
+*9. Pricing*
+
+- **Requests:** ~$0.20 per million. **Duration:** ~$0.0000166667 per GB-second on x86 (less on arm64), billed per 1 ms.
+- Free tier: 1M requests + 400,000 GB-seconds per month.
+- Extra costs: provisioned concurrency, ephemeral storage above 512 MB, data transfer, and the services around it (API Gateway, NAT gateway, CloudWatch Logs — logs are often a surprising share of the bill).
+- Lambda is cheap for **spiky or low-volume** traffic; at **sustained high utilization** containers (Fargate/ECS on EC2) or Lambda Managed Instances usually cost less.
+
+*10. Related features*
+
+- **Function URLs:** a built-in HTTPS endpoint for one function — auth `AWS_IAM` or `NONE`, CORS, response streaming. No throttling, usage plans, WAF or custom domains on their own (put CloudFront in front); good for webhooks and simple internal endpoints.
+- **Lambda@Edge vs CloudFront Functions:** both run code at CloudFront. *CloudFront Functions* — JavaScript only, sub-millisecond, viewer request/response only, very cheap: header rewrites, redirects, simple auth checks. *Lambda@Edge* — Node.js/Python, up to 5 s (viewer) / 30 s (origin), network and body access: auth with external calls, dynamic origin selection, image transforms.
+- **Extensions:** processes running alongside the function (via layers) for monitoring, secrets caching and telemetry — e.g. Datadog, the Parameters & Secrets extension, CloudWatch Lambda Insights.
+- **Recursive loop detection:** Lambda detects and stops infinite loops (e.g. a function writing to the SQS queue or SNS topic that triggers it) after about 16 iterations.
+- **Lambda Managed Instances** (2025): run functions on EC2 instances you choose (still managed by Lambda) — one environment can handle many requests at once, EC2-style pricing; for steady, high-volume workloads.
+- **Durable functions** (2025): write long-running, multi-step workflows in normal code; Lambda **checkpoints** progress and replays after waits or failures, so a workflow can pause for human approval or wait for days without paying for idle time — a code-first alternative to Step Functions.
 
 **Uses:** REST/GraphQL backends, S3 file processing, stream processing, cron jobs (EventBridge Scheduler), webhooks, glue between services, chatbot/tool backends for AI agents.
 
@@ -253,6 +335,129 @@ Each concurrent Lambda environment opens its own connection, so a spike of 1,000
 **Q7. How do you observe and debug Lambda in production?** ⭐⭐
 Structured JSON logs to CloudWatch Logs (Powertools Logger with correlation IDs), metrics (`Errors`, `Throttles`, `Duration`, `ConcurrentExecutions`, `IteratorAge` for streams), embedded metric format for custom metrics, **X-Ray / OpenTelemetry** tracing across services, CloudWatch Lambda Insights for memory/CPU, and Application Signals for SLOs. Alarm on throttles and iterator age — they're early signals of backpressure.
 
+**Q8. You have an Express (Node.js) API running on a server. What must change to deploy it on Lambda?** ⭐⭐⭐
+The business logic (routes, validation, services) stays the same; the **edges** change, because Lambda runs short-lived, stateless instances that can be frozen between requests and discarded at any time.
+
+*Three ways to run it:*
+
+1. **Wrap Express with `serverless-http`** (smallest change): export the app from `app.js`, keep `local.js` with `app.listen()` for local runs, and add a Lambda entry point. Route everything with an API Gateway `/{proxy+}` route.
+
+    ```js
+    // lambda.js  (handler = lambda.handler)
+    const serverless = require('serverless-http');
+    module.exports.handler = serverless(require('./app'));
+    ```
+
+2. **AWS Lambda Web Adapter** (no code change): add the adapter layer (or one line in a Dockerfile); the app keeps calling `app.listen(PORT)` and the adapter forwards each Lambda event to it as an HTTP request.
+3. **Native handlers** (rewrite): `export const handler = async (event) => ({ statusCode: 200, body: JSON.stringify(data) })`, one per route or one with its own routing. Fastest cold starts and smallest bundle; worth it only for new or performance-critical code.
+
+*What must change whichever way you choose:*
+
+| On a server you can… | On Lambda | Do instead |
+|---|---|---|
+| Keep state in memory (`let todos = []`) | Each instance has its own memory and is discarded → data lost or inconsistent | **DynamoDB** (no connection pool), or SQL via RDS Proxy |
+| Open a DB pool at startup | Up to 1,000 concurrent instances each open connections → DB exhausted | Create clients **outside the handler** (reused while warm); RDS Proxy for SQL |
+| Write files to local disk | Only `/tmp` is writable, and it's temporary | **S3** with presigned uploads (6 MB sync request limit) |
+| Run `setInterval` / in-process cron | Instance is frozen between requests → timers don't run | **EventBridge Scheduler** invoking a function |
+| Do work after sending the response | Instance can freeze right after the response | `await` everything before returning, or push to **SQS** |
+| Hold WebSockets / long requests | API Gateway's 29 s default timeout, no persistent connections | API Gateway WebSocket API, or return `202` and process async |
+| Keep sessions in memory / sticky sessions | No shared memory between instances | Stateless **JWT** (Cognito / JWT authorizer), or sessions in DynamoDB/Redis |
+| Read config from a `.env` file | No `.env` file on Lambda | Lambda environment variables; Secrets Manager / SSM for secrets |
+
+*Example — a todo API:* `Client → API Gateway (HTTP API, JWT authorizer) → Lambda (Express + serverless-http) → DynamoDB (PK userId, SK todoId)`, defined and deployed with **SAM**, the Serverless Framework, or **CDK**.
+
+*Trade-off to mention:* one Express app behind `/{proxy+}` (a "Lambdalith") is the fastest migration and keeps cold starts shared across routes; splitting into one function per route gives finer-grained scaling, IAM permissions and metrics, at the cost of more to deploy and manage.
+
+**Q9. How do you handle multiple routes (list, get, create, update, delete) in a single Lambda?** ⭐⭐
+Point every API Gateway route at the same function (or one catch-all `ANY /{proxy+}` route) and **route inside the function**. With HTTP API (payload 2.0) the event carries `routeKey` (e.g. `"PUT /todos/{id}"`, already matched by API Gateway), `requestContext.http.method`, `rawPath`, `pathParameters`, `queryStringParameters` and `body` (a string to `JSON.parse`).
+
+*Native route table (no framework):*
+
+```js
+const routes = {
+  'GET /todos':         listTodos,
+  'GET /todos/{id}':    getTodo,
+  'POST /todos':        createTodo,
+  'PUT /todos/{id}':    updateTodo,
+  'DELETE /todos/{id}': deleteTodo,
+};
+
+export const handler = async (event) => {
+  const route = routes[event.routeKey];
+  if (!route) return { statusCode: 404, body: JSON.stringify({ message: 'Not found' }) };
+  try {
+    return await route({
+      userId: event.requestContext.authorizer?.jwt?.claims?.sub, // from the JWT authorizer
+      id: event.pathParameters?.id,
+      query: event.queryStringParameters ?? {},
+      body: event.body ? JSON.parse(event.body) : {},
+    });
+  } catch (err) {
+    console.error(err);
+    return { statusCode: 500, body: JSON.stringify({ message: 'Internal error' }) };
+  }
+};
+```
+
+Each handler returns `{ statusCode, headers, body }`. Adding an endpoint = adding one entry to the table.
+
+*Or use a router:* Express + `serverless-http` (`app.get('/todos/:id', ...)`), or lighter Lambda-friendly routers such as **Hono** (`hono/aws-lambda`) or **Middy** with `@middy/http-router`.
+
+*One function for all routes vs one per route:*
+
+| | One Lambda, many routes | One Lambda per route |
+|---|---|---|
+| Cold starts | Fewer — every route warms the same instances | Each function has its own cold starts |
+| Deploy | One function to build and deploy | Many functions and configs |
+| IAM | One role needs every permission (read **and** delete) | Least privilege per route (`GET` → read-only) |
+| Scaling | One concurrency setting for all routes | Separate per route |
+| Monitoring | Metrics are mixed; need per-route logs | Per-route metrics for free |
+| Package size | Grows with every route | Each stays small |
+
+*Rule of thumb:* **one Lambda per resource** (all `/todos` routes together) for CRUD services; split out a route when it needs different memory/timeout, separate scaling, or tighter permissions (e.g. a heavy export endpoint or an admin-only delete).
+
+**Q10. How do you deploy a Docker container image to Lambda?** ⭐⭐
+Lambda supports **OCI/Docker container images up to 10 GB**, pulled from **Amazon ECR**. Lambda doesn't run Docker — it unpacks the image into its usual Firecracker micro-VM, so the function still behaves like any Lambda (invoked per request, auto-scaled, frozen between requests, 15-minute max). The image just replaces the 250 MB zip as the packaging format.
+
+*Flow:* `Dockerfile → docker build → push to ECR → Lambda function (package type: Image)`
+
+1. **Dockerfile from an AWS base image** (includes the runtime and the Runtime Interface Client):
+
+    ```dockerfile
+    FROM public.ecr.aws/lambda/nodejs:22
+    COPY package*.json ${LAMBDA_TASK_ROOT}/
+    RUN npm ci --omit=dev
+    COPY src/ ${LAMBDA_TASK_ROOT}/
+    CMD ["index.handler"]
+    ```
+
+2. **Test locally** with the Runtime Interface Emulator built into AWS base images:
+
+    ```bash
+    docker build --platform linux/arm64 --provenance=false -t todo-api .
+    docker run -p 9000:8080 todo-api
+    curl -X POST http://localhost:9000/2015-03-31/functions/function/invocations -d '{}'
+    ```
+
+3. **Push to ECR:** `aws ecr create-repository`, `docker login` with `aws ecr get-login-password`, then `docker tag` and `docker push` to `<account-id>.dkr.ecr.<region>.amazonaws.com/todo-api`.
+4. **Create the function:** `aws lambda create-function --package-type Image --code ImageUri=<ecr-uri> --role <role-arn> --architectures arm64`. To redeploy: push, then `aws lambda update-function-code --image-uri <ecr-uri>`. With **SAM**: `PackageType: Image` plus `Metadata: { Dockerfile, DockerContext }`, then `sam build && sam deploy`.
+
+*Existing Express app:* use a normal Node image and add the **Lambda Web Adapter** (`COPY --from=public.ecr.aws/awsguru/aws-lambda-adapter:<version> /lambda-adapter /opt/extensions/lambda-adapter`); the app keeps calling `app.listen(PORT)`. With any other non-AWS base image, install the **Runtime Interface Client** (`aws-lambda-ric` for Node.js).
+
+*Gotchas:*
+
+| Gotcha | Fix |
+|---|---|
+| `docker buildx` adds provenance attestations → Lambda rejects the image | Build with `--provenance=false` |
+| Image built for the wrong CPU (arm64 on an Apple Silicon Mac, function is x86) | `--platform` must match the function's `--architectures` |
+| Image must be in **ECR**, not Docker Hub | Private ECR repo in the same Region |
+| Filesystem is **read-only** except `/tmp` | Write temporary files only to `/tmp` |
+| **Layers don't work** with image functions | Put dependencies in the image |
+| Pushing a new `:latest` doesn't update the function | Run `update-function-code`; Lambda locks to the image digest at deploy time |
+| It's still Lambda: 15-min max, one request per environment, no privileged mode or Docker-in-Docker | Long-running servers → ECS/Fargate |
+
+*Zip or image?* **Image** when dependencies exceed 250 MB (PyTorch, pandas, `ffmpeg`, headless Chrome), when you need OS packages or native binaries, or when CI is already built around Docker/ECR. **Zip** for small Node.js/Python functions — simpler deploys, layers, and **automatic runtime patching** (with images you must rebuild to pick up base-image security patches). Cold starts are usually similar: Lambda caches the image and loads only the parts it needs, though a very large image can be slower on its first cold start.
+
 ---
 
 ## 4. ECS, Fargate & ECR ⭐⭐
@@ -274,6 +479,13 @@ Structured JSON logs to CloudWatch Logs (Powertools Logger with correlation IDs)
 - **Deployments:** Rolling (min healthy %/max %), circuit breaker with auto rollback, **native blue/green** (added 2025) or CodeDeploy blue/green.
 
 **Uses:** Microservices, APIs, background workers, batch jobs (ECS scheduled tasks), migrating Docker Compose apps.
+
+**Terms**
+
+| Term | Short description |
+|---|---|
+| **OCI image** | A container image in the **Open Container Initiative** standard format — the vendor-neutral spec Docker images follow. Any OCI-compliant tool can build, store or run it (Docker, Podman, containerd, ECR, Lambda). "Docker image" and "OCI image" are effectively the same thing today. |
+| **Pull-through cache** | An **ECR** feature that caches images from an upstream registry (Docker Hub, ECR Public, Quay, GitHub Container Registry, Kubernetes registry) in your private ECR. First pull fetches and stores the image; later pulls come from your ECR — avoids Docker Hub rate limits, speeds up pulls, enables scanning, keeps traffic inside AWS (saves NAT cost). |
 
 ### Interview Questions
 
@@ -318,6 +530,15 @@ Reference Secrets Manager or SSM Parameter Store ARNs in the task definition `se
 - **Upgrades:** One minor version at a time; standard support ~14 months, then paid extended support.
 
 **Uses:** Large microservice platforms, internal developer platforms, ML/LLM inference on GPUs (vLLM, KServe), batch with Kueue/Volcano, hybrid via EKS Anywhere/Hybrid Nodes.
+
+**Terms**
+
+| Term | Short description |
+|---|---|
+| **Karpenter** | Open-source Kubernetes **node autoscaler** (created by AWS, mainly used on EKS). When pods can't be scheduled, it launches right-sized EC2 instances directly within seconds, choosing from many instance types (including Spot), and removes or replaces underused nodes to cut cost. Faster and more flexible than Cluster Autoscaler, which only scales pre-defined node groups. |
+| **Kueue** | Kubernetes-native **job queueing** system (a Kubernetes SIG project). Decides **when** batch/ML/AI jobs may start, based on quotas, priorities and fair sharing between teams — holds jobs in a queue until capacity is free, then lets them run. |
+| **Volcano** | CNCF **batch scheduler** for Kubernetes, built for AI/ML, big data and HPC. Adds **gang scheduling** (all pods of a job start together or none do — needed for distributed training), queues, fair share and GPU-aware placement. |
+| **OIDC** | **OpenID Connect** — an identity layer on top of OAuth 2.0 that proves **who a user or workload is** with a signed JWT (*ID token*) from a trusted identity provider (Cognito, Okta, Google, GitHub). On AWS: sign-in (Cognito, IAM Identity Center), **IRSA** (EKS pods assume IAM roles via the cluster's OIDC provider), and **keyless CI/CD** (GitHub Actions assumes an IAM role via OIDC — no stored access keys). |
 
 ### Interview Questions
 
@@ -1072,6 +1293,12 @@ A way to combine multiple source GraphQL APIs owned by different teams into one 
 - **Conditions:** `aws:PrincipalOrgID`, `aws:SourceIp`, `aws:SourceVpce`, `aws:RequestedRegion`, `aws:MultiFactorAuthPresent`, `aws:PrincipalTag`/`aws:ResourceTag` (**ABAC**), `aws:SourceArn`/`aws:SourceAccount` (confused deputy protection for services).
 - **Tools:** IAM Access Analyzer (external access findings, unused access, policy validation, policy generation from CloudTrail), credential reports, last-accessed data, IAM Roles Anywhere (for on-prem workloads with X.509 certs).
 
+**Terms**
+
+| Term | Short description |
+|---|---|
+| **ARN** | **Amazon Resource Name** — the unique ID of any AWS resource, used in IAM policies and API calls. Format: `arn:partition:service:region:account-id:resource`, e.g. `arn:aws:s3:::my-bucket` or `arn:aws:lambda:us-east-1:123456789012:function:todo-api`. |
+
 ### Interview Questions
 
 **Q1. Walk through IAM policy evaluation logic.** ⭐⭐⭐
@@ -1642,6 +1869,12 @@ More responsibility shifts to AWS (no OS/runtime management), but new customer r
 - **Custom resources** (Lambda-backed) and the **CloudFormation Registry** (resource types, modules, **hooks** for proactive compliance checks), Guard (policy-as-code).
 - **IaC generator:** generate templates from existing resources; resource import.
 
+**Terms**
+
+| Term | Short description |
+|---|---|
+| **IaC** | **Infrastructure as Code** — defining infrastructure (VPCs, servers, databases, IAM) in **code files** in Git instead of clicking in the console. Tools: Terraform/OpenTofu, CloudFormation, AWS CDK, SAM, Pulumi. Gives repeatable environments, code review, history, drift detection and automated deploys via CI/CD. |
+
 ### Interview Questions
 
 **Q1. What is a change set and why use it in production?** ⭐
@@ -1731,6 +1964,12 @@ It bypasses full CloudFormation deployments for code-only changes, updating Lamb
 - **CodeBuild:** Managed build service running `buildspec.yml` in containers (or Lambda compute, reserved fleets, GPU); pay per build minute; can act as **self-hosted GitHub Actions runners**.
 - **CodeDeploy:** Automated deployments to EC2/on-prem, Lambda, and ECS with in-place or **blue/green**, traffic shifting (canary/linear/all-at-once), lifecycle hooks (`appspec.yml`), and alarm-based automatic rollback.
 - (CodeCommit was closed to new customers in 2024 — use GitHub/GitLab/Bitbucket via CodeConnections. CodeArtifact provides package repositories — npm, PyPI, Maven.)
+
+**Terms**
+
+| Term | Short description |
+|---|---|
+| **Blue-green deployment** | Two identical environments: *blue* runs the current version, *green* gets the new one. Test green, then **switch all traffic** to it (load balancer, DNS, or CodeDeploy/ECS); rollback = switch back. Near-zero downtime, but double capacity during the switch, and database schema changes must work with both versions. |
 
 ### Interview Questions
 

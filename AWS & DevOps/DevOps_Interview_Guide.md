@@ -193,16 +193,41 @@ Each section covers **what it is, why it exists, key concepts and uses**, follow
 
 **Key concepts**
 
-- **Processes:** PID, parent/child, `fork`/`exec`, process states (R, S, D — uninterruptible I/O wait, Z — zombie), PID 1 responsibilities (reaping zombies, handling signals).
-- **Signals:** `SIGTERM` (15, graceful — can be caught), `SIGKILL` (9, cannot be caught), `SIGINT` (Ctrl+C), `SIGHUP` (reload config), `SIGCHLD`.
-- **File descriptors:** Everything is a file — sockets, pipes, files. stdin/stdout/stderr = 0/1/2. Limits via `ulimit -n`.
-- **Permissions:** `rwx` for user/group/other, octal (`chmod 755`), setuid/setgid/sticky bit, ownership (`chown`), capabilities (`CAP_NET_BIND_SERVICE`) instead of full root.
-- **systemd:** Units, services, `systemctl start/enable/status`, `journalctl -u svc`, restart policies, timers (cron replacement).
-- **cgroups & namespaces (the basis of containers):** *Namespaces* isolate what a process can **see** (pid, net, mnt, uts, ipc, user, cgroup). *cgroups* limit what it can **use** (CPU, memory, I/O, PIDs). cgroup v2 is now standard.
-- **Memory:** RSS vs virtual memory, page cache, swap, OOM killer (`oom_score`), `free -m` ("available" matters, not "free").
-- **Load average:** Number of runnable + uninterruptible tasks averaged over 1/5/15 min — compare to CPU count.
+- **Processes:** Every running program is a process with a unique **PID** and a parent (PPID).
+    - New processes are created with `fork` (copy the parent) then `exec` (replace it with a new program).
+    - **States:** R = running/runnable, S = sleeping (waiting for an event), **D = uninterruptible sleep** (usually stuck on disk or network I/O — can't be killed), **Z = zombie** (finished, but the parent hasn't read its exit code yet).
+    - **PID 1** (`init`/`systemd`, or your app inside a container) must **reap zombies** and **forward signals**. Apps that weren't written to be PID 1 ignore `SIGTERM` → use `tini` or `docker run --init`.
+- **Signals:** Messages the kernel sends to a process.
+    - `SIGTERM` (15): "please stop" — can be caught to shut down gracefully (finish requests, close connections). Kubernetes and Docker send this first.
+    - `SIGKILL` (9): immediate kill — cannot be caught or ignored; sent after the grace period expires.
+    - `SIGINT` (2): Ctrl+C in a terminal. `SIGHUP` (1): conventionally "reload config" for daemons (e.g. NGINX). `SIGCHLD`: sent to a parent when a child exits.
+- **File descriptors (FDs):** "Everything is a file" — regular files, sockets, pipes and devices are all accessed through numbered FDs.
+    - 0 = stdin, 1 = stdout, 2 = stderr.
+    - Each process has a limit (`ulimit -n`); busy servers hit "Too many open files" → raise the limit in systemd (`LimitNOFILE`) or the container runtime.
+    - `ls /proc/<pid>/fd` or `lsof -p <pid>` shows what a process has open.
+- **Permissions:** Read/write/execute (`rwx`) for **user, group, other**.
+    - Octal form: `chmod 755` = `rwxr-xr-x`; `chmod 600` for private keys. Ownership changed with `chown user:group`.
+    - Special bits: **setuid/setgid** (run as the file's owner/group — e.g. `passwd`), **sticky bit** (only the owner can delete files in a shared dir like `/tmp`).
+    - **Capabilities** split root's power into small pieces — e.g. `CAP_NET_BIND_SERVICE` lets a non-root process bind port 80 without full root.
+- **systemd:** The init system and service manager on most distros.
+    - **Units** describe services, timers, mounts, sockets; manage them with `systemctl start|stop|enable|status`.
+    - Logs go to the journal: `journalctl -u nginx -f`.
+    - `Restart=on-failure` restarts crashed services; **timers** replace cron with logging and dependencies.
+- **Namespaces & cgroups (the basis of containers):**
+    - **Namespaces** isolate what a process can **see**: `pid` (own process tree), `net` (own network stack/IPs), `mnt` (own filesystem view), `uts` (hostname), `ipc`, `user` (root inside ≠ root outside), `cgroup`.
+    - **cgroups** limit what a process can **use**: CPU, memory, disk I/O, number of PIDs. Exceeding the memory limit → the OOM killer stops the process (`OOMKilled` in Kubernetes).
+    - **cgroup v2** (one unified hierarchy) is now the default on modern distros and Kubernetes.
+- **Memory:**
+    - **RSS** = physical RAM a process actually uses; **virtual memory (VSZ)** = everything it has mapped (often much bigger, mostly harmless).
+    - **Page cache:** Linux uses free RAM to cache files, so "free" memory looks low — look at **"available"** in `free -m`.
+    - **Swap** moves idle pages to disk (slow); usually disabled on Kubernetes nodes.
+    - **OOM killer:** when memory runs out, the kernel kills the process with the highest `oom_score`; check `dmesg` for "Out of memory".
+- **Load average:** The average number of tasks that are **running, waiting for CPU, or stuck in D state**, over 1/5/15 minutes.
+    - Compare it with the CPU count: load 8 on 8 cores = fully busy; load 20 on 4 cores = overloaded.
+    - High load with low CPU usage usually means **I/O wait** (D-state tasks), not CPU.
 
 **Troubleshooting toolkit**
+
 | Tool | Use |
 |---|---|
 | `top` / `htop` | CPU, memory, load, per-process usage |
@@ -237,6 +262,26 @@ The kernel first reclaims page cache and swaps (if configured). If still insuffi
 **Q7. How do you find what's listening on port 8080 and which process owns it?** ⭐⭐
 `ss -tulpn | grep 8080` or `lsof -i :8080`. If "address already in use" occurs after restart, check for lingering processes or sockets in `TIME_WAIT` (use `SO_REUSEADDR` in the app).
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| OS | Operating System |
+| PID / PPID | Process ID / Parent Process ID |
+| FD | File Descriptor |
+| I/O | Input/Output |
+| CPU | Central Processing Unit |
+| RAM | Random Access Memory |
+| RSS | Resident Set Size |
+| VSZ | Virtual Memory Size |
+| OOM | Out Of Memory |
+| SIGTERM / SIGKILL / SIGINT / SIGHUP / SIGCHLD | Signal: Terminate / Kill / Interrupt / Hang Up / Child (status changed) |
+| `CAP_` | Capability (Linux capabilities) |
+| cgroups | Control groups |
+| ipc / uts / mnt | Inter-Process Communication / UNIX Time-Sharing (hostname) / Mount namespaces |
+| VM | Virtual Machine |
+| SELinux | Security-Enhanced Linux |
+
 ---
 
 ## 2. Networking ⭐⭐⭐
@@ -245,15 +290,46 @@ The kernel first reclaims page cache and swaps (if configured). If still insuffi
 
 **Key concepts**
 
-- **OSI / TCP-IP model:** L2 (Ethernet/MAC), L3 (IP, routing), L4 (TCP/UDP, ports), L7 (HTTP, gRPC, DNS).
-- **TCP:** 3-way handshake (SYN, SYN-ACK, ACK), reliable ordered delivery, flow/congestion control, connection teardown, `TIME_WAIT`. **UDP:** connectionless, no guarantees — DNS, video, QUIC.
-- **DNS:** Recursive resolution (stub resolver → recursive resolver → root → TLD → authoritative), record types (A, AAAA, CNAME, MX, TXT, NS, SRV), TTLs and caching, `/etc/resolv.conf`, `ndots` in Kubernetes.
-- **HTTP versions:** HTTP/1.1 (keep-alive, head-of-line blocking per connection), **HTTP/2** (multiplexing many streams over one TCP connection, header compression, used by gRPC), **HTTP/3** (over **QUIC/UDP** — no TCP head-of-line blocking, faster handshakes, connection migration).
-- **TLS:** Handshake (TLS 1.3 = 1 round trip), certificates, chain of trust, CA, SNI, mTLS (both sides present certs), cert expiry.
-- **Load balancing:** L4 (TCP connections, fast, no content awareness) vs L7 (HTTP routing by path/header, TLS termination, retries). Algorithms: round robin, least connections, consistent hashing, weighted.
-- **NAT:** Translate private IPs to public (SNAT for outbound, DNAT/port forwarding for inbound).
-- **CIDR & subnetting:** `10.0.0.0/16` = 65,536 addresses; `/24` = 256. Private ranges: 10/8, 172.16/12, 192.168/16.
-- **Proxies:** **Forward proxy** acts for clients (corporate egress, filtering); **reverse proxy** acts for servers (NGINX, Envoy — TLS termination, routing, caching).
+- **OSI / TCP-IP model:** A layered way to reason about where a problem is.
+    - **L2** (data link): Ethernet frames, MAC addresses, switches, ARP.
+    - **L3** (network): IP addresses and routing between networks.
+    - **L4** (transport): TCP/UDP and ports — what an L4 load balancer or security group sees.
+    - **L7** (application): HTTP, gRPC, DNS — what an L7 load balancer, API gateway or WAF sees.
+- **TCP:** Reliable, ordered, connection-based.
+    - **3-way handshake:** SYN → SYN-ACK → ACK (one round trip before any data).
+    - Retransmits lost packets, keeps order, and uses **flow control** (don't overwhelm the receiver) and **congestion control** (don't overwhelm the network).
+    - Closing: FIN/ACK; the closing side keeps the socket in **`TIME_WAIT`** for a while — lots of short connections can exhaust ports → use connection pooling/keep-alive.
+- **UDP:** Connectionless "fire and forget" — no handshake, ordering or retransmission. Lower latency; used by DNS, video/voice, gaming and **QUIC** (which adds reliability itself).
+- **DNS:** Turns names into IPs.
+    - **Resolution path:** app's stub resolver → recursive resolver (e.g. VPC resolver, 8.8.8.8) → root servers → TLD servers (`.com`) → the domain's **authoritative** server.
+    - **Records:** A (IPv4), AAAA (IPv6), CNAME (alias to another name), MX (mail), TXT (verification, SPF), NS (delegation), SRV (service + port).
+    - **TTL** controls caching — lower TTLs before a migration so changes take effect quickly.
+    - Config lives in `/etc/resolv.conf`; in Kubernetes, **`ndots:5`** makes short names try several search domains first (extra lookups and latency).
+- **HTTP versions:**
+    - **HTTP/1.1:** one request at a time per connection (keep-alive reuses it); browsers open ~6 connections; slow responses block the ones behind them (**head-of-line blocking**).
+    - **HTTP/2:** many parallel **streams** over one TCP connection, binary framing, header compression (HPACK); used by **gRPC**. A lost TCP packet still stalls all streams.
+    - **HTTP/3:** runs over **QUIC on UDP** — streams are independent (no TCP head-of-line blocking), faster handshakes (TLS built in), and connections survive network changes (Wi-Fi → mobile).
+- **TLS:** Encrypts and authenticates connections.
+    - **Handshake:** agree on keys and verify the server's certificate; **TLS 1.3** needs only 1 round trip (0-RTT for resumed sessions).
+    - **Certificates & chain of trust:** the server cert is signed by an intermediate, signed by a root **CA** the client already trusts.
+    - **SNI** sends the hostname in the handshake so one IP can serve many certificates.
+    - **mTLS:** both client and server present certificates — common for service-to-service auth (service meshes).
+    - **Expiry** is a classic outage cause → automate renewal (cert-manager, ACM) and alert well before expiry.
+- **Load balancing:**
+    - **L4:** forwards TCP/UDP connections — very fast, protocol-agnostic, no view of HTTP content (e.g. AWS NLB).
+    - **L7:** understands HTTP — routes by host/path/header, terminates TLS, retries, adds headers (e.g. ALB, NGINX, Envoy).
+    - **Algorithms:** round robin, least connections, weighted, **consistent hashing** (same key → same backend; good for caches).
+    - **Health checks** remove unhealthy backends automatically.
+- **NAT:** Rewrites addresses at a boundary.
+    - **SNAT** (outbound): many private IPs share one public IP (home routers, cloud NAT gateways).
+    - **DNAT / port forwarding** (inbound): traffic to a public IP:port is sent to a private host.
+- **CIDR & subnetting:** `/n` = how many leading bits are the network part.
+    - `10.0.0.0/16` = 65,536 addresses; `/24` = 256; each extra bit halves the size.
+    - **Private ranges (RFC 1918):** `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`.
+    - Plan non-overlapping ranges across VPCs/clusters — overlaps block peering later.
+- **Proxies:**
+    - **Forward proxy:** acts on behalf of **clients** — corporate egress control, filtering, caching.
+    - **Reverse proxy:** sits in front of **servers** — TLS termination, routing, caching, rate limiting (NGINX, Envoy, HAProxy).
 
 **Debugging tools:** `curl -v` (HTTP/TLS details), `dig +trace` / `nslookup` (DNS), `tcpdump` / Wireshark (packets), `traceroute`/`mtr` (path), `nc` (port reachability), `openssl s_client` (certificates), `ip addr`/`ip route`.
 
@@ -280,6 +356,43 @@ DNS sits on the path of nearly every connection and is cached at many layers. Ex
 **Q7. How many usable IPs are in a /26 and how would you split a /16 for 3 AZs?** ⭐
 /26 = 64 addresses (cloud providers reserve some — AWS reserves 5 per subnet → 59 usable). For a /16 across 3 AZs with public, private, and data tiers: e.g. private app subnets /19 each (8,192 IPs — large for Kubernetes pod IPs), public /22 each, data /22 each, leaving room for future expansion. Always plan non-overlapping CIDRs across VPCs and on-prem.
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| DNS | Domain Name System |
+| OSI | Open Systems Interconnection |
+| TCP / UDP / IP | Transmission Control Protocol / User Datagram Protocol / Internet Protocol |
+| L2 / L3 / L4 / L7 | Layer 2 / 3 / 4 / 7 of the OSI model |
+| MAC | Media Access Control (address) |
+| ARP | Address Resolution Protocol |
+| SYN / ACK / FIN | Synchronize / Acknowledge / Finish (TCP flags) |
+| HTTP | Hypertext Transfer Protocol |
+| gRPC | gRPC Remote Procedure Call (Google's RPC framework) |
+| QUIC | Originally "Quick UDP Internet Connections" (now just QUIC) |
+| HOL | Head-of-Line (blocking) |
+| HPACK | HTTP/2 header compression format |
+| TLS | Transport Layer Security |
+| RTT | Round-Trip Time |
+| CA | Certificate Authority |
+| SNI | Server Name Indication |
+| mTLS | Mutual TLS |
+| ECDHE | Elliptic-Curve Diffie-Hellman Ephemeral (key exchange) |
+| TLD | Top-Level Domain |
+| TTL | Time To Live |
+| A / AAAA / CNAME / MX / TXT / NS / SRV | Address / IPv6 address / Canonical Name / Mail Exchange / Text / Name Server / Service (DNS records) |
+| SPF | Sender Policy Framework |
+| DNSSEC | DNS Security Extensions |
+| NAT / SNAT / DNAT | Network Address Translation / Source NAT / Destination NAT |
+| CIDR | Classless Inter-Domain Routing |
+| RFC | Request for Comments |
+| VPC | Virtual Private Cloud |
+| CDN | Content Delivery Network |
+| WAF | Web Application Firewall |
+| NLB / ALB | Network Load Balancer / Application Load Balancer |
+| URL | Uniform Resource Locator |
+| SPIFFE | Secure Production Identity Framework For Everyone |
+
 ---
 
 ## 3. Git ⭐⭐⭐
@@ -288,16 +401,42 @@ DNS sits on the path of nearly every connection and is cached at many layers. Ex
 
 **Key concepts**
 
-- **Objects:** blobs (content), trees (directories), commits (snapshot + parents + metadata), tags. Branches are just movable pointers to commits; `HEAD` points to the current branch.
-- **Three areas:** working directory → staging (index) → repository.
-- **Merge vs rebase:** Merge preserves history with a merge commit; rebase rewrites commits on top of another base for linear history.
-- **Cherry-pick:** Apply a specific commit onto another branch (hotfix backports).
-- **Bisect:** Binary search through history to find the commit that introduced a bug (`git bisect start/good/bad`, `git bisect run test.sh`).
-- **Reflog:** Local log of where `HEAD` and branches pointed — recover "lost" commits after bad reset/rebase.
-- **Conflict resolution:** Understand both sides, `git mergetool`, `rerere` to reuse resolutions.
-- **Signed commits:** GPG/SSH/Sigstore (gitsign) signatures prove authorship; branch protection can require them.
-- **Hooks:** Client-side (`pre-commit`, `commit-msg`, `pre-push`) and server-side (`pre-receive`) scripts.
-- Others: `stash`, `reset` (`--soft/--mixed/--hard`), `revert` (new inverse commit — safe on shared branches), `submodules`, `worktree`, `sparse-checkout`, shallow clones (`--depth 1` in CI), Git LFS for large files.
+- **Objects:** Git stores everything as content-addressed objects, identified by a SHA hash.
+    - **Blob** = file content; **tree** = a directory listing (names → blobs/trees); **commit** = a snapshot (root tree) + parent commit(s) + author + message; **tag** = a named pointer to a commit (annotated tags have their own message and signature).
+    - **Branches** are just movable pointers to a commit — creating one is instant and cheap.
+    - **`HEAD`** points to the branch (or commit) you're currently on; "detached HEAD" means you're on a commit, not a branch.
+- **Three areas:**
+    - **Working directory:** files you edit.
+    - **Staging area (index):** what will go into the next commit (`git add`, `git add -p` for parts of a file).
+    - **Repository:** committed history (`git commit`).
+- **Merge vs rebase:**
+    - **Merge** joins branches with a merge commit — preserves real history, safe on shared branches.
+    - **Rebase** replays your commits on top of another base — clean linear history, but rewrites commit IDs.
+    - Golden rule: **don't rebase commits others have already pulled**; use `git push --force-with-lease`, never plain `--force`, after rebasing your own branch.
+    - **Squash merge** collapses a PR into one commit on `main`.
+- **Cherry-pick:** Copy one specific commit onto another branch — typical for backporting a hotfix to a release branch.
+- **Bisect:** Binary search through history to find the commit that introduced a bug.
+    - `git bisect start`, mark a `bad` and a `good` commit, test the commits Git picks.
+    - `git bisect run ./test.sh` automates it — 1,000 commits take only ~10 steps.
+- **Reflog:** A local log of everywhere `HEAD` and branches have pointed.
+    - Recovers "lost" commits after a bad `reset --hard` or rebase: `git reflog`, then `git reset --hard HEAD@{3}`.
+    - Local only, and entries expire (90 days by default).
+- **Conflict resolution:**
+    - Read both sides (`<<<<<<<`, `=======`, `>>>>>>>`), understand the intent, edit, then `git add` and continue.
+    - `git mergetool` for a visual diff; **`rerere`** ("reuse recorded resolution") remembers resolutions for repeated rebases.
+- **Signed commits:** Cryptographically prove who made a commit.
+    - Sign with GPG, SSH keys or **Sigstore (gitsign)** for keyless signing.
+    - Branch protection can **require signed commits** — part of supply-chain security.
+- **Hooks:** Scripts that run on Git events.
+    - **Client-side:** `pre-commit` (lint/format/secret scan), `commit-msg` (enforce message format), `pre-push` (run tests). Easy to skip, so also enforce in CI.
+    - **Server-side:** `pre-receive` (reject pushes that break rules).
+    - The **pre-commit** framework manages hooks across a team.
+- **Other everyday commands:**
+    - `stash`: shelve uncommitted changes temporarily.
+    - `reset`: move the branch pointer — `--soft` (keep changes staged), `--mixed` (keep changes unstaged), `--hard` (discard changes).
+    - `revert`: create a **new commit that undoes** an old one — the safe way to undo on shared branches.
+    - `submodules` (embed another repo — often painful), `worktree` (several branches checked out at once), `sparse-checkout` (only part of a huge repo).
+    - **Shallow clones** (`--depth 1`) speed up CI; **Git LFS** stores large binaries outside the normal history.
 
 ### Interview Questions
 
@@ -319,6 +458,20 @@ Fix on main (or a hotfix branch) via PR, then `git cherry-pick <sha>` onto the r
 **Q6. How do you handle large repositories or files in CI efficiently?**
 Shallow clones (`fetch-depth: 1`), partial clone (`--filter=blob:none`), sparse-checkout for monorepos, Git LFS for binaries (or better, keep binaries in artifact storage), caching the `.git` directory on self-hosted runners, and avoiding committing generated files.
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| IaC | Infrastructure as Code |
+| SHA | Secure Hash Algorithm |
+| HEAD | Git's pointer to the current branch/commit (not an abbreviation) |
+| PR | Pull Request |
+| CI | Continuous Integration |
+| GPG | GNU Privacy Guard |
+| SSH | Secure Shell |
+| rerere | Reuse Recorded Resolution |
+| LFS | Large File Storage |
+
 ---
 
 ## 4. Scripting (Bash, Python, jq/yq) ⭐⭐
@@ -327,11 +480,28 @@ Shallow clones (`fetch-depth: 1`), partial clone (`--filter=blob:none`), sparse-
 
 **Key concepts**
 
-- **Bash:** Pipes (`|`), redirection (`>`, `>>`, `2>&1`), exit codes (`$?`, 0 = success), `&&`/`||`, variables and quoting (`"$var"` always), arrays, functions, loops, `[[ ]]` tests, `trap` for cleanup, `xargs`, `find`, `grep`, `sed`, `awk`, `cut`, `sort | uniq -c`.
-- **Strict mode:** `set -euo pipefail` — `-e` exit on error, `-u` error on unset variables, `-o pipefail` a pipeline fails if any command fails. Plus `IFS=$'\n\t'` sometimes.
-- **ShellCheck** for linting scripts.
-- **Python for automation:** When logic grows (APIs, JSON, error handling, tests) — `boto3`, `requests`, `subprocess`, `argparse`/`typer`, `pathlib`; virtual environments; packaging with `uv`/Poetry.
-- **jq:** Query/transform JSON (`jq '.items[] | select(.status=="Running") | .name'`). **yq:** Same for YAML (Kubernetes manifests, CI configs).
+- **Bash basics:**
+    - **Pipes** (`|`) send one command's output into the next: `cat app.log | grep ERROR | wc -l`.
+    - **Redirection:** `>` overwrite a file, `>>` append, `2>&1` send errors to the same place as output, `/dev/null` to discard.
+    - **Exit codes:** `$?` holds the last command's status — `0` = success, anything else = failure. `cmd1 && cmd2` runs cmd2 only on success; `cmd1 || cmd2` only on failure.
+    - **Quoting:** always write `"$var"` — unquoted variables split on spaces and expand wildcards, a classic bug.
+    - **Tests & control flow:** `[[ -f file ]]`, `[[ $a == "x" ]]`, `if`/`for`/`while`, functions, arrays.
+    - **`trap`** runs cleanup on exit or error: `trap 'rm -f "$tmp"' EXIT`.
+    - **Text tools:** `grep` (search), `sed` (replace), `awk` (columns), `cut`, `sort | uniq -c` (count occurrences), `find` + `xargs` (act on many files).
+- **Strict mode:** Start scripts with `set -euo pipefail`.
+    - `-e`: exit as soon as a command fails.
+    - `-u`: error on unset variables (catches typos like `$DIRR`).
+    - `-o pipefail`: a pipeline fails if **any** command in it fails, not just the last one.
+    - Sometimes `IFS=$'\n\t'` so word splitting only happens on newlines/tabs.
+- **ShellCheck:** A linter that catches quoting bugs, unused variables and portability issues — run it in CI on every shell script.
+- **Python for automation:** Switch from Bash when logic grows — APIs, JSON, retries, error handling, tests.
+    - Libraries: `boto3` (AWS), `requests`/`httpx` (HTTP), `subprocess` (run commands), `pathlib` (paths), `argparse`/`typer` (CLIs).
+    - Isolate dependencies with virtual environments; package and pin with **`uv`** or Poetry.
+    - Rule of thumb: > ~50 lines of Bash or any real data handling → Python.
+- **jq:** Query and transform JSON on the command line.
+    - `jq '.items[] | select(.status=="Running") | .name'` — filter and pick fields.
+    - `-r` prints raw strings (no quotes) for use in scripts; works well with `kubectl -o json` and `aws ... --output json`.
+- **yq:** The same idea for **YAML** — read or patch Kubernetes manifests and CI configs (`yq '.spec.replicas = 3' -i deploy.yaml`).
 
 ### Interview Questions
 
@@ -350,6 +520,19 @@ When a script exceeds ~50–100 lines, needs complex data structures, JSON/API h
 **Q5. How do you make scripts safe and idempotent?** ⭐
 Strict mode, quote all variables, check preconditions, use `mkdir -p`, `ln -sf`, check-before-create (`if ! kubectl get ns x; then ...`), use declarative tools (`kubectl apply`, Terraform) instead of imperative create commands, `trap` for cleanup of temp files (`mktemp`), dry-run flags, logging with timestamps, and non-zero exit codes on failure so CI notices.
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| CI | Continuous Integration |
+| API | Application Programming Interface |
+| CLI | Command-Line Interface |
+| JSON | JavaScript Object Notation |
+| YAML | YAML Ain't Markup Language |
+| IFS | Internal Field Separator |
+| HTTP | Hypertext Transfer Protocol |
+| AWS | Amazon Web Services |
+
 ---
 
 ## 5. Data Formats (YAML, JSON, HCL)
@@ -358,12 +541,32 @@ Strict mode, quote all variables, check preconditions, use `mkdir -p`, `ln -sf`,
 
 **Key concepts**
 
-- **YAML:** Indentation-based (spaces only), maps, lists, multi-document (`---`), anchors/aliases (`&default`, `*default`, `<<: *default`), multi-line strings (`|` keeps newlines, `>` folds).
-- **YAML pitfalls:** The "Norway problem" (`NO` → boolean false in YAML 1.1), unquoted `on`/`yes`/`off`, octal-looking numbers (`0755`), version numbers (`1.10` → float `1.1`), tabs, implicit typing, duplicate keys silently overwritten — quote strings when in doubt.
-- **JSON:** Strict, no comments, used by APIs, IAM policies, `package.json`; JSON is (mostly) valid YAML.
-- **HCL (HashiCorp Configuration Language):** Terraform/Packer/Vault — blocks, attributes, expressions, functions, `for_each`.
-- **Templating vs overlays:** Helm (Go templates generating YAML) vs Kustomize (patching YAML) vs CUE/Jsonnet/KCL (typed config languages).
-- **Validation:** JSON Schema, `kubeconform`, `yamllint`.
+- **YAML:** Human-friendly config format; structure comes from **indentation**.
+    - Indent with **spaces only** (tabs are invalid).
+    - **Maps** (`key: value`), **lists** (`- item`), nested by indentation.
+    - **Multi-document files:** separate documents with `---` (many Kubernetes manifests in one file).
+    - **Anchors & aliases** reuse blocks: define `&default`, reuse with `*default`, merge with `<<: *default`.
+    - **Multi-line strings:** `|` keeps newlines (scripts, certificates); `>` folds lines into one.
+- **YAML pitfalls:** Implicit typing surprises.
+    - **"Norway problem":** in YAML 1.1, `NO`, `yes`, `on`, `off` become booleans (`country: NO` → `false`).
+    - Numbers: `0755` may be read as octal; `version: 1.10` becomes the float `1.1`.
+    - **Duplicate keys** are often silently overwritten.
+    - Fix: **quote strings** when in doubt and lint with `yamllint`.
+- **JSON:** Strict and unambiguous.
+    - No comments, no trailing commas, keys must be double-quoted.
+    - Used by APIs, IAM policies, `package.json`, Terraform state.
+    - Almost all JSON is valid YAML, so YAML tools can read JSON.
+- **HCL (HashiCorp Configuration Language):** Used by Terraform, Packer, Vault, Nomad.
+    - **Blocks** (`resource "aws_s3_bucket" "logs" { ... }`), **attributes**, **expressions** (references, conditionals), built-in **functions**.
+    - Loops with `for_each` / `count` and `for` expressions; easier to read than JSON, with real logic.
+- **Templating vs overlays:**
+    - **Helm:** Go templates generate YAML from values — powerful, but templates can get hard to read.
+    - **Kustomize:** start from plain YAML and apply **patches/overlays** per environment — no templating language.
+    - **CUE / Jsonnet / KCL:** typed configuration languages — validation and reuse built in, at the cost of learning a new language.
+- **Validation:**
+    - **JSON Schema** describes allowed fields and types (also used for YAML and editor auto-complete).
+    - **`kubeconform`** checks manifests against Kubernetes schemas (including CRDs); **`yamllint`** checks syntax and style.
+    - Run them in CI so broken config never reaches a cluster.
 
 ### Interview Questions
 
@@ -382,6 +585,21 @@ Helm uses text templating — easy to start, but generating YAML with string tem
 **Q5. How do you validate configuration files in CI?**
 Lint (`yamllint`, `hadolint` for Dockerfiles, `actionlint` for GitHub workflows), schema validation (`kubeconform` against Kubernetes schemas including CRDs, JSON Schema), render templates (`helm template`, `kustomize build`) and validate the output, policy checks (Conftest/Kyverno CLI), and `terraform validate`/`fmt -check` for HCL.
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| YAML | YAML Ain't Markup Language |
+| JSON | JavaScript Object Notation |
+| HCL | HashiCorp Configuration Language |
+| CUE | Configure, Unify, Execute |
+| KCL | Kusion Configuration Language |
+| CRD | Custom Resource Definition |
+| API | Application Programming Interface |
+| IAM | Identity and Access Management |
+| CI | Continuous Integration |
+| CLI | Command-Line Interface |
+
 ---
 
 ## 6. Cloud Basics (AWS / GCP / Azure) ⭐⭐
@@ -389,6 +607,7 @@ Lint (`yamllint`, `hadolint` for Dockerfiles, `actionlint` for GitHub workflows)
 **What it is:** The shared building blocks across cloud providers. Senior DevOps interviews expect you to map concepts across clouds and reason about them (AWS details are in the separate [AWS guide](AWS_and_AI_on_AWS_Interview_Guide.md)).
 
 **Concept mapping**
+
 | Concept | AWS | GCP | Azure |
 |---|---|---|---|
 | Virtual machines | EC2 | Compute Engine | Virtual Machines |
@@ -404,7 +623,36 @@ Lint (`yamllint`, `hadolint` for Dockerfiles, `actionlint` for GitHub workflows)
 | Monitoring | CloudWatch | Cloud Monitoring/Logging | Azure Monitor |
 | IaC native | CloudFormation/CDK | Infrastructure Manager | ARM/Bicep |
 
-**Core concepts:** Regions and availability zones, shared responsibility, IAM and least privilege, networking (private/public subnets, NAT, load balancers), storage types (block/file/object), pricing models (on-demand, commitments, spot/preemptible), managed vs self-managed trade-offs.
+**Core concepts**
+
+- **Regions and availability zones:**
+    - A **region** is a geographic area (e.g. `us-east-1`, `europe-west1`); each has several **AZs** — separate data centers with their own power and networking, linked by low-latency connections.
+    - Spread across **multiple AZs** for high availability; use **multiple regions** only for disaster recovery, latency to global users or data-residency rules (much more complex).
+- **Shared responsibility:**
+    - The provider secures the **cloud itself** (hardware, facilities, hypervisor, managed-service internals).
+    - You secure what you put **in** it: IAM, data, network rules, OS patching on VMs, app code.
+    - The more managed the service (VM → container service → serverless), the less you own.
+- **IAM and least privilege:**
+    - Grant identities (users, roles, service accounts) only the permissions they need, on only the resources they need.
+    - Prefer **short-lived credentials** (roles, OIDC federation) over long-lived keys.
+    - Each cloud models it differently (AWS JSON policies, GCP role bindings, Azure RBAC) — see Q2.
+- **Networking:**
+    - **Public subnets** have a route to the internet (load balancers, NAT); **private subnets** don't (apps, databases).
+    - **NAT** lets private resources reach out without being reachable from outside.
+    - **Load balancers** spread traffic and do health checks; **security groups / firewall rules** control what can talk to what.
+- **Storage types:**
+    - **Block** (EBS, Persistent Disk): a disk attached to one VM — databases, boot volumes.
+    - **File** (EFS, Filestore, Azure Files): a shared filesystem mounted by many machines.
+    - **Object** (S3, GCS, Blob): files via HTTP API — cheap, practically unlimited, durable; backups, static assets, data lakes.
+- **Pricing models:**
+    - **On-demand:** pay by the second/hour, no commitment — most flexible, most expensive.
+    - **Commitments:** 1–3 year Savings Plans / Reserved Instances / Committed Use Discounts — big discounts for steady baseline usage.
+    - **Spot / preemptible:** spare capacity at 60–90% off that can be taken back with short notice — for fault-tolerant work.
+    - Watch hidden costs: **data transfer/egress**, NAT, logging.
+- **Managed vs self-managed:**
+    - **Managed** (RDS, Cloud SQL): backups, patching, failover handled for you; less control, higher unit price.
+    - **Self-managed** (Postgres on VMs): full control and possibly cheaper at scale, but your team runs upgrades, HA and on-call.
+    - Default to managed unless there's a clear reason (see Q3).
 
 ### Interview Questions
 
@@ -423,6 +671,39 @@ Full avoidance is expensive (lowest-common-denominator architecture). Pragmatic 
 **Q5. What are spot/preemptible instances and how do you use them safely?** ⭐⭐
 Spare capacity at up to ~60–90% discount that can be reclaimed with short notice (2 minutes on AWS, ~30 seconds on GCP). Use for stateless, fault-tolerant workloads: CI runners, batch jobs, Kubernetes worker nodes for stateless services. Diversify instance types/zones, handle termination notices (drain nodes), checkpoint long jobs, and keep an on-demand baseline for critical capacity.
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| AWS | Amazon Web Services |
+| GCP | Google Cloud Platform |
+| AZ | Availability Zone |
+| VM | Virtual Machine |
+| EC2 | Elastic Compute Cloud |
+| EKS / GKE / AKS | Elastic Kubernetes Service / Google Kubernetes Engine / Azure Kubernetes Service |
+| S3 / GCS | Simple Storage Service / Google Cloud Storage |
+| EBS / EFS | Elastic Block Store / Elastic File System |
+| VPC / VNet | Virtual Private Cloud / Virtual Network |
+| IAM | Identity and Access Management |
+| RBAC | Role-Based Access Control |
+| ID | Identity (Microsoft Entra ID) |
+| SQL / NoSQL | Structured Query Language / "Not only SQL" databases |
+| RDS | Relational Database Service |
+| SQS / SNS | Simple Queue Service / Simple Notification Service |
+| IaC | Infrastructure as Code |
+| CDK | Cloud Development Kit |
+| ARM | Azure Resource Manager |
+| NAT | Network Address Translation |
+| OIDC | OpenID Connect |
+| STS | Security Token Service |
+| HA | High Availability |
+| OS | Operating System |
+| API | Application Programming Interface |
+| HTTP | Hypertext Transfer Protocol |
+| DB | Database |
+| JSON | JavaScript Object Notation |
+| CI | Continuous Integration |
+
 ---
 
 # STAGE 1 — PLAN & COLLABORATE
@@ -435,12 +716,31 @@ Spare capacity at up to ~60–90% discount that can be reclaimed with short noti
 
 **Key concepts**
 
-- **CALMS framework:** **C**ulture (shared ownership, blameless), **A**utomation (CI/CD, IaC), **L**ean (small batches, reduce waste/WIP), **M**easurement (DORA metrics, SLOs), **S**haring (knowledge, tooling, postmortems).
-- **"You build it, you run it":** Teams own services in production, including on-call — creates feedback loops that improve quality.
-- **The Three Ways (The Phoenix Project / DevOps Handbook):** Flow (left to right, small batches), Feedback (fast, from right to left), Continual learning and experimentation.
-- **Agile methods:** **Scrum** (sprints, sprint planning, daily standup, review, retrospective; roles: Product Owner, Scrum Master, Developers), **Kanban** (continuous flow, WIP limits, visualize work, measure lead/cycle time), Scrumban.
-- **Planning tools:** **Jira** (enterprise standard — epics, stories, workflows, boards), **Linear** (fast, opinionated, popular with startups), **GitHub Issues/Projects** (close to code), **Azure Boards**; documentation in **Confluence** or **Notion**.
-- **Shift left / shift right:** Move testing and security earlier; also learn from production (observability, experiments).
+- **CALMS framework:** A checklist for judging how "DevOps" an organization really is.
+    - **Culture:** shared ownership of outcomes, blameless postmortems, psychological safety.
+    - **Automation:** CI/CD, IaC, automated tests — remove manual, error-prone steps.
+    - **Lean:** small batches, limit work in progress (WIP), remove waste and handoffs.
+    - **Measurement:** DORA metrics, SLOs, business metrics — decide with data.
+    - **Sharing:** knowledge, tools, runbooks and postmortems shared across teams.
+- **"You build it, you run it":** The team that builds a service also operates it in production.
+    - Includes on-call — developers feel the pain of bad alerts and fragile code, so they fix it.
+    - Needs good observability, runbooks and a platform that hides infrastructure complexity.
+- **The Three Ways** (from *The Phoenix Project* / *The DevOps Handbook*):
+    - **Flow:** speed work from idea to production — small batches, fewer handoffs, visible work.
+    - **Feedback:** fast signals from production back to developers — monitoring, tests, quick reviews.
+    - **Continual learning and experimentation:** blameless learning from failure, time for improvement, safe experiments.
+- **Agile methods:**
+    - **Scrum:** fixed-length **sprints** (1–4 weeks) with sprint planning, daily standup, sprint review and retrospective. Roles: Product Owner (priorities), Scrum Master (process coach), Developers.
+    - **Kanban:** continuous flow — visualize work on a board, set **WIP limits** per column, measure **lead time** (request → done) and **cycle time** (start → done). Suits interrupt-driven ops/platform work.
+    - **Scrumban:** a mix — Scrum's cadence with Kanban's flow and WIP limits.
+- **Planning tools:**
+    - **Jira:** enterprise standard — epics, stories, custom workflows, boards, reports.
+    - **Linear:** fast, opinionated, keyboard-driven; popular with startups.
+    - **GitHub Issues/Projects:** lives next to the code and PRs. **Azure Boards:** part of Azure DevOps.
+    - Documentation in **Confluence** or **Notion** (runbooks, ADRs, onboarding).
+- **Shift left / shift right:**
+    - **Shift left:** move testing, security and quality checks **earlier** (in the IDE, pre-commit, CI) where fixes are cheap.
+    - **Shift right:** keep learning **in production** — observability, canaries, feature flags, chaos experiments, real-user monitoring.
 
 ### Interview Questions
 
@@ -459,15 +759,41 @@ Start with a shared pain point and measure it (e.g. lead time, failed deploys). 
 **Q5. What does "you build it, you run it" require to work well?** ⭐
 Good observability and runbooks so developers can operate services, a sustainable on-call (rotation size, compensation, alert quality), a platform that abstracts infrastructure complexity, error budgets to balance features vs reliability, and time allocated to fix operational issues found on-call. Without these it leads to burnout.
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| CALMS | Culture, Automation, Lean, Measurement, Sharing |
+| CI/CD | Continuous Integration / Continuous Delivery (or Deployment) |
+| IaC | Infrastructure as Code |
+| WIP | Work In Progress |
+| DORA | DevOps Research and Assessment |
+| SLO | Service Level Objective |
+| SRE | Site Reliability Engineering |
+| PR | Pull Request |
+| ADR | Architecture Decision Record |
+| IDE | Integrated Development Environment |
+
 ---
 
 ## 8. ADRs, RFCs & Design Reviews
 
 **What they are:**
 
-- **ADR (Architecture Decision Record):** A short document capturing one significant decision — **context, decision, consequences (trade-offs), status** — stored in the repo (`docs/adr/0007-use-argo-cd.md`). Immutable; superseded by new ADRs.
-- **RFC / Design document:** A longer proposal for discussion before building something significant — problem, goals/non-goals, proposed design, alternatives considered, risks, rollout plan, open questions.
-- **Design review:** Structured peer review of the proposal (async comments + meeting), often with checklists (security, reliability, cost, operability).
+- **ADR (Architecture Decision Record):** A short document capturing **one** significant decision.
+    - Sections: **context** (the problem and forces), **decision** (what we chose), **consequences** (trade-offs, what gets easier/harder), **status** (proposed, accepted, superseded).
+    - Stored **in the repo** next to the code (`docs/adr/0007-use-argo-cd.md`), so it's reviewed in PRs and versioned.
+    - **Immutable:** you don't edit an old ADR — you write a new one that **supersedes** it. The history explains *why* the system looks the way it does.
+    - Templates: Michael Nygard's original format, MADR.
+- **RFC / Design document:** A longer proposal written **before** building something significant.
+    - Typical sections: problem and context, goals and **non-goals**, proposed design, **alternatives considered**, risks and mitigations, rollout and rollback plan, cost, open questions.
+    - Invites feedback early, when changing direction is cheap.
+    - Often results in one or more ADRs once decisions are made.
+- **Design review:** Structured peer review of the proposal.
+    - Usually **async comments** first, then a short meeting for open points.
+    - Uses **checklists** so nothing is forgotten: security, reliability (SLOs, failure modes), scalability, cost, operability (monitoring, on-call), data and compliance.
+    - Reviewers include people who will **operate** or **depend on** the system (SRE, security, platform).
+- **Why it matters:** Decisions become visible and searchable, new joiners understand the "why", and teams avoid re-arguing settled questions.
 
 ### Interview Questions
 
@@ -486,16 +812,39 @@ Return to requirements and data: clarify the goals and constraints, list trade-o
 **Q5. What should a design doc include for operational readiness?**
 SLOs and how they're measured, dashboards/alerts, failure modes and mitigations, capacity estimates, deployment and rollback strategy, data migration plan, security/threat model, dependencies, runbooks, on-call ownership, and cost estimate.
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| ADR | Architecture Decision Record |
+| RFC | Request for Comments |
+| MADR | Markdown Architectural Decision Records |
+| PR | Pull Request |
+| SLO | Service Level Objective |
+| SRE | Site Reliability Engineering |
+
 ---
 
 ## 9. Branching Strategies ⭐⭐⭐
 
 **What they are:** Conventions for how teams use branches to integrate changes.
 
-- **Trunk-based development (TBD):** Everyone integrates small changes into `main` (trunk) at least daily via short-lived branches (hours to 1–2 days). Incomplete work hidden behind **feature flags**. Releases cut from trunk (or deployed continuously). Recommended by DORA research for high performance.
-- **GitFlow:** Long-lived `develop` and `main`, plus `feature/*`, `release/*`, `hotfix/*` branches. Suits versioned software with scheduled releases and multiple supported versions; heavy for continuous delivery.
-- **GitHub Flow:** Branch from main → PR → review/CI → merge → deploy. Simple, works well with CD.
-- **GitLab Flow / release branches:** GitHub Flow plus environment or release branches.
+- **Trunk-based development (TBD):** Everyone integrates into `main` (the trunk) often.
+    - **Short-lived branches** (hours to 1–2 days) merged at least daily, or direct commits for small teams.
+    - Unfinished features are merged but hidden behind **feature flags**, so `main` is always releasable.
+    - Releases are cut from trunk, or every merge is deployed (continuous delivery).
+    - Needs strong automated tests and fast CI. **DORA research** links it to high-performing teams.
+- **GitFlow:** A structured model with several long-lived branches.
+    - `main` (released code) and `develop` (integration), plus `feature/*`, `release/*` (stabilize a version) and `hotfix/*` (urgent fixes to production).
+    - Suits **versioned products** with scheduled releases and several supported versions (desktop apps, libraries, on-prem software).
+    - Heavy for web services doing continuous delivery: long branches → big merges, conflicts, slow feedback.
+- **GitHub Flow:** The simple everyday model.
+    - Branch from `main` → open a **PR** → review + CI checks → merge → deploy.
+    - Works well with CD and small teams; essentially trunk-based with PRs.
+- **GitLab Flow / release branches:** GitHub Flow plus extra branches.
+    - **Environment branches** (`staging`, `production`) that changes are promoted through, or **release branches** (`release/2.3`) for maintaining older versions.
+    - Fixes go to `main` first, then are cherry-picked to release branches.
+- **How to choose:** Continuous delivery of a service → trunk-based / GitHub Flow. Multiple shipped versions to support → release branches or GitFlow.
 
 ### Interview Questions
 
@@ -514,6 +863,15 @@ Develop on trunk; cut a **release branch** at a release point (since app stores 
 **Q5. What's the problem with long-lived feature branches?** ⭐⭐
 They diverge from main, causing large painful merges, late discovery of integration bugs, delayed feedback, big risky PRs that are hard to review, and blocked refactoring. DORA research associates them with lower delivery performance.
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| TBD | Trunk-Based Development |
+| PR | Pull Request |
+| CI / CD | Continuous Integration / Continuous Delivery (or Deployment) |
+| DORA | DevOps Research and Assessment |
+
 ---
 
 # STAGE 2 — CODE & VERSION CONTROL
@@ -522,18 +880,42 @@ They diverge from main, causing large painful merges, late discovery of integrat
 
 ## 10. Git Platforms & Pull Request Practices ⭐⭐
 
-**What it is:** Hosted Git platforms providing collaboration on top of Git — **GitHub** (largest; Actions, Copilot, Advanced Security), **GitLab** (all-in-one DevSecOps platform, strong self-managed option), **Bitbucket** (Atlassian/Jira integration), **Azure Repos** (Azure DevOps).
+**What it is:** Hosted Git platforms providing collaboration on top of Git.
+
+- **GitHub:** the largest platform — Actions (CI/CD), Copilot (AI coding), Advanced Security (code scanning, secret scanning, Dependabot).
+- **GitLab:** an all-in-one DevSecOps platform (repo, CI/CD, registry, security scanning) with a strong **self-managed** option.
+- **Bitbucket:** Atlassian's platform, tightly integrated with Jira and Confluence.
+- **Azure Repos:** part of Azure DevOps, common in Microsoft-centric companies.
 
 **Key practices**
 
-- **Pull/Merge Requests:** Proposed changes with review, discussion, CI checks.
-- **Code review:** Small PRs (<400 lines), clear descriptions, focus on correctness/design/security/readability; automation handles style.
-- **Branch protection / rulesets:** Required reviews, required status checks, no force-push, signed commits, linear history, restrict who can push, merge queues.
-- **CODEOWNERS:** File mapping paths to owning teams/people who are auto-requested and can be required to approve (`/infra/ @org/platform-team`).
-- **Merge strategies:** Merge commit, squash, rebase.
-- **Merge queue:** Serializes merges and tests each PR against the latest main + queued PRs — prevents "green PR, broken main".
-- **Conventional Commits:** `feat:`, `fix:`, `chore:`, `docs:`, `refactor:`, `BREAKING CHANGE:` — enables automated changelogs and version bumps (semantic-release, release-please).
-- **Semantic Versioning (SemVer):** `MAJOR.MINOR.PATCH` — major for breaking changes, minor for backward-compatible features, patch for fixes; pre-release tags (`1.2.0-rc.1`).
+- **Pull/Merge Requests:** A proposed change from a branch.
+    - Shows the diff, runs **CI checks**, collects review comments and approvals.
+    - Links to the ticket and documents *why* the change was made.
+- **Code review:**
+    - Keep PRs **small** (< ~400 lines) — review quality drops sharply on big PRs.
+    - Write a clear description: what, why, how it was tested, screenshots for UI.
+    - Reviewers focus on **correctness, design, security, readability**; leave style to formatters and linters.
+    - Be timely and kind; distinguish blocking issues from suggestions ("nit:").
+- **Branch protection / rulesets:** Rules on important branches like `main`.
+    - Required reviews and **required status checks** (CI must pass).
+    - No force-push or deletion; optionally signed commits and linear history.
+    - Restrict who can push; enable **merge queues**. Rulesets can apply across many repos in an org.
+- **CODEOWNERS:** A file mapping paths to owning teams.
+    - `/infra/ @org/platform-team` — owners are auto-requested as reviewers.
+    - Can be **required** to approve changes in their area.
+- **Merge strategies:**
+    - **Merge commit:** keeps all commits plus a merge commit (full history).
+    - **Squash:** one clean commit per PR on `main` (most common).
+    - **Rebase:** replays commits linearly without a merge commit.
+- **Merge queue:** Merges PRs one at a time (or in groups), testing each against the **latest `main` plus the PRs ahead of it**.
+    - Prevents "every PR was green, but `main` is broken" when two PRs conflict logically.
+- **Conventional Commits:** A commit-message format.
+    - `feat:`, `fix:`, `chore:`, `docs:`, `refactor:`, and `BREAKING CHANGE:` (or `feat!:`).
+    - Tools (semantic-release, release-please) use it to **generate changelogs and bump versions** automatically.
+- **Semantic Versioning (SemVer):** `MAJOR.MINOR.PATCH`.
+    - **MAJOR** for breaking changes, **MINOR** for new backward-compatible features, **PATCH** for bug fixes.
+    - Pre-release tags like `1.2.0-rc.1`; `0.x` versions make no stability promises.
 
 ### Interview Questions
 
@@ -555,15 +937,48 @@ Squash: one commit per PR on main — clean history, easy revert of a whole feat
 **Q6. What is a merge queue and why use it?**
 When many PRs merge into a busy main, each PR's CI ran against an older main; combining them can break main ("semantic conflicts"). A merge queue (GitHub merge queue, GitLab merge trains, Mergify, Bors) creates temporary branches combining main + queued PRs, runs CI on them, and merges only when green — keeping main always green with high throughput.
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| PR / MR | Pull Request / Merge Request |
+| CI / CD | Continuous Integration / Continuous Delivery (or Deployment) |
+| DevSecOps | Development, Security and Operations |
+| AI | Artificial Intelligence |
+| UI | User Interface |
+| SemVer | Semantic Versioning |
+| SHA | Secure Hash Algorithm |
+| API | Application Programming Interface |
+| IaC | Infrastructure as Code |
+| rc | Release Candidate |
+
 ---
 
 ## 11. Monorepo vs Polyrepo (Bazel, Nx, Turborepo, Pants) ⭐
 
 **What it is:**
 
-- **Monorepo:** Many projects/services in one repository (Google, Meta, Uber). **Polyrepo:** One repository per service/library.
-- **Monorepo build tools:** **Bazel** (Google; hermetic, reproducible builds, remote caching/execution, multi-language, steep learning curve), **Nx** (JS/TS-focused, also others; affected-project detection, computation caching, generators), **Turborepo** (JS/TS, simple task pipelines and remote caching, by Vercel), **Pants** (Python/Go/Java, fine-grained dependency inference).
-- **Key concepts:** Dependency graph, **affected/changed detection** (build/test only what changed), local and **remote caching**, remote execution, hermeticity, sparse checkout, ownership via CODEOWNERS.
+- **Monorepo:** Many projects, services and libraries in **one repository** (Google, Meta, Uber).
+    - Pros: atomic changes across services, one version of shared libraries, easy code sharing and refactoring, single set of tooling.
+    - Cons: needs special build tools to stay fast, large clone size, CI must avoid building everything, access control is coarser.
+- **Polyrepo:** **One repository per** service or library.
+    - Pros: clear ownership and boundaries, simple per-repo CI, independent release cycles.
+    - Cons: cross-repo changes need many PRs, dependency version drift, duplicated tooling and config.
+- **Monorepo build tools:**
+    - **Bazel** (from Google): **hermetic**, reproducible builds; remote caching and remote execution; many languages; steep learning curve and lots of BUILD files.
+    - **Nx:** strong for JS/TS (also others); detects **affected projects**, caches task results, code generators, project graph UI.
+    - **Turborepo** (by Vercel): JS/TS; simple task pipelines with local and remote caching — easy to adopt.
+    - **Pants:** Python/Go/Java/Shell; fine-grained **dependency inference** so you write little build config.
+
+**Key concepts**
+
+- **Dependency graph:** The tool knows which projects depend on which, so it can order builds and find what's impacted.
+- **Affected/changed detection:** Build and test **only what changed** and what depends on it — essential to keep CI fast as the repo grows.
+- **Local and remote caching:** If the inputs (code, deps, config) haven't changed, reuse the previous output instead of rebuilding; remote caches share results across developers and CI.
+- **Remote execution:** Run build/test actions on a shared cluster of machines for parallelism (Bazel, BuildBuddy, EngFlow).
+- **Hermeticity:** Builds depend only on declared inputs (pinned tools and deps), so the same inputs always give the same output — makes caching safe.
+- **Sparse checkout:** Clone or check out only the directories you need from a huge repo.
+- **Ownership via CODEOWNERS:** Map directories to teams so reviews and responsibility stay clear in a shared repo.
 
 ### Interview Questions
 
@@ -582,17 +997,35 @@ For JavaScript/TypeScript-heavy repos where developer experience and quick adopt
 **Q5. How do you deploy services independently from a monorepo?** ⭐
 Each service has its own build target, image and versioning (e.g. tags with service name + SHA); CI determines affected services and only builds/deploys those; separate deployment manifests per service (GitOps directory per service/environment); CODEOWNERS per service directory; contract tests to catch breaking shared-library changes.
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| JS / TS | JavaScript / TypeScript |
+| CI | Continuous Integration |
+| PR | Pull Request |
+| UI | User Interface |
+| SHA | Secure Hash Algorithm |
+
 ---
 
 ## 12. Local Quality Gates (pre-commit, Linters, Formatters, EditorConfig)
 
-**What it is:** Checks that run on the developer machine before code reaches CI — fastest feedback loop.
+**What it is:** Checks that run on the developer machine before code reaches CI — the fastest feedback loop.
 
-- **pre-commit framework / Husky + lint-staged / lefthook:** Run hooks on staged files at commit time (formatting, linting, secret scanning, YAML validation, Terraform fmt).
-- **Linters:** ESLint, Pylint/**Ruff**, golangci-lint, ShellCheck, hadolint (Dockerfile), tflint, actionlint, markdownlint, yamllint.
-- **Formatters:** Prettier, Black/Ruff format, gofmt, `terraform fmt`.
-- **EditorConfig:** `.editorconfig` standardizes indentation, line endings, charset across editors/IDEs.
-- Principle: **same checks in CI** — local hooks are convenience, CI is enforcement.
+- **Hook managers:** Run checks automatically on `git commit` / `git push`.
+    - **pre-commit** (Python-based framework, any language): config in `.pre-commit-config.yaml`, huge library of ready-made hooks.
+    - **Husky + lint-staged** (JS projects): Husky installs Git hooks; lint-staged runs tools only on **staged files** so commits stay fast.
+    - **lefthook:** a fast, language-agnostic hook manager (single binary).
+    - Typical hooks: formatting, linting, **secret scanning** (gitleaks), YAML/JSON validation, `terraform fmt`, large-file checks.
+- **Linters:** Find bugs and bad patterns without running the code.
+    - Code: ESLint (JS/TS), Pylint or **Ruff** (Python — very fast), golangci-lint (Go), ShellCheck (shell).
+    - Infra and config: **hadolint** (Dockerfiles), **tflint** (Terraform), **actionlint** (GitHub Actions workflows), yamllint, markdownlint.
+- **Formatters:** Rewrite code into one standard style automatically — ends style debates in code review.
+    - Prettier (JS/TS/JSON/YAML/Markdown), Black or Ruff format (Python), gofmt (Go), `terraform fmt`.
+- **EditorConfig:** A `.editorconfig` file read by most editors/IDEs.
+    - Standardizes indentation (spaces vs tabs, size), line endings (LF vs CRLF), charset and final newline across the team.
+- **Principle — same checks in CI:** Local hooks can be skipped (`--no-verify`) or not installed, so **CI must run the same checks** and block merges. Local hooks are for convenience; CI is for enforcement.
 
 ### Interview Questions
 
@@ -611,16 +1044,43 @@ Run only on staged/changed files, keep heavy checks (full test suite, deep scans
 **Q5. What is EditorConfig and why does it matter?**
 A simple file defining whitespace conventions (indent style/size, final newline, trailing whitespace, line endings) understood by most editors. Prevents diffs caused by different editor settings — especially line-ending (CRLF vs LF) issues across Windows/macOS/Linux, which can break shell scripts in containers.
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| CI | Continuous Integration |
+| JS / TS | JavaScript / TypeScript |
+| ESLint | ECMAScript Lint |
+| YAML | YAML Ain't Markup Language |
+| JSON | JavaScript Object Notation |
+| IDE | Integrated Development Environment |
+| LF / CRLF | Line Feed / Carriage Return + Line Feed (line endings) |
+| IaC | Infrastructure as Code |
+
 ---
 
 ## 13. Developer Environments (Dev Containers, Codespaces, Gitpod, Tilt/Skaffold)
 
 **What it is:** Reproducible, consistent development environments that eliminate "works on my machine".
 
-- **Dev Containers:** `devcontainer.json` spec defining a containerized dev environment (image, tools, extensions, ports, post-create commands) — supported by VS Code, JetBrains, and CLIs.
-- **GitHub Codespaces:** Cloud-hosted dev containers on GitHub; prebuilds for fast startup.
-- **Gitpod / Coder / DevPod / Daytona:** Cloud or self-hosted remote development environments (Gitpod's open-source "Classic" was succeeded by Gitpod Flex/now "Ona"; Coder is popular self-hosted).
-- **Local Kubernetes development:** **Tilt** (watches files, rebuilds/live-updates containers in a local or remote cluster, UI dashboard), **Skaffold** (build/push/deploy loop, also usable in CI), Telepresence/mirrord (run a service locally connected to a remote cluster), DevSpace, docker-compose for simpler stacks.
+- **Dev Containers:** An open spec (`devcontainer.json`) that defines a **containerized dev environment**.
+    - Declares the base image or Dockerfile, tools and language versions, editor extensions, forwarded ports and post-create commands (e.g. `npm install`).
+    - Supported by VS Code, JetBrains IDEs and the `devcontainer` CLI; the same file works locally and in the cloud.
+    - New joiners get a working setup in minutes instead of days.
+- **GitHub Codespaces:** Dev containers hosted by GitHub in the cloud.
+    - Open a repo in the browser or VS Code; **prebuilds** prepare the environment ahead of time so it starts fast.
+    - Code stays off laptops (useful for security); billed per usage.
+- **Gitpod / Coder / DevPod / Daytona:** Other cloud or self-hosted remote dev environments.
+    - **Coder:** popular **self-hosted** option — environments defined with Terraform on your own infrastructure.
+    - **DevPod:** open-source, client-only — runs dev containers on any backend (local Docker, cloud VMs, Kubernetes).
+    - **Gitpod:** its open-source "Classic" product was succeeded by Gitpod Flex, now rebranded **Ona**.
+    - **Daytona:** open-source dev environment manager, now also focused on sandboxes for AI agents.
+- **Local Kubernetes development:** Shorten the edit → see-it-running loop for apps that run on Kubernetes.
+    - **Tilt:** watches files and **live-updates** containers in a local or remote cluster (syncs files without a full rebuild); web UI dashboard of all services.
+    - **Skaffold:** automates build → push → deploy on every change; the same config can run in CI.
+    - **Telepresence / mirrord:** run one service on your laptop while it talks to the rest of a **remote cluster** as if it were inside it.
+    - **DevSpace:** similar dev loop with file sync and port forwarding.
+    - **docker-compose:** enough for simpler stacks (app + database + cache) without Kubernetes.
 
 ### Interview Questions
 
@@ -639,6 +1099,21 @@ Both automate build → deploy → watch loops for Kubernetes. Tilt focuses on a
 **Q5. What are the security considerations of cloud dev environments?**
 They often hold source code and credentials: use SSO, short-lived credentials (OIDC), restrict network egress, prevent secrets in images/dotfiles, auto-stop idle environments, audit logs, approved base images, and policies on which repos can spawn environments.
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| VS Code | Visual Studio Code |
+| IDE | Integrated Development Environment |
+| CLI | Command-Line Interface |
+| CI / CD | Continuous Integration / Continuous Delivery (or Deployment) |
+| VM | Virtual Machine |
+| UI | User Interface |
+| AI | Artificial Intelligence |
+| SSO | Single Sign-On |
+| OIDC | OpenID Connect |
+| YAML | YAML Ain't Markup Language |
+
 ---
 
 # STAGE 3 — BUILD & PACKAGE
@@ -648,6 +1123,7 @@ They often hold source code and credentials: use SSO, short-lived credentials (O
 ## 14. Build Tools (Maven/Gradle, npm/pnpm, Go modules, Poetry/uv, Make) ⭐
 
 **What they are:** Language-specific tools that resolve dependencies, compile, test and package code.
+
 | Ecosystem | Tools | Key files |
 |---|---|---|
 | Java/Kotlin | **Maven** (XML, convention, lifecycle phases), **Gradle** (Groovy/Kotlin DSL, incremental builds, build cache) | `pom.xml`, `build.gradle(.kts)` |
@@ -656,7 +1132,25 @@ They often hold source code and credentials: use SSO, short-lived credentials (O
 | Python | pip + venv, **Poetry**, **uv** (very fast Rust-based installer/resolver/project manager) | `pyproject.toml`, `uv.lock`/`poetry.lock` |
 | Generic | **Make** (task runner & dependency-based builds), Just, Task | `Makefile` |
 
-**Key concepts:** Lockfiles for reproducibility, semantic version ranges, transitive dependencies, private registries/mirrors, build caching, reproducible builds.
+**Key concepts**
+
+- **Lockfiles:** Record the **exact** version (and checksum) of every dependency, including indirect ones.
+    - `package-lock.json`/`pnpm-lock.yaml`, `poetry.lock`/`uv.lock`, `go.sum`, Gradle lockfiles.
+    - Commit them; in CI install **strictly from the lockfile** (`npm ci`, `pnpm install --frozen-lockfile`, `uv sync --locked`) so every build gets the same dependencies.
+- **Semantic version ranges:** How a manifest says which versions are acceptable.
+    - `^1.4.2` allows `1.x.x` ≥ 1.4.2; `~1.4.2` allows `1.4.x`; exact pins allow only one version.
+    - Ranges make upgrades easy but builds non-reproducible without a lockfile.
+- **Transitive dependencies:** Dependencies of your dependencies — usually most of the tree.
+    - Most vulnerabilities and supply-chain attacks arrive this way; inspect with `npm ls`, `mvn dependency:tree`, `go mod graph`.
+    - Override a vulnerable transitive version with `overrides`/`resolutions` (npm/Yarn) or dependency constraints (Gradle).
+- **Private registries / mirrors:** An internal proxy (Artifactory, Nexus, CodeArtifact) in front of public registries.
+    - Hosts internal packages, caches public ones (faster, survives outages), lets you block bad packages.
+    - Protect against **dependency confusion** by using scoped names and pointing internal names only at the private registry.
+- **Build caching:** Reuse previous results when inputs haven't changed.
+    - Gradle build cache, Go build cache, CI caches for `~/.m2`, `~/.npm`, `~/.cache/uv`, keyed on the lockfile hash.
+- **Reproducible builds:** The same source always produces a bit-for-bit identical artifact.
+    - Pin tool versions (`.tool-versions`, `packageManager` field, toolchain directives), avoid timestamps and random values in output.
+    - Lets others verify an artifact was really built from the claimed source (supply-chain security).
 
 ### Interview Questions
 
@@ -675,6 +1169,17 @@ A single, discoverable entry point for common tasks (`make build`, `make test`, 
 **Q5. What is dependency confusion and how do you prevent it?** ⭐
 An attacker publishes a public package with the same name as your internal private package and a higher version; misconfigured resolvers pull the public one. Prevent: use scoped packages (`@company/pkg`), configure registries so internal names resolve only from the private registry, use a single proxy registry with priority rules, pin versions with hashes in lockfiles, and reserve your names on public registries.
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| XML | Extensible Markup Language |
+| DSL | Domain-Specific Language |
+| TS | TypeScript |
+| npm | Node Package Manager |
+| pnpm | Performant npm |
+| CI | Continuous Integration |
+
 ---
 
 ## 15. Docker Fundamentals ⭐⭐⭐
@@ -683,15 +1188,38 @@ An attacker publishes a public package with the same name as your internal priva
 
 **Key concepts**
 
-- **Image vs container:** Image = immutable, layered template (read-only). Container = running instance with a thin writable layer.
-- **Layers & caching:** Each Dockerfile instruction creates a layer; unchanged layers are cached. Order instructions from least to most frequently changing (copy lockfile → install deps → copy source).
-- **Multi-stage builds:** Build in a full SDK image, copy only the artifacts into a minimal runtime image → smaller, more secure images.
-- **CMD vs ENTRYPOINT:** ENTRYPOINT = the executable; CMD = default arguments (overridable). Use **exec form** (`["app","--flag"]`) so the process is PID 1 and receives signals.
-- **`.dockerignore`:** Exclude `.git`, `node_modules`, secrets, build outputs from the build context — faster builds, no leaked files.
-- **Networking:** bridge (default, NAT), host (share host network), none, overlay (multi-host), user-defined networks with DNS by container name.
-- **Volumes:** Named volumes (managed by Docker), bind mounts (host paths), tmpfs. Containers are ephemeral — persist data in volumes.
-- **docker compose:** Define multi-container apps for local dev/testing.
-- Other: `ARG` vs `ENV`, `HEALTHCHECK`, `USER`, `EXPOSE` (documentation only), image digests (`@sha256:`).
+- **Image vs container:**
+    - **Image:** an immutable, **read-only** template made of stacked layers (OS files, runtime, app, config). Identified by a tag (`app:1.4`) or digest.
+    - **Container:** a running instance of an image, with a thin **writable layer** on top. Many containers can share one image.
+    - Anything written inside a container is lost when it's removed — unless it's in a volume.
+- **Layers & caching:**
+    - Each Dockerfile instruction (`RUN`, `COPY`, `ADD`) creates a layer; Docker reuses a cached layer if nothing it depends on changed.
+    - Once one layer changes, **every layer after it is rebuilt** — so order from least to most frequently changing: copy the lockfile → install dependencies → copy source code.
+    - Combine related `RUN` commands and clean up in the same step (e.g. remove package caches), or the files still exist in an earlier layer.
+- **Multi-stage builds:**
+    - Use a full image with compilers/SDKs in a **build stage**, then `COPY --from=build` only the final artifacts into a small **runtime stage**.
+    - Result: much smaller images, fewer vulnerabilities, no build tools or source code shipped.
+- **CMD vs ENTRYPOINT:**
+    - **ENTRYPOINT** = the executable that always runs; **CMD** = default arguments (or the default command), easily overridden with `docker run image <args>`.
+    - Use the **exec form** (`["node", "server.js"]`), not the shell form (`node server.js`) — otherwise a shell becomes PID 1 and your app never receives `SIGTERM`, so it can't shut down gracefully.
+- **`.dockerignore`:** Excludes files from the **build context** sent to the builder.
+    - Exclude `.git`, `node_modules`, build outputs, `.env` and secrets.
+    - Gives faster builds, better caching, and prevents secrets leaking into images via `COPY . .`.
+- **Networking:**
+    - **bridge** (default): private network on the host, outbound via NAT, publish ports with `-p 8080:80`.
+    - **host:** shares the host's network stack (no isolation, no port mapping). **none:** no network.
+    - **overlay:** spans several hosts (Swarm).
+    - **User-defined bridge networks** give built-in **DNS by container name** (`db:5432`) — how compose services find each other.
+- **Volumes & storage:**
+    - **Named volumes:** managed by Docker, the standard way to persist data (databases).
+    - **Bind mounts:** map a host path into the container — handy for live code reload in development.
+    - **tmpfs:** in-memory, for temporary or sensitive files.
+- **docker compose:** A YAML file (`compose.yaml`) that defines several services, networks and volumes — `docker compose up` starts an app with its database and cache for local development and tests.
+- **Other instructions and terms:**
+    - **`ARG`** = build-time variable (not available at runtime); **`ENV`** = environment variable baked into the image and present at runtime. Never put secrets in either.
+    - **`HEALTHCHECK`** = command Docker runs to mark a container healthy/unhealthy (Kubernetes ignores it — it uses probes).
+    - **`USER`** = run as a non-root user. **`EXPOSE`** = documents the port only; it doesn't publish it.
+    - **Image digest** (`@sha256:...`) = content hash that never changes, unlike tags that can be moved.
 
 ```dockerfile
 # syntax=docker/dockerfile:1
@@ -730,6 +1258,23 @@ Inspect with `docker history` / `dive` to find large layers. Switch to multi-sta
 **Q6. How does container networking work between containers in docker compose?** ⭐⭐
 Compose creates a user-defined bridge network per project; containers are attached and can reach each other by service name via Docker's embedded DNS. Ports are only published to the host if mapped (`ports: "8080:80"`). `depends_on` controls start order but not readiness — use health checks with `condition: service_healthy`.
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| OS | Operating System |
+| SDK | Software Development Kit |
+| CMD | Command (Dockerfile instruction) |
+| ARG / ENV | Argument / Environment (Dockerfile instructions) |
+| PID | Process ID |
+| SIGTERM | Signal: Terminate |
+| NAT | Network Address Translation |
+| DNS | Domain Name System |
+| YAML | YAML Ain't Markup Language |
+| SHA | Secure Hash Algorithm |
+| tmpfs | Temporary File System (in memory) |
+| MB / GB | Megabyte / Gigabyte |
+
 ---
 
 ## 16. Image Hardening & Build Tooling (BuildKit/buildx, Podman, Buildah, Kaniko, Buildpacks) ⭐⭐
@@ -738,10 +1283,23 @@ Compose creates a user-defined bridge network per project; containers are attach
 
 **Hardening**
 
-- **Minimal base images:** **Distroless** (Google — only runtime and app, no shell/package manager), **Chainguard/Wolfi** images (minimal, frequently rebuilt, near-zero CVEs, SBOMs included), Alpine (musl — small, sometimes compatibility issues), `-slim` variants, `scratch` for static binaries.
-- Non-root `USER`, read-only filesystem, no secrets in layers (use BuildKit `--mount=type=secret`), pin by digest, rebuild regularly to pick up patches, scan and sign.
+- **Minimal base images:** Fewer packages = smaller image, faster pulls, fewer CVEs to patch.
+    - **Distroless** (Google): only the language runtime and your app — no shell, no package manager, so attackers have little to work with.
+    - **Chainguard / Wolfi images:** minimal, rebuilt daily, near-zero known CVEs, ship with SBOMs and signatures.
+    - **Alpine:** tiny, but uses **musl** instead of glibc — occasional compatibility or performance issues (DNS, Python wheels).
+    - **`-slim` variants:** Debian-based, smaller than full images, good compatibility.
+    - **`scratch`:** empty image for static binaries (Go, Rust).
+- **Run as non-root:** Set `USER` to an unprivileged user; combine with Kubernetes `runAsNonRoot` and dropped capabilities.
+- **Read-only root filesystem:** Mount writable `tmpfs`/volumes only where needed — stops attackers from writing tools or changing files.
+- **No secrets in layers:** Anything `COPY`ed or `ARG`/`ENV`'d stays in the image history, even if deleted later.
+    - Use BuildKit **secret mounts** (`RUN --mount=type=secret,id=npmrc ...`) — available during that step only, never stored.
+- **Pin and patch:**
+    - Pin base images **by digest** for reproducibility, and let a bot (Renovate/Dependabot) open PRs when a new digest is published.
+    - **Rebuild regularly** even without code changes, to pick up OS and runtime patches.
+- **Scan and sign:** Scan images in CI and in the registry (Trivy, Grype), generate an SBOM, and **sign** images (cosign) so clusters can verify them before running.
 
 **Build tools**
+
 | Tool | What it does |
 |---|---|
 | **BuildKit** | Modern Docker build engine — parallel stages, cache mounts, secret mounts, SSH forwarding, remote cache export (`--cache-to/--cache-from`) |
@@ -751,6 +1309,10 @@ Compose creates a user-defined bridge network per project; containers are attach
 | **Kaniko** | Builds images inside a container/Kubernetes without a Docker daemon (note: Google archived the original project in 2025; community forks continue) |
 | **Cloud Native Buildpacks** (Paketo, `pack`) | Build images from source without a Dockerfile — detects language, applies best practices, enables "rebasing" base layers for patches |
 | Others | `ko` (Go apps), Jib (Java), BuildKit-based `buildctl`, Depot (hosted fast builders) |
+
+- **Why daemonless/rootless builders matter:** Mounting the Docker socket (`/var/run/docker.sock`) or running privileged Docker-in-Docker in CI effectively gives **root on the host**. Rootless BuildKit, Buildah, Kaniko-style builders or remote builders avoid that.
+- **Multi-architecture images:** One tag points to a **manifest list** with an image per CPU architecture (amd64 for x86, arm64 for Graviton/Apple Silicon). Build natively on each architecture or use QEMU emulation (slower).
+- **Build caching in CI:** CI runners are often fresh machines, so export the BuildKit cache to the registry or CI cache (`--cache-to type=registry`) to keep builds fast.
 
 ### Interview Questions
 
@@ -772,17 +1334,53 @@ They transform source code into OCI images without Dockerfiles: detect the langu
 **Q6. Docker vs Podman?** ⭐
 Podman is daemonless (each container is a child process — no root daemon as a single point of failure/attack), runs rootless by default, has a Docker-compatible CLI (`alias docker=podman`), supports pods (Kubernetes-like groups) and can generate Kubernetes YAML/systemd units. Docker has the larger ecosystem (Docker Desktop, Compose, Hub). Both produce OCI images.
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| CI | Continuous Integration |
+| CVE | Common Vulnerabilities and Exposures |
+| SBOM | Software Bill of Materials |
+| DNS | Domain Name System |
+| musl / glibc | musl libc / GNU C Library |
+| ARG / ENV | Argument / Environment (Dockerfile instructions) |
+| PR | Pull Request |
+| SSH | Secure Shell |
+| CLI | Command-Line Interface |
+| OCI | Open Container Initiative |
+| CPU | Central Processing Unit |
+| QEMU | Quick Emulator |
+| ARM / amd64 | Advanced RISC Machines architecture / 64-bit x86 architecture |
+| AWS | Amazon Web Services |
+| YAML | YAML Ain't Markup Language |
+
 ---
 
 ## 17. Container Standards & Runtimes (OCI, containerd, CRI-O) ⭐
 
 **What it is:** The standards and lower-level software that actually run containers.
 
-- **OCI (Open Container Initiative):** Standards for the **image format** (manifest, layers, config), **runtime spec** (how to run a container from a filesystem bundle) and **distribution spec** (registry API). Enables any compliant tool to build/push/run images interchangeably. OCI artifacts store non-image content (Helm charts, SBOMs, signatures) in registries.
-- **Low-level runtimes:** **runc** (reference implementation — creates namespaces/cgroups), crun (faster, C), sandboxed runtimes **gVisor** (user-space kernel), **Kata Containers** (lightweight VMs), Firecracker (microVMs).
-- **High-level runtimes:** **containerd** (CNCF graduated — image pull, storage, lifecycle; used by Docker and most Kubernetes distros), **CRI-O** (lightweight runtime built specifically for Kubernetes, used by OpenShift).
-- **CRI (Container Runtime Interface):** The Kubernetes API between kubelet and runtime. **Dockershim** was removed in Kubernetes 1.24 — Kubernetes talks to containerd/CRI-O directly.
-- Tools: `crictl` (debug CRI runtimes on nodes), `nerdctl` (Docker-like CLI for containerd), `ctr`.
+- **OCI (Open Container Initiative):** Open standards so any compliant tool can build, push and run any image.
+    - **Image spec:** the format of an image — manifest, layers (tarballs), config (env, entrypoint).
+    - **Runtime spec:** how to run a container from an unpacked filesystem bundle.
+    - **Distribution spec:** the registry API for pushing and pulling.
+    - **OCI artifacts:** registries can also store non-image content — Helm charts, SBOMs, signatures, policies, even AI model weights.
+- **Low-level runtimes:** Actually create the container process.
+    - **runc:** the reference implementation (Go) — sets up namespaces, cgroups and the root filesystem, then starts the process.
+    - **crun:** a faster, lighter runtime written in C (default in Podman/Fedora).
+    - **Sandboxed runtimes** for stronger isolation of untrusted code: **gVisor** (a user-space kernel that intercepts system calls), **Kata Containers** (each container in a lightweight VM), **Firecracker** (microVMs — used by AWS Lambda and Fargate).
+    - In Kubernetes, pick a sandboxed runtime per pod with **RuntimeClass**.
+- **High-level runtimes:** Manage images and container lifecycle, then call a low-level runtime.
+    - **containerd** (CNCF graduated): pulls and stores images, manages containers and snapshots; used by Docker and most Kubernetes distributions.
+    - **CRI-O:** a lightweight runtime built only for Kubernetes; default in OpenShift.
+- **CRI (Container Runtime Interface):** The gRPC API between the **kubelet** and the container runtime.
+    - Lets Kubernetes work with any compliant runtime.
+    - **Dockershim** (the adapter for Docker Engine) was **removed in Kubernetes 1.24** — clusters use containerd or CRI-O directly. Images built with Docker still work, because they're OCI images.
+- **Tools:**
+    - **`crictl`:** inspect and debug containers/images on a Kubernetes node through CRI.
+    - **`nerdctl`:** Docker-compatible CLI for containerd.
+    - **`ctr`:** containerd's low-level debugging CLI.
+- **WebAssembly (WASM):** An emerging alternative workload type — containerd "shims" can run WASM modules next to containers for very fast start-up and small size.
 
 ### Interview Questions
 
@@ -801,6 +1399,23 @@ The OCI distribution spec lets registries store arbitrary content types, not jus
 **Q5. How do you debug containers directly on a Kubernetes node?**
 `crictl ps`, `crictl logs`, `crictl inspect`, `crictl images` (CRI-level), `nerdctl` for containerd namespaces, check kubelet logs (`journalctl -u kubelet`), container runtime logs, and `nsenter` into a container's namespaces for network debugging. Prefer `kubectl debug node/<name>` to get a privileged debug pod.
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| OCI | Open Container Initiative |
+| SBOM | Software Bill of Materials |
+| AI / ML | Artificial Intelligence / Machine Learning |
+| VM | Virtual Machine |
+| CNCF | Cloud Native Computing Foundation |
+| CRI | Container Runtime Interface |
+| CRI-O | CRI implementation from the Open Container Initiative |
+| gRPC | gRPC Remote Procedure Call |
+| API | Application Programming Interface |
+| CLI | Command-Line Interface |
+| CI | Continuous Integration |
+| WASM | WebAssembly |
+
 ---
 
 ## 18. Artifact Registries, Versioning & "Build Once, Deploy Many" ⭐⭐
@@ -808,6 +1423,7 @@ The OCI distribution spec lets registries store arbitrary content types, not jus
 **What it is:** Storage and distribution of build outputs (container images, packages, binaries, Helm charts), plus conventions for versioning and promotion.
 
 **Registries**
+
 | Tool | Notes |
 |---|---|
 | **JFrog Artifactory** | Universal (Maven, npm, PyPI, Docker, Helm, Go...), remote proxies, virtual repos, enterprise features |
@@ -818,12 +1434,27 @@ The OCI distribution spec lets registries store arbitrary content types, not jus
 | **Harbor** | CNCF open-source registry with scanning, signing, replication, RBAC |
 | Others | GitLab registry, Cloudsmith, AWS CodeArtifact (packages) |
 
+- **Repository types** (Artifactory/Nexus terms):
+    - **Local/hosted:** stores your own artifacts.
+    - **Remote/proxy:** caches an upstream public registry (npm, PyPI, Docker Hub) — faster, survives upstream outages, avoids rate limits.
+    - **Virtual/group:** one URL that combines several local and remote repos.
+
 **Versioning & promotion**
 
-- **Immutable tags:** Never overwrite a tag once pushed; enforce in registry settings. Avoid `:latest` in deployments.
-- **Tag with git SHA** (`app:3f9c2ab`) plus optionally SemVer (`app:1.4.2`) and build metadata; deploy by **digest** (`@sha256:...`) for absolute immutability.
-- **Build once, deploy many:** Build the artifact once in CI and **promote the same artifact** through dev → staging → prod (by retagging or moving between repositories), injecting environment-specific config at deploy time. Never rebuild per environment.
-- **Retention/cleanup policies**, pull-through caches/proxies, replication across regions.
+- **Immutable tags:** A tag, once pushed, must always mean the same image.
+    - Enable tag immutability in the registry; never overwrite tags.
+    - Avoid `:latest` in deployments — you can't tell what's running or roll back reliably.
+- **Tagging scheme:**
+    - Tag with the **git commit SHA** (`app:3f9c2ab`) so every image traces back to exact source.
+    - Optionally add a **SemVer** tag (`app:1.4.2`) for releases and build metadata (labels for build URL, date).
+    - Deploy by **digest** (`app@sha256:...`) for absolute immutability — even a moved tag can't change what runs.
+- **Build once, deploy many:**
+    - Build the artifact **once** in CI, then **promote the same artifact** through dev → staging → prod (by adding a tag or copying between repositories).
+    - Inject environment-specific settings (URLs, feature flags, secrets) at **deploy time** — ConfigMaps, env vars, secret stores.
+    - Never rebuild per environment: a rebuild can pull different dependencies, so what you tested isn't what you ship.
+- **Retention / cleanup policies:** Automatically delete old untagged or unused images (keep the last N, or anything still deployed) to control storage cost.
+- **Pull-through caches / proxies:** Cache upstream images in your own registry (avoid Docker Hub rate limits, faster pulls, scanning).
+- **Replication:** Copy images to registries in other regions or clusters for faster pulls and disaster recovery.
 
 ### Interview Questions
 
@@ -845,6 +1476,25 @@ A tag is a human-readable, mutable pointer (`app:1.2.0`). A digest is the SHA-25
 **Q6. How do you manage registry storage costs and hygiene?**
 Lifecycle/retention rules (keep last N images per repo, delete untagged images after X days, keep images currently deployed), separate long-term retention for release artifacts, garbage collection, and avoid giant images. Make sure cleanup doesn't delete images still referenced by running workloads or needed for rollback.
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| npm | Node Package Manager |
+| PyPI | Python Package Index |
+| GHCR | GitHub Container Registry |
+| ECR | (Amazon) Elastic Container Registry |
+| ACR | Azure Container Registry |
+| IAM | Identity and Access Management |
+| CNCF | Cloud Native Computing Foundation |
+| RBAC | Role-Based Access Control |
+| AWS | Amazon Web Services |
+| SHA | Secure Hash Algorithm |
+| SemVer | Semantic Versioning |
+| URL | Uniform Resource Locator |
+| CI / CD | Continuous Integration / Continuous Delivery (or Deployment) |
+| API | Application Programming Interface |
+
 ---
 
 # STAGE 4 — TEST & QUALITY
@@ -853,15 +1503,38 @@ Lifecycle/retention rules (keep last N images per repo, delete untagged images a
 
 ## 19. Test Pyramid & Testing Tools (Testcontainers, Pact, Playwright, Cypress) ⭐⭐
 
-**What it is:** A model for balancing test types: many fast, cheap **unit tests** at the bottom, fewer **integration** and **contract** tests in the middle, and few slow, brittle **end-to-end (E2E)** tests at the top. (Variants: "testing trophy" emphasizes integration tests.)
+**What it is:** A model for balancing test types: many fast, cheap **unit tests** at the bottom, fewer **integration** and **contract** tests in the middle, and few slow, brittle **end-to-end (E2E)** tests at the top. (Variants: the "testing trophy" emphasizes integration tests.)
+
+**Test types**
+
+- **Unit tests:** Test one function or class in isolation, with dependencies faked.
+    - Milliseconds each, run on every save/commit; thousands of them.
+    - Great for logic and edge cases; can't catch integration mistakes.
+- **Integration tests:** Test your code with **real** dependencies — database, queue, cache, file system.
+    - Catch wrong SQL, serialization bugs, config errors that mocks hide.
+    - Slower (seconds), so fewer of them.
+- **Contract tests:** Check that a service and its consumers agree on the API, **without** deploying both together.
+- **End-to-end (E2E) tests:** Drive the whole system the way a user would (browser, mobile app, public API).
+    - Highest confidence, but slow, flaky and expensive to maintain — keep to critical user journeys (sign-up, checkout).
+- **Why the pyramid shape:** Fast tests give quick feedback and pinpoint failures; too many E2E tests make CI slow and flaky (the "ice-cream cone" anti-pattern).
 
 **Tools**
 
-- **Unit:** JUnit, pytest, Jest/Vitest, Go test.
-- **Integration — Testcontainers:** Spins up real dependencies (Postgres, Kafka, Redis, LocalStack) in throwaway Docker containers from test code — realistic tests without shared environments.
-- **Contract testing — Pact:** **Consumer-driven contracts**: the consumer's tests generate a contract (expected requests/responses); the provider verifies it in its own CI; a **Pact Broker** stores contracts and answers "can I deploy?" (`can-i-deploy`). Alternative: schema-based contracts (OpenAPI, protobuf/buf breaking-change checks).
-- **E2E/UI:** **Playwright** (Microsoft — multi-browser, auto-wait, parallel, tracing; now the most popular), **Cypress** (developer-friendly, in-browser runner), Selenium (legacy).
-- **API testing:** Postman/Newman, REST Assured, Karate, Hurl.
+- **Unit:** JUnit (Java), pytest (Python), Jest/Vitest (JS/TS), Go's built-in `testing` package.
+- **Integration — Testcontainers:** Starts real dependencies (Postgres, Kafka, Redis, LocalStack for AWS) in **throwaway Docker containers** from test code.
+    - Each test run gets a clean, realistic environment — no shared, drifting test databases.
+    - Libraries for Java, Go, .NET, Node.js, Python and more.
+    - For HTTP dependencies you can't run, stub them with WireMock.
+- **Contract testing — Pact:** **Consumer-driven contracts.**
+    - The consumer's tests record the requests it makes and the responses it expects → a **contract** file.
+    - The provider's CI **verifies** it can satisfy every consumer's contract.
+    - The **Pact Broker** stores contracts and verification results and answers **`can-i-deploy`** before a release.
+    - Alternative: **schema-based** contracts — OpenAPI diff checks, protobuf breaking-change checks with `buf`.
+- **E2E / UI:**
+    - **Playwright** (Microsoft): Chromium, Firefox and WebKit; auto-waits for elements, runs in parallel, records traces — now the most popular choice.
+    - **Cypress:** developer-friendly runner inside the browser, great debugging.
+    - **Selenium:** the long-standing standard (WebDriver), mostly legacy suites now.
+- **API testing:** Postman/Newman (collections in CI), REST Assured (Java), Karate, Hurl (plain-text HTTP tests).
 
 ### Interview Questions
 
@@ -880,15 +1553,38 @@ Use frameworks with auto-waiting (Playwright) instead of sleeps, stable selector
 **Q5. How do you test a service that depends on many other services?** ⭐
 Unit test business logic in isolation; integration test with Testcontainers for owned dependencies (DB, queue); contract tests (Pact/OpenAPI) for service-to-service APIs; service virtualization (WireMock, Mountebank) for third parties; a small number of E2E smoke tests in a staging environment; and progressive delivery with production monitoring as the final safety net.
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| E2E | End-to-End |
+| API | Application Programming Interface |
+| SQL | Structured Query Language |
+| CI | Continuous Integration |
+| JS / TS | JavaScript / TypeScript |
+| AWS | Amazon Web Services |
+| HTTP | Hypertext Transfer Protocol |
+| UI | User Interface |
+| REST | Representational State Transfer |
+| DB | Database |
+
 ---
 
 ## 20. Performance & Load Testing (k6, JMeter, Gatling, Locust) ⭐
 
 **What it is:** Testing how a system behaves under load to verify capacity, latency SLOs and find bottlenecks before users do.
 
-**Test types:** **Load** (expected traffic), **stress** (beyond capacity to find breaking point), **spike** (sudden bursts), **soak/endurance** (long duration — memory leaks, resource exhaustion), **scalability** (does throughput scale with resources), **breakpoint**.
+**Test types**
+
+- **Load test:** Run the **expected** traffic (e.g. normal peak) and check latency and error SLOs are met.
+- **Stress test:** Push **beyond** expected capacity to find the breaking point and see **how** it fails (graceful errors vs crash) and recovers.
+- **Spike test:** Sudden bursts (10× in seconds) — tests autoscaling speed, queues, rate limiting.
+- **Soak / endurance test:** Moderate load for **hours** — reveals memory leaks, connection-pool exhaustion, disk filling up, slow degradation.
+- **Scalability test:** Add resources (pods, nodes) and check throughput grows roughly in proportion — finds shared bottlenecks such as the database.
+- **Breakpoint test:** Ramp load up steadily until the system fails — gives the maximum capacity number for capacity planning.
 
 **Tools**
+
 | Tool | Notes |
 |---|---|
 | **k6** (Grafana) | Scripts in JavaScript/TypeScript, CLI-first, thresholds as pass/fail, great for CI, k6 Cloud/Grafana Cloud, browser module |
@@ -897,7 +1593,23 @@ Unit test business logic in isolation; integration test with Testcontainers for 
 | **Locust** | Python-based, user behavior as code, distributed |
 | Others | Artillery, Vegeta, wrk/hey (quick benchmarks), AWS Distributed Load Testing |
 
-**Key metrics:** Throughput (RPS), latency percentiles (**p50, p95, p99**), error rate, saturation (CPU, memory, connection pools), concurrency.
+**Key metrics**
+
+- **Throughput (RPS):** Requests per second the system handles successfully.
+- **Latency percentiles:**
+    - **p50** = the median request; **p95/p99** = the slowest 5%/1% — what your unhappiest users feel.
+    - Averages hide problems; always judge against percentile-based SLOs.
+- **Error rate:** Share of failed requests (5xx, timeouts). Rising errors usually mark the real capacity limit.
+- **Saturation:** How "full" resources are — CPU, memory, DB connection pools, thread pools, queue depth. The first resource to saturate is the bottleneck.
+- **Concurrency:** Number of in-flight requests or virtual users.
+
+**Good practice**
+
+- Test in a **production-like** environment with realistic data volumes and traffic mix.
+- Use an **open model** (fixed arrival rate) to mimic real users — a closed model slows its own requests down when the system slows, hiding problems.
+- Watch out for **coordinated omission**: tools that wait for slow responses before sending more under-report latency.
+- Monitor the system under test (APM, metrics, traces) during the run, not just the tool's report.
+- Run small load tests in CI as **performance regression** checks with thresholds.
 
 ### Interview Questions
 
@@ -916,17 +1628,55 @@ Correlate load with resource metrics (USE method) across tiers: app CPU/GC pause
 **Q5. k6 vs JMeter?**
 k6: code-based (JS/TS), lightweight, version-controlled tests, CI-friendly thresholds, modern developer workflow, efficient Go engine. JMeter: GUI-driven, broad protocol support (JDBC, JMS, FTP), large plugin ecosystem, but XML plans are hard to review and it's heavier. For new teams writing tests as code, k6 is usually preferred.
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| SLO | Service Level Objective |
+| RPS | Requests Per Second |
+| p50 / p95 / p99 | 50th / 95th / 99th percentile |
+| CPU | Central Processing Unit |
+| DB | Database |
+| CI / CD | Continuous Integration / Continuous Delivery (or Deployment) |
+| CLI | Command-Line Interface |
+| GUI | Graphical User Interface |
+| XML | Extensible Markup Language |
+| DSL | Domain-Specific Language |
+| JS / TS | JavaScript / TypeScript |
+| AWS | Amazon Web Services |
+| APM | Application Performance Monitoring |
+| LB | Load Balancer |
+| GC | Garbage Collection |
+| JDBC / JMS / FTP | Java Database Connectivity / Java Message Service / File Transfer Protocol |
+| PR | Pull Request |
+| USE | Utilization, Saturation, Errors (method) |
+
 ---
 
 ## 21. Code Quality (SonarQube, Coverage Gates, Mutation Testing) ⭐
 
 **What it is:** Automated measurement of maintainability, reliability and test effectiveness.
 
-- **SonarQube / SonarCloud (SonarQube Cloud):** Static analysis for bugs, code smells, vulnerabilities, security hotspots, duplication, complexity, and coverage; **Quality Gates** (pass/fail conditions — often on *new code*: coverage ≥ 80%, no new critical issues) that block merges.
-- **Coverage:** Line/branch coverage via JaCoCo, Istanbul/nyc/c8, coverage.py; tools like Codecov to report on PRs.
-- **Coverage gates:** Minimum thresholds or "no decrease" rules on PRs.
-- **Mutation testing:** Tools (PIT for Java, Stryker for JS/.NET, mutmut for Python) introduce small changes (mutants) to code — if tests still pass, the mutant "survived" → tests are weak. Mutation score measures test effectiveness, not just execution.
-- Other: complexity metrics, duplication detection, technical debt tracking.
+- **SonarQube / SonarQube Cloud (formerly SonarCloud):** Static analysis platform.
+    - Finds **bugs**, **code smells** (maintainability problems), **vulnerabilities**, **security hotspots** (code a human should review), duplication and complexity; imports coverage reports.
+    - **Quality Gates:** pass/fail conditions, usually on **new code only** (e.g. coverage on new code ≥ 80%, no new critical issues, duplication < 3%). A failing gate blocks the PR.
+    - "Clean as you code": hold new code to a high bar instead of fixing all legacy issues at once.
+- **Coverage:** How much code the tests execute.
+    - **Line coverage** = lines run; **branch coverage** = both sides of each `if`/`switch` taken — branch coverage is more meaningful.
+    - Tools: JaCoCo (Java), Istanbul/nyc/c8 (JS/TS), coverage.py (Python), `go test -cover`.
+    - **Codecov / Coveralls** comment coverage changes on each PR.
+- **Coverage gates:** Rules that stop coverage from slipping.
+    - Minimum threshold (e.g. 80%) or **"no decrease"** compared with the base branch, or a threshold on changed lines only.
+    - High coverage ≠ good tests — tests can run code without asserting anything.
+- **Mutation testing:** Measures whether tests actually **catch bugs**.
+    - The tool makes small changes (**mutants**) to your code — flip `>` to `>=`, delete a line, change `true` to `false` — and reruns the tests.
+    - If tests fail, the mutant is **killed** (good); if they still pass, it **survived** → the tests are weak there.
+    - **Mutation score** = killed ÷ total mutants. Tools: **PIT** (Java), **Stryker** (JS/TS, .NET, Scala), **mutmut** (Python).
+    - Slow on large codebases → run it on changed files or nightly.
+- **Other metrics:**
+    - **Cyclomatic / cognitive complexity:** how hard a function is to test and understand.
+    - **Duplication detection:** copy-pasted code that should be shared.
+    - **Technical debt tracking:** estimated effort to fix issues; hotspot analysis (CodeScene) finds code that is both complex and frequently changed.
 
 ### Interview Questions
 
@@ -945,17 +1695,43 @@ On new code: no new bugs/vulnerabilities above a severity, security hotspots rev
 **Q5. How do you measure and manage technical debt?**
 Static analysis metrics (complexity, duplication, code smells), hotspot analysis combining churn and complexity (e.g. CodeScene), dependency age, incident/defect data per component, and developer surveys. Make debt visible in the backlog with business impact, allocate capacity (e.g. 15–20% per sprint), and tie debt reduction to outcomes (faster delivery, fewer incidents).
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| PR | Pull Request |
+| JS / TS | JavaScript / TypeScript |
+| PIT | Pitest (Java mutation testing tool) |
+| .NET | Microsoft .NET platform |
+| CI | Continuous Integration |
+
 ---
 
 ## 22. Test Strategy in CI (Parallelization, Flaky Tests, Test Impact Analysis, Preview Environments) ⭐⭐
 
 **What it is:** Making automated testing fast and reliable inside pipelines.
 
-- **Parallel & sharded runs:** Split test suites across multiple runners (by timing data), run independent jobs concurrently (matrix builds).
-- **Flaky tests:** Tests that pass and fail without code changes (timing, shared state, order dependence, network). Detect (rerun analysis), **quarantine**, fix, track flakiness rate.
-- **Test impact analysis (TIA):** Run only tests affected by changed code (dependency graph, coverage mapping, Bazel/Nx affected, Launchable/predictive test selection).
-- **Ephemeral / preview environments:** Spin up a full temporary environment per PR (namespace or vCluster on Kubernetes, Vercel/Netlify previews for frontends), run integration/E2E tests, share a URL for review, destroy on merge.
-- **Fail fast ordering:** Lint → unit → build → integration → E2E.
+- **Parallel & sharded runs:**
+    - **Sharding:** split one big test suite across several runners; balance shards using **timing data** from earlier runs, not file counts.
+    - **Matrix builds:** run independent combinations at once (OS × language version, multiple services).
+    - Run independent jobs (lint, unit tests, build) **concurrently** instead of one after another.
+- **Flaky tests:** Tests that pass and fail without any code change.
+    - Common causes: timing/sleeps and race conditions, shared state between tests, order dependence, real network calls, time zones and dates, test data collisions.
+    - **Detect:** rerun failures automatically and record which tests flip; track a **flakiness rate** per test.
+    - **Quarantine:** move known-flaky tests out of the blocking suite (still run, but not blocking) and create a ticket.
+    - **Fix the root cause** — blind retries hide real bugs and erode trust in CI.
+- **Test impact analysis (TIA):** Run only the tests affected by a change.
+    - Uses the **dependency graph** (Bazel/Nx/Turborepo "affected") or **coverage mapping** (which tests touch which files).
+    - **Predictive test selection** (e.g. Launchable) uses ML on past results to pick the tests most likely to fail.
+    - Still run the **full suite** periodically (nightly or on `main`) as a safety net.
+- **Ephemeral / preview environments:** A full temporary environment for each PR.
+    - Kubernetes: a **namespace** or **vCluster** per PR (often created by Argo CD ApplicationSets); frontends: Vercel/Netlify previews.
+    - Run integration and E2E tests against it; share a **URL** so reviewers, designers and PMs can try the change.
+    - **Destroy on merge/close** and set a TTL so forgotten environments don't waste money.
+    - Challenges: test data seeding, DNS/TLS per environment, shared dependencies (databases, third-party sandboxes).
+- **Fail-fast ordering:** Run the cheapest, most likely-to-fail checks first.
+    - Lint/format → unit tests → build → integration tests → E2E tests.
+    - Cancel the rest of the pipeline on the first failure (and cancel outdated runs when a new commit is pushed).
 
 ### Interview Questions
 
@@ -974,6 +1750,22 @@ It maps tests to the code they exercise (via the build dependency graph or cover
 **Q5. How do you order tests in a pipeline?**
 Cheapest and most likely to fail first: formatting/lint/static checks (seconds) → unit tests → build/package → security scans (in parallel) → integration/contract tests → deploy to ephemeral/staging → E2E smoke → performance checks. Run independent stages in parallel and stop early on failure to save resources and give quick feedback.
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| CI / CD | Continuous Integration / Continuous Delivery (or Deployment) |
+| OS | Operating System |
+| TIA | Test Impact Analysis |
+| ML | Machine Learning |
+| PR | Pull Request |
+| E2E | End-to-End |
+| URL | Uniform Resource Locator |
+| PM | Product Manager |
+| TTL | Time To Live |
+| DNS | Domain Name System |
+| TLS | Transport Layer Security |
+
 ---
 
 # STAGE 5 — SECURITY (DevSecOps, "Shift Left")
@@ -986,12 +1778,31 @@ Cheapest and most likely to fail first: formatting/lint/static checks (seconds) 
 
 **Tools**
 
-- **Semgrep:** Fast, pattern-based rules that look like code; easy custom rules; open-source engine + commercial platform (cross-file analysis, supply chain, secrets).
-- **CodeQL (GitHub Advanced Security):** Treats code as a database queried with QL — deep data-flow/taint analysis; free for public repos.
-- **SonarQube:** Quality + security rules, taint analysis in commercial editions.
-- **Checkmarx, Veracode, Fortify, Snyk Code:** Enterprise SAST platforms.
+- **Semgrep:** Rules are written as **patterns that look like code**, so custom rules are easy.
+    - Very fast; good for enforcing team-specific secure-coding rules.
+    - Open-source engine plus a commercial platform (cross-file analysis, supply-chain scanning, secrets).
+- **CodeQL (GitHub Advanced Security):** Turns code into a **database** and queries it with the QL language.
+    - Deep **data-flow / taint analysis** across functions and files.
+    - Free for public repositories; built into GitHub code scanning.
+- **SonarQube:** Code quality and security rules in one tool; taint analysis in commercial editions.
+- **Checkmarx, Veracode, Fortify, Snyk Code:** Enterprise SAST platforms with compliance reporting and central policy.
 
-**Key concepts:** Source → sink taint tracking, false positives vs false negatives, incremental scans on PRs, baseline/suppression management, SARIF output format to unify results in GitHub/GitLab security dashboards.
+**Key concepts**
+
+- **Source → sink taint tracking:**
+    - **Source** = where untrusted data enters (HTTP params, headers, files).
+    - **Sink** = a dangerous operation (SQL query, shell command, HTML output, file path).
+    - A finding = tainted data reaching a sink **without sanitization** in between.
+- **False positives vs false negatives:**
+    - **False positive:** flagged but not really exploitable — too many and developers ignore the tool.
+    - **False negative:** a real bug the tool missed — no tool finds everything.
+    - Tune rules and severity so findings stay actionable.
+- **Incremental scans on PRs:** Scan only changed code and report **new** issues as PR comments — fast feedback without the noise of old findings.
+- **Baseline / suppression management:**
+    - Record existing findings as a **baseline** so you can adopt the tool without fixing everything first.
+    - Suppress false positives **with a written reason**, and review suppressions periodically.
+- **SARIF output:** A standard JSON format for static-analysis results — lets results from many tools appear together in GitHub/GitLab security dashboards.
+- **Limits:** SAST can't see runtime configuration, deployed infrastructure or business-logic flaws — combine with SCA, DAST and code review.
 
 ### Interview Questions
 
@@ -1010,6 +1821,23 @@ Static Analysis Results Interchange Format — a standard JSON format for scanne
 **Q5. How do you handle a SAST finding a developer believes is a false positive?**
 Review the data flow together (is input actually user-controlled? is it sanitized?), if confirmed false positive, suppress it with an inline annotation and justification (auditable), and improve the rule/config (mark the sanitizer function) so it doesn't recur. If uncertain, treat it as real — fixing is often cheaper than debating.
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| SAST | Static Application Security Testing |
+| SQL | Structured Query Language |
+| XSS | Cross-Site Scripting |
+| QL | Query Language (CodeQL) |
+| HTTP | Hypertext Transfer Protocol |
+| HTML | Hypertext Markup Language |
+| PR | Pull Request |
+| SARIF | Static Analysis Results Interchange Format |
+| JSON | JavaScript Object Notation |
+| SCA | Software Composition Analysis |
+| DAST | Dynamic Application Security Testing |
+| AI | Artificial Intelligence |
+
 ---
 
 ## 24. SCA — Software Composition Analysis (Snyk, Dependabot, Renovate, OWASP Dependency-Check, Grype) ⭐
@@ -1018,12 +1846,32 @@ Review the data flow together (is input actually user-controlled? is it sanitize
 
 **Tools**
 
-- **Snyk Open Source:** Vulnerability DB, fix PRs, reachability analysis, license compliance.
-- **Dependabot (GitHub):** Security alerts and automated update PRs (version updates and security updates), grouped updates.
-- **Renovate (Mend):** Highly configurable automated dependency updates across many ecosystems and platforms (also Docker images, Helm charts, Terraform providers, GitHub Actions); grouping, schedules, automerge rules.
-- **OWASP Dependency-Check:** Open-source CVE scanner using the NVD.
-- **Grype (Anchore) / Trivy / OSV-Scanner (Google):** Scan lockfiles, SBOMs, images.
-- Data sources: NVD, GitHub Advisory Database, OSV.dev; prioritization with **CVSS**, **EPSS** (exploit probability), **CISA KEV** (known exploited).
+- **Snyk Open Source:** Vulnerability database, automatic **fix PRs**, **reachability analysis** (is the vulnerable function actually called?), license compliance.
+- **Dependabot (GitHub):**
+    - **Security updates:** PRs that bump a dependency when a vulnerability is published.
+    - **Version updates:** regular PRs keeping dependencies current; **grouped updates** reduce PR noise.
+- **Renovate (Mend):** Highly configurable automated updates.
+    - Covers many ecosystems — also Docker images, Helm charts, Terraform providers, GitHub Actions.
+    - Grouping, schedules, **automerge** rules for low-risk updates (patches with passing tests), dependency dashboard.
+- **OWASP Dependency-Check:** Open-source scanner matching dependencies against CVEs from the **NVD**.
+- **Grype (Anchore) / Trivy / OSV-Scanner (Google):** Scan lockfiles, SBOMs and container images.
+
+**Key concepts**
+
+- **Direct vs transitive dependencies:** You choose direct ones; transitive ones come along — most of the tree and most vulnerabilities.
+- **Vulnerability data sources:** **NVD** (US government CVE database), **GitHub Advisory Database**, **OSV.dev** (open, precise affected-version ranges).
+- **Prioritization:** Not every CVE matters equally.
+    - **CVSS:** severity score 0–10 (how bad if exploited).
+    - **EPSS:** probability the CVE will be exploited in the next 30 days.
+    - **CISA KEV:** list of vulnerabilities **known to be exploited** in the wild — fix these first.
+    - **Reachability:** is the vulnerable code path actually used by your app?
+    - **VEX:** a statement that a product is or isn't affected by a CVE — suppresses noise.
+- **License compliance:**
+    - **Permissive** licenses (MIT, Apache-2.0, BSD) are usually fine.
+    - **Copyleft** licenses (GPL, AGPL, and weaker LGPL/MPL) can require you to publish source code — AGPL even for network use.
+    - Define an allow/deny list and fail builds on disallowed licenses.
+- **Fix SLAs:** e.g. critical within 7 days, high within 30 — tracked and reported.
+- **Keep dependencies current** continuously: small, frequent upgrades are far easier than one giant upgrade under emergency pressure.
 
 ### Interview Questions
 
@@ -1042,6 +1890,28 @@ Your app depends on A, which depends on vulnerable B — you didn't choose B dir
 **Q5. How do you handle open-source license compliance?**
 SCA tools detect licenses of all dependencies; define a policy (allowed: MIT, Apache-2.0, BSD; review: LGPL/MPL; deny: AGPL/GPL for distributed proprietary software, depending on legal advice), enforce in CI, generate SBOMs with license info, and handle exceptions through legal review.
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| SCA | Software Composition Analysis |
+| CVE | Common Vulnerabilities and Exposures |
+| PR | Pull Request |
+| OWASP | Open Worldwide Application Security Project |
+| NVD | National Vulnerability Database |
+| OSV | Open Source Vulnerabilities |
+| SBOM | Software Bill of Materials |
+| DB | Database |
+| CVSS | Common Vulnerability Scoring System |
+| EPSS | Exploit Prediction Scoring System |
+| CISA KEV | Cybersecurity and Infrastructure Security Agency — Known Exploited Vulnerabilities (catalog) |
+| VEX | Vulnerability Exploitability eXchange |
+| MIT / BSD | Massachusetts Institute of Technology License / Berkeley Software Distribution License |
+| GPL / AGPL / LGPL | GNU General Public License / Affero GPL / Lesser GPL |
+| MPL | Mozilla Public License |
+| SLA | Service Level Agreement |
+| CI | Continuous Integration |
+
 ---
 
 ## 25. Secret Scanning (Gitleaks, TruffleHog, GitHub Secret Scanning & Push Protection) ⭐⭐
@@ -1050,10 +1920,30 @@ SCA tools detect licenses of all dependencies; define a policy (allowed: MIT, Ap
 
 **Tools**
 
-- **Gitleaks:** Fast regex/entropy-based scanner for repos and history; pre-commit and CI.
-- **TruffleHog:** Scans Git history, S3, Docker images, Slack, etc.; **verifies** secrets by testing them against provider APIs (reduces false positives).
-- **GitHub secret scanning + push protection:** Partner patterns detected on push; **push protection blocks** pushes containing secrets; alerts can be sent to providers for auto-revocation. GitLab has equivalent secret detection and push protection.
-- Others: detect-secrets (Yelp), ggshield (GitGuardian).
+- **Gitleaks:** Fast scanner using **regex patterns** and **entropy** (random-looking strings).
+    - Scans the working tree and **full Git history**; runs as a pre-commit hook and in CI.
+- **TruffleHog:** Scans Git history, S3 buckets, Docker images, Slack, and more.
+    - **Verifies** findings by testing the secret against the provider's API — "this AWS key is live" — which cuts false positives sharply.
+- **GitHub secret scanning + push protection:**
+    - Detects hundreds of **partner patterns** (AWS, Stripe, Slack tokens...) across repos.
+    - **Push protection** blocks a push that contains a secret, before it ever reaches the remote.
+    - For public repos, partners are notified and can **auto-revoke** leaked tokens.
+    - GitLab offers equivalent secret detection and push protection.
+- **Others:** detect-secrets (Yelp — baseline-oriented), ggshield (GitGuardian).
+
+**Key concepts**
+
+- **Where secrets leak:** Commits and history, `.env` files, CI logs (`echo $TOKEN`), container image layers, Terraform state, wiki pages, chat, screenshots.
+- **Layers of defense:**
+    - **Pre-commit hook** (fast, but skippable) → **push protection** (server-side block) → **CI scan** → **periodic scans** of all repos and history.
+- **When a secret leaks — rotate first:**
+    - **Revoke and rotate** the secret immediately — deleting the commit is **not** enough (forks, clones, caches and bots already have it).
+    - Check audit logs (e.g. CloudTrail) for misuse.
+    - Then clean history if needed (`git filter-repo`, BFG) and add the pattern to scanning.
+- **Prevention:**
+    - Keep secrets in a **secret manager** (Vault, AWS Secrets Manager) and inject at runtime.
+    - Prefer **short-lived credentials** (OIDC federation for CI, IAM roles) so a leak expires quickly.
+    - `.gitignore` `.env` files; mask secrets in CI logs.
 
 ### Interview Questions
 
@@ -1072,17 +1962,48 @@ Regex/entropy scanners produce many false positives (random-looking strings). Tr
 **Q5. How do you scan for secrets beyond source code?**
 Container images (secrets baked into layers — Trivy, TruffleHog), CI/CD logs and artifacts, infrastructure state files (Terraform state contains secrets), wikis/Slack/Jira (TruffleHog, GitGuardian), S3 buckets, and Kubernetes manifests/Helm values. Secrets sprawl far beyond Git.
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| API | Application Programming Interface |
+| CI / CD | Continuous Integration / Continuous Delivery (or Deployment) |
+| AWS | Amazon Web Services |
+| S3 | Simple Storage Service |
+| IAM | Identity and Access Management |
+| OIDC | OpenID Connect |
+| BFG | BFG Repo-Cleaner (name, not an abbreviation) |
+| PR | Pull Request |
+
 ---
 
 ## 26. Container Image Scanning & IaC Scanning (Trivy, Grype, Docker Scout, Inspector, Checkov, KICS, Terrascan) ⭐
 
 **What it is:**
 
-- **Container image scanning:** Detect vulnerable OS packages and language libraries inside images, misconfigurations (running as root), embedded secrets.
-    - **Trivy (Aqua)** ★ — all-in-one: images, filesystems, repos, Kubernetes clusters, IaC, SBOM, secrets, licenses; also the **Trivy Operator** for continuous in-cluster scanning. (tfsec's functionality has been merged into Trivy.)
-    - **Grype** (Anchore, pairs with Syft SBOMs), **Docker Scout**, **Amazon Inspector** (ECR enhanced scanning), Snyk Container, Prisma Cloud, Wiz.
-- **IaC scanning:** Detect insecure infrastructure definitions before deployment — public S3 buckets, open security groups (0.0.0.0/0 on SSH), unencrypted databases, privileged pods, missing resource limits.
-    - **Checkov** (Prisma/Palo Alto — Terraform, CloudFormation, Kubernetes, Helm, Dockerfile, ARM/Bicep; graph-based policies), **KICS** (Checkmarx), **Terrascan** (Tenable — now archived), **tfsec** → Trivy, kube-score/kube-linter/Polaris for Kubernetes manifests.
+- **Container image scanning:** Find security problems **inside images** before (and after) they run.
+    - **Vulnerable OS packages** (openssl, glibc) and **language libraries** (npm, pip, Maven packages bundled in the image).
+    - **Misconfigurations** (running as root, no `HEALTHCHECK`) and **embedded secrets**.
+    - Scan in **CI** (block the build), in the **registry** (continuous re-scan as new CVEs appear) and in the **cluster** (what's actually running).
+- **Image scanning tools:**
+    - **Trivy (Aqua)** ★ — all-in-one: images, filesystems, repos, Kubernetes clusters, IaC, SBOM, secrets, licenses; the **Trivy Operator** scans continuously inside clusters. (tfsec's functionality has been merged into Trivy.)
+    - **Grype** (Anchore, pairs with **Syft** for SBOMs), **Docker Scout**, **Amazon Inspector** (ECR enhanced scanning), Snyk Container, Prisma Cloud, Wiz.
+- **IaC scanning:** Find insecure infrastructure definitions **before deployment**.
+    - Typical findings: public S3 buckets, security groups open to `0.0.0.0/0` on SSH, unencrypted databases, overly broad IAM (`"Action": "*"`), privileged pods, missing resource limits.
+    - Runs on Terraform plans/code, CloudFormation, Kubernetes manifests, Helm charts, Dockerfiles.
+- **IaC scanning tools:**
+    - **Checkov** (Prisma/Palo Alto): Terraform, CloudFormation, Kubernetes, Helm, Dockerfile, ARM/Bicep; **graph-based** policies that understand relationships between resources.
+    - **KICS** (Checkmarx): many IaC formats, open-source queries.
+    - **Terrascan** (Tenable) — now archived; **tfsec** → merged into Trivy.
+    - Kubernetes manifests: **kube-score**, **kube-linter**, **Polaris**.
+
+**Key concepts**
+
+- **Fix what matters:** Prioritize **fixable** vulnerabilities with high severity in packages actually used; ignore-lists with expiry dates for accepted risks.
+- **Minimal base images** remove most findings at the source (fewer packages → fewer CVEs).
+- **SBOM + re-scanning:** Store an SBOM per image so you can answer "are we affected?" for a new CVE without rebuilding.
+- **VEX** statements mark CVEs that don't affect your image, reducing noise.
+- **Shift left and right:** IaC scanning in PRs prevents misconfigurations; CSPM tools find drift in live cloud accounts.
 
 ### Interview Questions
 
@@ -1101,13 +2022,53 @@ Inline skip annotations with a justification (`#checkov:skip=CKV_AWS_20:Public w
 **Q5. Trivy vs Grype vs commercial tools?**
 Trivy: broad all-in-one open-source scanner (vulns, IaC, secrets, licenses, Kubernetes), easy CI integration. Grype: focused vulnerability scanner with strong SBOM workflows (with Syft). Commercial (Snyk, Wiz, Prisma Cloud, Aqua): better prioritization (reachability, runtime context, attack paths), dashboards, policy management, support. Open-source is often enough for CI gating; commercial adds context at scale.
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| OS | Operating System |
+| CVE | Common Vulnerabilities and Exposures |
+| CI | Continuous Integration |
+| IaC | Infrastructure as Code |
+| SBOM | Software Bill of Materials |
+| ECR | (Amazon) Elastic Container Registry |
+| S3 | Simple Storage Service |
+| SSH | Secure Shell |
+| IAM | Identity and Access Management |
+| ARM | Azure Resource Manager |
+| KICS | Keeping Infrastructure as Code Secure |
+| VEX | Vulnerability Exploitability eXchange |
+| PR | Pull Request |
+| CSPM | Cloud Security Posture Management |
+
 ---
 
 ## 27. DAST — Dynamic Application Security Testing (OWASP ZAP, Burp Suite) ⭐
 
-**What it is:** Testing a **running application** from the outside (black-box), like an attacker — sending malicious inputs to find vulnerabilities such as XSS, SQL injection, insecure headers, auth/session flaws, misconfigurations, exposed endpoints.
+**What it is:** Testing a **running application** from the outside (black-box), like an attacker — sending malicious inputs to find vulnerabilities such as XSS, SQL injection, insecure headers, auth/session flaws, misconfigurations and exposed endpoints.
 
-**Tools:** **OWASP ZAP** (now "ZAP by Checkmarx" — free, baseline/full/API scans, automation framework, Docker images for CI), **Burp Suite** (PortSwigger — industry standard for manual pentesting; Enterprise/DAST edition for automation), Nuclei (template-based scanning), StackHawk, Invicti. Related: **IAST** (instrumented app reports vulnerabilities during tests), **API security testing** (OpenAPI-driven fuzzing), penetration testing, bug bounties.
+**Tools**
+
+- **OWASP ZAP** (now "ZAP by Checkmarx"): free and open source.
+    - **Baseline scan** (passive — fast, safe for CI), **full scan** (active attacks), **API scan** (from an OpenAPI/GraphQL definition).
+    - Automation framework and Docker images for running in pipelines.
+- **Burp Suite** (PortSwigger): the industry standard for **manual penetration testing** (proxy, repeater, intruder); the Enterprise/DAST edition automates scans.
+- **Nuclei:** fast **template-based** scanning for known misconfigurations and CVEs; huge community template library.
+- **StackHawk, Invicti:** commercial DAST built for CI/CD and APIs.
+
+**Key concepts**
+
+- **How DAST differs from SAST:**
+    - DAST tests the **running app**, so it finds runtime and configuration issues (headers, TLS, auth, server config) that SAST can't see.
+    - It doesn't see source code, so it can't point to the exact line, and coverage depends on how well it **crawls** the app.
+- **Where to run it:** Against a **staging** or **preview** environment in CD — never active scans against production without approval.
+    - Provide **authentication** (test user, tokens) so it can reach pages behind login.
+    - Feed it the **OpenAPI spec** so it finds every API endpoint.
+- **Related approaches:**
+    - **IAST:** an agent inside the running app reports vulnerabilities while normal tests exercise it — fewer false positives, exact code location.
+    - **API security testing / fuzzing:** generate many malformed requests from the OpenAPI spec.
+    - **Penetration testing** (human experts) and **bug bounty** programs find business-logic flaws tools miss.
+- **Operational tips:** Coordinate with WAF/IDS teams (or allowlist scanner IPs), run baseline scans on every deploy and full scans nightly, and export results as SARIF to the security dashboard.
 
 ### Interview Questions
 
@@ -1126,21 +2087,62 @@ Interactive AST instruments the application runtime (agent) and observes code ex
 **Q5. How does DAST fit with penetration testing and bug bounties?**
 DAST provides automated, continuous, broad coverage of common vulnerability classes. Penetration testers (manual, often with Burp) find business-logic flaws, chained exploits and authorization issues automation misses — typically annually or before major launches/compliance audits. Bug bounties provide continuous crowd-sourced testing for mature programs. Use all three in layers.
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| DAST | Dynamic Application Security Testing |
+| SAST | Static Application Security Testing |
+| IAST | Interactive Application Security Testing |
+| AST | Application Security Testing |
+| XSS | Cross-Site Scripting |
+| SQL | Structured Query Language |
+| OWASP | Open Worldwide Application Security Project |
+| ZAP | Zed Attack Proxy |
+| API | Application Programming Interface |
+| CVE | Common Vulnerabilities and Exposures |
+| CI / CD | Continuous Integration / Continuous Delivery (or Deployment) |
+| TLS | Transport Layer Security |
+| WAF | Web Application Firewall |
+| IDS | Intrusion Detection System |
+| IP | Internet Protocol (address) |
+| SARIF | Static Analysis Results Interchange Format |
+
 ---
 
 ## 28. Software Supply Chain Security (SBOM, SLSA, Sigstore/cosign, in-toto, Provenance) ⭐⭐
 
-**What it is:** Protecting the integrity of everything that goes into and produces your software — dependencies, build systems, CI pipelines, artifacts — against attacks like SolarWinds (compromised build), Codecov (compromised CI script), xz-utils (malicious maintainer backdoor), and malicious packages/tj-actions-style compromised GitHub Actions.
+**What it is:** Protecting the integrity of everything that goes into and produces your software — dependencies, build systems, CI pipelines, artifacts — against attacks like SolarWinds (compromised build), Codecov (compromised CI script), xz-utils (malicious maintainer backdoor), and malicious packages or compromised GitHub Actions (tj-actions).
 
 **Key concepts**
 
-- **SBOM (Software Bill of Materials):** Machine-readable inventory of all components and versions in an artifact. Formats: **SPDX** (Linux Foundation, ISO standard) and **CycloneDX** (OWASP). Generated with **Syft**, Trivy, cdxgen, Docker BuildKit (`--sbom`). Enables instant answers to "are we affected by log4shell?". **VEX** documents state exploitability.
-- **SLSA (Supply-chain Levels for Software Artifacts, "salsa"):** Framework of increasing build-integrity levels (Build L1: provenance exists; L2: hosted build platform, signed provenance; L3: hardened, isolated builds with non-forgeable provenance).
-- **Provenance:** Signed metadata describing **how, where and from what** an artifact was built (source repo/commit, builder, build parameters). GitHub artifact attestations, SLSA GitHub generator.
-- **in-toto:** Framework for attestations about each supply-chain step (who did what), verifiable end-to-end; attestation format used by SLSA.
-- **Sigstore:** Open-source signing infrastructure — **cosign** (sign/verify container images and artifacts), **Fulcio** (short-lived certificates from OIDC identity — **keyless signing**), **Rekor** (transparency log). Also gitsign for commits.
-- **Verification at deploy:** Kubernetes admission (Kyverno `verifyImages`, Sigstore policy-controller, Ratify, Connaisseur) only admits images signed by your CI identity with valid attestations.
-- **Other controls:** Pin dependencies and GitHub Actions by commit SHA, OpenSSF **Scorecard** for evaluating open-source project health, private mirrors, least-privilege CI tokens, two-person review, reproducible builds.
+- **SBOM (Software Bill of Materials):** A machine-readable list of every component and version inside an artifact.
+    - Formats: **SPDX** (Linux Foundation, an ISO standard) and **CycloneDX** (OWASP).
+    - Generate with **Syft**, Trivy, cdxgen, or Docker BuildKit (`--sbom=true`) at build time, and store it next to the artifact.
+    - Answers "are we affected by Log4Shell?" in minutes instead of days.
+    - **VEX** documents add "affected / not affected" statements per CVE.
+    - Increasingly required by regulation and customers (US government, EU Cyber Resilience Act).
+- **SLSA (Supply-chain Levels for Software Artifacts, "salsa"):** A framework of increasing build-integrity levels.
+    - **Build L1:** provenance exists (you know how it was built).
+    - **Build L2:** builds run on a **hosted build platform** that **signs** the provenance.
+    - **Build L3:** **hardened, isolated** builds — provenance can't be forged even by the build's own steps.
+- **Provenance:** Signed metadata describing **how, where and from what** an artifact was built.
+    - Source repo and commit, builder identity, build parameters, timestamps.
+    - Produced by GitHub artifact attestations, the SLSA GitHub generator, GitLab, Tekton Chains.
+- **in-toto:** A framework for signed **attestations** about each supply-chain step (who did what, with which inputs and outputs), verifiable end to end; SLSA provenance uses its attestation format.
+- **Sigstore:** Free, open-source signing infrastructure.
+    - **cosign:** sign and verify container images and other artifacts (signatures stored in the registry).
+    - **Fulcio:** issues **short-lived certificates** tied to an OIDC identity (e.g. "this GitHub workflow") → **keyless signing**, no private keys to manage or leak.
+    - **Rekor:** a public **transparency log** recording every signature, so tampering is detectable.
+    - **gitsign:** keyless signing for Git commits.
+- **Verification at deploy:** Signing only helps if something checks it.
+    - Kubernetes admission controllers — **Kyverno `verifyImages`**, Sigstore **policy-controller**, Ratify, Connaisseur — admit only images **signed by your CI identity** with valid attestations (e.g. SLSA provenance, passing scan).
+- **Other controls:**
+    - **Pin** dependencies and **GitHub Actions by commit SHA** (tags can be moved by an attacker).
+    - **OpenSSF Scorecard** rates the security practices of open-source projects you depend on.
+    - Private mirrors/proxies for packages; least-privilege, short-lived CI tokens.
+    - **Two-person review** (branch protection, CODEOWNERS) for code and pipeline changes.
+    - **Reproducible builds** so anyone can rebuild and verify an artifact.
 
 ### Interview Questions
 
@@ -1162,6 +2164,25 @@ Sign images in CI (cosign keyless), attach SBOM and provenance attestations, the
 **Q6. What lessons did the xz-utils backdoor teach about supply chain security?**
 A trusted maintainer identity can be socially engineered over years, and malicious code can hide in release tarballs/build scripts rather than visible source. Mitigations: build from source repos rather than release tarballs, reproducible builds, monitoring of critical dependencies' health (Scorecard, maintainer changes), minimizing dependencies, defense in depth at runtime (least privilege, network policies), and SBOMs to locate affected systems quickly.
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| SBOM | Software Bill of Materials |
+| SLSA | Supply-chain Levels for Software Artifacts |
+| CI | Continuous Integration |
+| SPDX | Software Package Data Exchange |
+| ISO | International Organization for Standardization |
+| OWASP | Open Worldwide Application Security Project |
+| VEX | Vulnerability Exploitability eXchange |
+| CVE | Common Vulnerabilities and Exposures |
+| US / EU | United States / European Union |
+| L1 / L2 / L3 | Level 1 / 2 / 3 |
+| OIDC | OpenID Connect |
+| SHA | Secure Hash Algorithm |
+| OpenSSF | Open Source Security Foundation |
+| CODEOWNERS | GitHub/GitLab file of code owners (not an abbreviation) |
+
 ---
 
 ## 29. Runtime Security (Falco, Tetragon, GuardDuty, Microsoft Defender)
@@ -1170,10 +2191,29 @@ A trusted maintainer identity can be socially engineered over years, and malicio
 
 **Tools**
 
-- **Falco (CNCF graduated):** Runtime threat detection using kernel events (eBPF) with rules — e.g. "shell spawned in a container", "sensitive file read (`/etc/shadow`)", "unexpected outbound connection", "package manager run in container". Alerts via Falcosidekick to Slack/SIEM.
-- **Tetragon (Cilium, eBPF):** Security observability **and enforcement** — can kill processes or block syscalls in-kernel based on policies (TracingPolicy).
-- **Cloud services:** **AWS GuardDuty** (EKS/ECS/EC2 runtime monitoring, threat intel), **Microsoft Defender for Cloud/Containers**, GCP Security Command Center; commercial: Sysdig Secure, Aqua, Wiz Defend, CrowdStrike.
-- Related hardening: seccomp profiles, AppArmor/SELinux, read-only root filesystem, dropping capabilities, network policies.
+- **Falco (CNCF graduated):** Runtime threat detection.
+    - Watches **kernel events** (system calls via eBPF) and matches them against **rules**.
+    - Example rules: "shell spawned in a container", "sensitive file read (`/etc/shadow`)", "unexpected outbound connection", "package manager run in a container", "write below `/etc`".
+    - Adds Kubernetes context (pod, namespace, image) to alerts; **Falcosidekick** forwards them to Slack, SIEM, or automated response.
+    - Detection only — it alerts, it doesn't block.
+- **Tetragon (Cilium, eBPF):** Security observability **and enforcement**.
+    - **TracingPolicy** resources define what to watch (process execution, file access, network).
+    - Can **kill a process or block a syscall in-kernel**, before the action completes.
+- **Cloud services:**
+    - **AWS GuardDuty:** runtime monitoring for EKS, ECS and EC2 plus threat intelligence (crypto-mining, known-bad IPs, credential misuse).
+    - **Microsoft Defender for Cloud / Containers**, **GCP Security Command Center**.
+    - Commercial platforms: Sysdig Secure (built on Falco), Aqua, Wiz Defend, CrowdStrike.
+
+**Key concepts**
+
+- **Why runtime security:** Image scanning finds *known* vulnerabilities before deploy; runtime security catches **actual attacks** — zero-days, stolen credentials, compromised dependencies acting badly.
+- **Baseline normal behavior:** Containers usually do a few predictable things; anything else (new process, new outbound destination) is suspicious. Some tools learn this baseline automatically.
+- **Response:** Alerts feed a SIEM/SOAR; automated responses can isolate a pod with a NetworkPolicy, kill it, or cordon the node, then keep evidence for forensics.
+- **Related hardening (reduce what an attacker can do):**
+    - **seccomp** profiles: allow only the system calls the app needs (`RuntimeDefault` at minimum).
+    - **AppArmor / SELinux:** Linux security modules restricting file and process access.
+    - **Read-only root filesystem**, **drop all capabilities**, run as non-root, no privilege escalation.
+    - **Network policies:** default-deny traffic between pods.
 
 ### Interview Questions
 
@@ -1192,6 +2232,23 @@ Triage quickly: was it a legitimate `kubectl exec` (check audit logs for user id
 **Q5. Detection vs enforcement at runtime — trade-offs?**
 Detection (alerting) is low-risk — no impact on workloads but relies on humans/automation to respond, attackers have time. Enforcement (blocking syscalls, killing processes) stops attacks immediately but false positives can break legitimate workloads and cause outages. Approach: start in detection mode, tune policies with real traffic, then enforce narrowly scoped, high-confidence rules on critical workloads.
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| CNCF | Cloud Native Computing Foundation |
+| eBPF | extended Berkeley Packet Filter |
+| SIEM | Security Information and Event Management |
+| SOAR | Security Orchestration, Automation and Response |
+| AWS | Amazon Web Services |
+| EKS / ECS / EC2 | Elastic Kubernetes Service / Elastic Container Service / Elastic Compute Cloud |
+| GCP | Google Cloud Platform |
+| IP | Internet Protocol (address) |
+| IAM | Identity and Access Management |
+| seccomp | Secure Computing mode |
+| SELinux | Security-Enhanced Linux |
+| LSM | Linux Security Module |
+
 ---
 
 ## 30. Identity in Pipelines (OIDC Federation, Least-Privilege Deploy Roles) ⭐⭐
@@ -1200,11 +2257,24 @@ Detection (alerting) is low-risk — no impact on workloads but relies on humans
 
 **Key concepts**
 
-- **OIDC federation:** The CI platform (GitHub Actions, GitLab CI, CircleCI, Buildkite, Azure DevOps) issues a signed **OIDC token (JWT)** per job containing claims (repo, branch, environment, workflow). The cloud provider is configured to trust that issuer and exchanges the token for temporary credentials (AWS `AssumeRoleWithWebIdentity`, GCP Workload Identity Federation, Azure federated credentials).
-- **Claim-based trust:** Restrict which repo/branch/environment can assume which role — e.g. `sub = repo:org/app:environment:production`.
-- **Least-privilege deploy roles:** Separate roles per environment and per pipeline purpose (plan vs apply), scoped permissions, permission boundaries, no admin.
-- **Protected environments:** Required reviewers, branch restrictions and wait timers before jobs can access production credentials.
-- **Secrets in CI:** If static secrets are unavoidable — store in the CI secret store or fetch from Vault via OIDC, mask in logs, rotate, scope to environments.
+- **The problem with static keys:** Long-lived cloud access keys stored as CI secrets can leak (logs, forks, compromised actions), rarely get rotated, and work from anywhere until revoked.
+- **OIDC federation:** Exchange a CI job's identity for temporary cloud credentials.
+    - The CI platform (GitHub Actions, GitLab CI, CircleCI, Buildkite, Azure DevOps) issues a signed **OIDC token (JWT)** for each job.
+    - The token contains **claims**: repository, branch/tag, environment, workflow, who triggered it.
+    - The cloud is configured to **trust that issuer** and exchanges the token for short-lived credentials: AWS `AssumeRoleWithWebIdentity`, GCP **Workload Identity Federation**, Azure **federated credentials**.
+    - Credentials expire in minutes to an hour — nothing long-lived to steal.
+- **Claim-based trust:** The trust policy decides **which** pipelines may assume **which** role.
+    - e.g. only `sub = repo:org/app:environment:production` can assume the production deploy role.
+    - Always restrict on repo **and** branch/environment — trusting a whole org or any branch lets any PR deploy to prod.
+- **Least-privilege deploy roles:**
+    - Separate roles per **environment** (dev/staging/prod) and per **purpose** (read-only `terraform plan` for PRs vs `apply` on `main`).
+    - Scope permissions to the needed services/resources; use **permission boundaries**; never admin.
+- **Protected environments:** Gates before a job can use production credentials.
+    - Required reviewers (manual approval), allowed branches/tags only, wait timers, environment-scoped secrets.
+- **Secrets in CI (when static secrets are unavoidable):**
+    - Store them in the CI secret store, scoped to environments, or **fetch from Vault/Secrets Manager** using the OIDC identity.
+    - Mask them in logs, don't pass them to untrusted code (forks, `pull_request_target`), and rotate regularly.
+- **Pipeline changes are privileged changes:** Protect workflow files with CODEOWNERS and reviews — whoever can edit the pipeline can use its credentials.
 
 ### Interview Questions
 
@@ -1223,6 +2293,20 @@ Production credentials bound to a protected environment requiring approvals, onl
 **Q5. How do pipelines access secrets like database passwords or API keys at deploy time?** ⭐⭐
 Best: the workload fetches secrets at runtime from a secret manager using its own workload identity — the pipeline never sees them. If the pipeline needs secrets (e.g. third-party API for a deploy step), fetch them dynamically from Vault/Secrets Manager using OIDC authentication, scoped to the job, masked in logs. Avoid storing them in repo variables shared broadly.
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| CI / CD | Continuous Integration / Continuous Delivery (or Deployment) |
+| OIDC | OpenID Connect |
+| JWT | JSON Web Token |
+| AWS | Amazon Web Services |
+| GCP | Google Cloud Platform |
+| IAM | Identity and Access Management |
+| PR | Pull Request |
+| API | Application Programming Interface |
+| CODEOWNERS | GitHub/GitLab file of code owners (not an abbreviation) |
+
 ---
 
 # STAGE 6 — CI/CD PIPELINES
@@ -1231,20 +2315,43 @@ Best: the workload fetches secrets at runtime from a secret manager using its ow
 
 ## 31. GitHub Actions ⭐⭐⭐
 
-**What it is:** GitHub's built-in CI/CD and automation platform; workflows defined in YAML in `.github/workflows/`, triggered by GitHub events.
+**What it is:** GitHub's built-in CI/CD and automation platform; workflows are defined in YAML in `.github/workflows/` and triggered by GitHub events.
 
 **Key concepts**
 
-- **Workflow → jobs → steps.** Jobs run in parallel by default on **runners** (GitHub-hosted Linux/Windows/macOS/ARM/GPU, larger runners, or **self-hosted**); `needs:` for dependencies.
-- **Triggers (`on:`):** `push`, `pull_request`, `pull_request_target` (dangerous with untrusted code), `workflow_dispatch` (manual with inputs), `schedule` (cron), `release`, `workflow_call` (reusable), `repository_dispatch`, `merge_group`.
-- **Actions:** Reusable steps from the Marketplace (`uses: actions/checkout@<sha>`) — JavaScript, Docker or composite actions.
-- **Reusable workflows** (`workflow_call`) and **composite actions** for DRY pipelines across repos; organization **workflow templates** and required workflows via rulesets.
-- **Matrix builds:** `strategy.matrix` to test multiple versions/OSes; `fail-fast`, `max-parallel`.
-- **Caching:** `actions/cache`, built-in cache in setup actions (`setup-node` with `cache: pnpm`); artifacts (`upload-artifact`/`download-artifact`) to pass outputs between jobs.
-- **Contexts & expressions:** `${{ github.sha }}`, `${{ secrets.X }}`, `${{ vars.X }}`, `if:` conditions, outputs between steps/jobs.
-- **Security:** `permissions:` for `GITHUB_TOKEN` (least privilege), environments with protection rules and environment secrets, **OIDC** (`id-token: write`), pin actions to SHAs, artifact attestations.
-- **Concurrency groups:** `concurrency: { group: deploy-prod, cancel-in-progress: false }` to prevent overlapping deploys.
-- **Actions Runner Controller (ARC):** Kubernetes operator that autoscales ephemeral self-hosted runners.
+- **Workflow → jobs → steps:**
+    - A **workflow** is one YAML file; it contains **jobs**; each job has ordered **steps** (run a command or use an action).
+    - Jobs run **in parallel** by default; `needs:` makes a job wait for others (build → test → deploy).
+    - Each job runs on a fresh **runner**.
+- **Runners:**
+    - **GitHub-hosted:** Linux, Windows, macOS, ARM and GPU machines; **larger runners** with more CPU/RAM and static IPs.
+    - **Self-hosted:** your own machines — for private network access, special hardware or cost. Use **ephemeral** (one job, then destroyed) runners, never persistent ones for public repos.
+- **Triggers (`on:`):**
+    - `push`, `pull_request` (safe for forks — read-only token, no secrets).
+    - `pull_request_target`: runs in the **base repo context with secrets** — dangerous if it checks out untrusted PR code.
+    - `workflow_dispatch` (manual run with inputs), `schedule` (cron), `release`, `workflow_call` (reusable workflow), `repository_dispatch` (external API trigger), `merge_group` (merge queue).
+- **Actions:** Reusable steps from the Marketplace, e.g. `uses: actions/checkout@<sha>`.
+    - Types: **JavaScript**, **Docker container** or **composite** (a bundle of steps).
+    - Third-party actions run with your token and secrets — **pin to a full commit SHA** and review them.
+- **Reuse across repos:**
+    - **Reusable workflows** (`workflow_call`) share whole pipelines; **composite actions** share groups of steps.
+    - **Organization workflow templates** for new repos, and **required workflows** enforced through rulesets.
+- **Matrix builds:** `strategy.matrix` runs the same job over combinations (Node 20/22 × Linux/Windows).
+    - `fail-fast` stops the others when one fails; `max-parallel` limits concurrency.
+- **Caching & artifacts:**
+    - **Cache:** reuse dependencies between runs — `actions/cache`, or built-in caching in setup actions (`setup-node` with `cache: pnpm`).
+    - **Artifacts:** pass files between jobs or keep build outputs/test reports (`upload-artifact` / `download-artifact`).
+- **Contexts & expressions:**
+    - `${{ github.sha }}`, `${{ github.ref }}`, `${{ secrets.X }}`, `${{ vars.X }}` (non-secret config).
+    - `if:` conditions on jobs/steps; **outputs** pass values between steps and jobs.
+    - Never put untrusted input (PR titles, branch names) directly into `run:` scripts via `${{ }}` — script injection. Pass it through an environment variable.
+- **Security:**
+    - Set `permissions:` for `GITHUB_TOKEN` at the workflow/job level — default to `contents: read`.
+    - **Environments** with protection rules (required reviewers, allowed branches) and environment-scoped secrets.
+    - **OIDC** to clouds (`permissions: id-token: write`) instead of stored keys.
+    - **Artifact attestations** for build provenance.
+- **Concurrency groups:** `concurrency: { group: deploy-prod, cancel-in-progress: false }` ensures only one deploy runs at a time (queue the next one); use `cancel-in-progress: true` for PR builds to drop outdated runs.
+- **Actions Runner Controller (ARC):** A Kubernetes operator that **autoscales ephemeral self-hosted runners** as pods, based on queued jobs.
 
 ```yaml
 name: ci
@@ -1292,21 +2399,59 @@ Cache dependencies (keyed on lockfile hash) and Docker layers (`cache-from: type
 **Q6. How do you secure GitHub Actions?** ⭐⭐⭐
 Default `permissions: contents: read` and grant per job; pin third-party actions to commit SHAs and restrict allowed actions; OIDC instead of static cloud secrets; environment secrets with required reviewers for prod; avoid script injection by not interpolating untrusted input (`${{ github.event.issue.title }}`) directly into `run:` — pass via env vars; CODEOWNERS on `.github/workflows`; ephemeral runners; audit logs; artifact attestations for provenance.
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| CI / CD | Continuous Integration / Continuous Delivery (or Deployment) |
+| YAML | YAML Ain't Markup Language |
+| ARM | Advanced RISC Machines (CPU architecture) |
+| GPU / CPU | Graphics Processing Unit / Central Processing Unit |
+| RAM | Random Access Memory |
+| IP | Internet Protocol (address) |
+| PR | Pull Request |
+| API | Application Programming Interface |
+| SHA | Secure Hash Algorithm |
+| OIDC | OpenID Connect |
+| ARC | Actions Runner Controller |
+| DRY | Don't Repeat Yourself |
+| OS | Operating System |
+| VM | Virtual Machine |
+| ARN | Amazon Resource Name |
+
 ---
 
 ## 32. GitLab CI/CD ⭐
 
-**What it is:** GitLab's integrated CI/CD defined in `.gitlab-ci.yml`, part of GitLab's single DevSecOps platform (SCM, CI, registry, security scanning, environments, issue tracking).
+**What it is:** GitLab's integrated CI/CD, defined in `.gitlab-ci.yml` and part of GitLab's single DevSecOps platform (SCM, CI, registry, security scanning, environments, issue tracking).
 
 **Key concepts**
 
-- **Stages** (sequential) and **jobs** (parallel within a stage); **`needs:`** creates a DAG to run jobs as soon as dependencies finish.
-- **Runners:** Shared/group/project runners with executors (Docker, Kubernetes, shell, docker-autoscaler); tags to select runners.
-- **`rules:`** (replacing `only/except`) for conditional jobs; `workflow:rules` for pipeline creation.
-- **Includes & templates:** `include:` local/remote/project/template files; **CI/CD Components** and the **CI/CD Catalog** for reusable, versioned pipeline building blocks; `extends:` and YAML anchors.
-- **Parent-child pipelines** and **multi-project pipelines** (`trigger:`), dynamic child pipelines generated at runtime (great for monorepos).
-- **Artifacts, caches, environments** (with deployment tracking, review apps, protected environments, manual `when: manual` jobs and approvals).
-- **Merge trains** (merge queue), merge request pipelines, **built-in security scanners** (SAST, DAST, dependency, container, secret detection templates), **OIDC ID tokens** (`id_tokens:`) for cloud auth.
+- **Stages and jobs:**
+    - **Stages** run in order (`test` → `build` → `deploy`); **jobs** within a stage run in parallel.
+    - **`needs:`** lets a job start as soon as its specific dependencies finish, ignoring stage order — the pipeline becomes a **DAG** and runs faster.
+- **Runners:** Machines that execute jobs.
+    - Scope: **shared** (instance-wide), **group** or **project** runners.
+    - **Executors:** Docker, **Kubernetes** (each job is a pod), shell, docker-autoscaler (autoscaling cloud VMs).
+    - **Tags** route jobs to specific runners (e.g. `gpu`, `arm64`).
+- **`rules:`** (replaces the older `only/except`):
+    - Decide whether a job runs and how (`when: manual`, `on_success`, `never`) based on branch, variables, changed files (`changes:`).
+    - **`workflow:rules`** decides whether a pipeline is created at all (e.g. avoid duplicate branch + MR pipelines).
+- **Includes & templates:**
+    - **`include:`** pulls config from local files, other projects, remote URLs or GitLab templates.
+    - **CI/CD Components** and the **CI/CD Catalog**: reusable, **versioned** pipeline building blocks with inputs.
+    - `extends:` and YAML anchors reuse job definitions inside a file.
+- **Parent-child & multi-project pipelines:**
+    - **Parent-child:** a job `trigger:`s a child pipeline from another YAML file in the same project; **dynamic child pipelines** are generated at runtime — great for monorepos (only build changed services).
+    - **Multi-project:** trigger pipelines in other projects (e.g. deploy repo after an app build).
+- **Artifacts, caches and environments:**
+    - **Artifacts:** files passed to later jobs or kept for download (reports, binaries).
+    - **Cache:** dependencies reused across pipelines (`key: files: [package-lock.json]`).
+    - **Environments:** track what's deployed where, **review apps** per MR, **protected environments** with approvals, `when: manual` deploy jobs.
+- **Merge request features:**
+    - **Merge request pipelines** run on the MR; **merge trains** (GitLab's merge queue) test MRs in order against the latest target branch.
+- **Built-in security scanners:** Templates for SAST, DAST, dependency scanning, container scanning and secret detection; results appear in the MR and security dashboard.
+- **OIDC ID tokens (`id_tokens:`):** Jobs get signed JWTs to authenticate to AWS/GCP/Azure/Vault without stored keys.
 
 ```yaml
 stages: [test, build, deploy]
@@ -1345,6 +2490,25 @@ Use `rules: changes:` to run jobs only when relevant paths change, **parent-chil
 **Q5. What are review apps in GitLab?**
 Dynamic environments created per merge request (`environment: name: review/$CI_COMMIT_REF_SLUG`, `on_stop:` job to destroy), giving reviewers a live URL for the change. Implemented typically with Kubernetes namespaces or Helm releases per branch, auto-stopped after merge or after a timeout.
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| CI / CD | Continuous Integration / Continuous Delivery (or Deployment) |
+| DevSecOps | Development, Security and Operations |
+| SCM | Source Code Management |
+| DAG | Directed Acyclic Graph |
+| VM | Virtual Machine |
+| GPU | Graphics Processing Unit |
+| MR | Merge Request |
+| URL | Uniform Resource Locator |
+| YAML | YAML Ain't Markup Language |
+| SAST / DAST | Static / Dynamic Application Security Testing |
+| OIDC | OpenID Connect |
+| JWT | JSON Web Token |
+| ID | Identity / Identifier |
+| SHA | Secure Hash Algorithm |
+
 ---
 
 ## 33. Jenkins ⭐⭐
@@ -1353,12 +2517,25 @@ Dynamic environments created per merge request (`environment: name: review/$CI_C
 
 **Key concepts**
 
-- **Pipeline as code:** `Jenkinsfile` — **Declarative** (structured `pipeline { agent; stages { stage { steps } } post {} }`) or **Scripted** (Groovy, flexible).
-- **Controller and agents:** Controller schedules and hosts UI/config; agents (static, cloud, Kubernetes pods via the Kubernetes plugin) execute builds.
-- **Shared libraries:** Reusable Groovy code across pipelines (`@Library('company-lib')`).
-- **Multibranch pipelines & organization folders:** Auto-discover branches/PRs.
-- **Credentials store**, plugins (Git, Docker, Kubernetes, Blue Ocean (legacy), Configuration as Code — **JCasC**).
-- **Challenges:** Plugin dependency hell and security vulnerabilities, controller as single point of failure, Groovy sandbox issues, scaling and maintenance burden.
+- **Pipeline as code (`Jenkinsfile`):** The pipeline is stored in the repo and reviewed like code.
+    - **Declarative pipeline:** a structured format — `pipeline { agent; stages { stage { steps } }; post { } }` — easier to read and validate; the recommended default.
+    - **Scripted pipeline:** plain Groovy code — maximum flexibility, but harder to maintain.
+    - `post { always / success / failure }` handles cleanup, test reports and notifications.
+- **Controller and agents:**
+    - The **controller** schedules jobs, stores configuration and serves the UI — it shouldn't run builds itself.
+    - **Agents** run the builds: static machines, cloud VMs (EC2 plugin), or **Kubernetes pods** created per build (Kubernetes plugin) for clean, ephemeral environments.
+- **Shared libraries:** Reusable Groovy code (steps, whole pipeline templates) kept in a separate repo and loaded with `@Library('company-lib')` — the main way to standardize pipelines across many teams.
+- **Multibranch pipelines & organization folders:**
+    - Automatically discover branches and PRs that contain a `Jenkinsfile` and create a job for each.
+    - Organization folders scan an entire GitHub org/GitLab group.
+- **Credentials store:** Stores secrets (passwords, SSH keys, tokens) and injects them into builds with `withCredentials`, masked in logs.
+- **Plugins:** Git, Docker, Kubernetes, pipeline steps, notifications; Blue Ocean UI (legacy, no longer developed).
+- **Configuration as Code (JCasC):** Define the whole Jenkins setup (security, credentials, agents, plugins) in YAML — rebuildable instead of hand-configured "snowflake" servers.
+- **Challenges:**
+    - **Plugin dependency hell** and frequent plugin security vulnerabilities — upgrades can break things.
+    - The controller is a **single point of failure** and needs backups.
+    - Groovy sandbox / script-approval friction; complex scripted pipelines are hard to test.
+    - Significant **maintenance and scaling burden** compared with hosted CI.
 
 ```groovy
 pipeline {
@@ -1394,11 +2571,27 @@ Versioned Groovy libraries (in their own repo) providing reusable steps (`buildD
 **Q5. Would you migrate from Jenkins to GitHub Actions/GitLab CI? How?** ⭐
 Consider when maintenance burden, plugin security issues and scaling costs are high, and code is already on GitHub/GitLab. Migrate incrementally: inventory pipelines, standardize patterns into reusable workflows, use migration tooling (GitHub Actions Importer), migrate low-risk repos first, run both in parallel for validation, handle secrets via OIDC, and decommission Jenkins jobs progressively. Keep Jenkins where it provides unique value (complex on-prem integrations) if needed.
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| UI | User Interface |
+| VM | Virtual Machine |
+| EC2 | Elastic Compute Cloud |
+| PR | Pull Request |
+| SSH | Secure Shell |
+| JCasC | Jenkins Configuration as Code |
+| YAML | YAML Ain't Markup Language |
+| CI | Continuous Integration |
+| DSL | Domain-Specific Language |
+| OIDC | OpenID Connect |
+
 ---
 
 ## 34. Other CI/CD Platforms (CircleCI, Azure DevOps, Buildkite, Tekton, AWS CodePipeline)
 
 **What they are:**
+
 | Tool | Key traits |
 |---|---|
 | **CircleCI** | Cloud CI with fast startup, orbs (reusable config packages), test splitting by timing, Docker layer caching, resource classes |
@@ -1407,6 +2600,31 @@ Consider when maintenance burden, plugin security issues and scaling costs are h
 | **Tekton** | Kubernetes-native CI/CD framework (CNCF/CD Foundation) — Tasks, Pipelines, PipelineRuns as CRDs; building block for platforms (OpenShift Pipelines); Tekton Chains for supply-chain signing/provenance |
 | **AWS CodePipeline/CodeBuild** | AWS-native orchestration and builds, IAM integrated (see AWS guide) |
 | Others | Argo Workflows (Kubernetes workflow engine, also used for CI), Drone/Woodpecker, TeamCity, Harness CI, Google Cloud Build, Dagger (pipelines as code in real languages, portable across CI) |
+
+**Key concepts**
+
+- **CircleCI:**
+    - **Orbs:** shareable packages of jobs/commands (e.g. an AWS deploy orb).
+    - **Test splitting** across parallel containers using past timing data; **resource classes** pick machine size.
+    - Docker layer caching speeds up image builds.
+- **Azure DevOps Pipelines:**
+    - **Multi-stage YAML** pipelines with templates for reuse.
+    - **Environments** with approvals and **checks** (business hours, work item linked, external gates).
+    - **Service connections** authenticate to Azure/AWS/Kubernetes — use **workload identity federation** (OIDC) instead of stored secrets.
+- **Buildkite:**
+    - Buildkite hosts only the **control plane** (UI, scheduling); **your agents** run builds on your own infrastructure → code and secrets never leave your network.
+    - **Dynamic pipelines:** a step can generate and upload more steps at runtime — ideal for huge monorepos.
+- **Tekton:**
+    - Everything is a **Kubernetes CRD**: **Task** (steps in a pod), **Pipeline** (ordered tasks), **TaskRun/PipelineRun** (executions).
+    - A **building block** for platforms rather than a polished product (OpenShift Pipelines is built on it).
+    - **Tekton Chains** automatically signs results and produces SLSA provenance.
+- **AWS CodePipeline / CodeBuild:** Pipeline orchestration and managed build containers; IAM-native, integrates with CodeDeploy and other AWS services.
+- **Others:**
+    - **Argo Workflows:** container-native workflow engine on Kubernetes (DAGs of pods) — CI, data and ML pipelines.
+    - **Drone / Woodpecker:** lightweight container-based CI.
+    - **TeamCity** (JetBrains), **Harness CI**, **Google Cloud Build**.
+    - **Dagger:** write pipelines in real languages (Go, Python, TypeScript) that run the same locally and on any CI.
+- **How to choose:** Where your code lives (GitHub → Actions, GitLab → GitLab CI), security needs (self-hosted agents), scale (monorepo support), existing cloud (Azure DevOps, AWS), and the team's appetite for maintenance.
 
 ### Interview Questions
 
@@ -1425,6 +2643,26 @@ Dagger lets you write pipeline logic in Go/Python/TypeScript that runs in contai
 **Q5. How do Azure DevOps environments and checks work?**
 Deployment jobs target environments (e.g. `production`) that can have approvals, business hours, required template checks, branch control, and gates (query Azure Monitor, REST APIs) evaluated before the deployment proceeds; service connections (ideally with workload identity federation) provide scoped credentials to Azure.
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| CI / CD | Continuous Integration / Continuous Delivery (or Deployment) |
+| YAML | YAML Ain't Markup Language |
+| SaaS | Software as a Service |
+| CNCF | Cloud Native Computing Foundation |
+| CRD | Custom Resource Definition |
+| AWS | Amazon Web Services |
+| IAM | Identity and Access Management |
+| OIDC | OpenID Connect |
+| UI | User Interface |
+| SLSA | Supply-chain Levels for Software Artifacts |
+| DAG | Directed Acyclic Graph |
+| ML | Machine Learning |
+| SCM | Source Code Management |
+| API | Application Programming Interface |
+| REST | Representational State Transfer |
+
 ---
 
 ## 35. Pipeline Design & Concepts ⭐⭐⭐
@@ -1432,6 +2670,7 @@ Deployment jobs target environments (e.g. `production`) that can have approvals,
 **What it is:** Designing end-to-end delivery pipelines that are fast, safe, secure and maintainable.
 
 **Reference pipeline**
+
 ```
 trigger (PR / merge to main)
   → lint & static checks → unit tests
@@ -1446,14 +2685,29 @@ trigger (PR / merge to main)
 
 **Concepts**
 
-- **Continuous Integration vs Continuous Delivery vs Continuous Deployment:** CI = merge frequently with automated build/tests. Continuous Delivery = every change is releasable; prod deploy may need a manual approval. Continuous Deployment = every passing change deploys to prod automatically.
-- **Runners/agents:** Hosted vs self-hosted, ephemeral vs persistent, autoscaling with **ARC (Actions Runner Controller)** on Kubernetes, isolation per trust level.
-- **Caching:** Dependency caches, Docker layer/registry caches, build-tool remote caches.
-- **Matrix builds:** Test across versions/OS/architectures.
-- **Reusable workflows/templates:** Central, versioned pipeline building blocks ("golden pipelines").
-- **Environments & approvals:** Protected environments, required reviewers, deployment windows.
-- **Pipeline secrets:** CI secret stores, OIDC, masking, scoping per environment.
-- **Pipeline observability:** Duration, failure rate, queue time, flaky tests; DORA metrics from deploy events.
+- **Continuous Integration vs Continuous Delivery vs Continuous Deployment:**
+    - **Continuous Integration (CI):** developers merge small changes into `main` frequently; every merge is automatically built and tested.
+    - **Continuous Delivery:** every change that passes the pipeline is **releasable**; the production deploy may still need a human approval.
+    - **Continuous Deployment:** every passing change goes to production **automatically**, with no manual step — needs strong tests, progressive delivery and automated rollback.
+- **Runners / agents:**
+    - **Hosted** (zero maintenance) vs **self-hosted** (private network access, special hardware, cost control).
+    - **Ephemeral** runners (fresh for each job, then destroyed) are more secure and reproducible than **persistent** ones.
+    - Autoscale self-hosted runners on Kubernetes with **ARC (Actions Runner Controller)**.
+    - **Isolate by trust level:** untrusted PR builds never share runners with production deploy jobs.
+- **Caching:**
+    - **Dependency caches** keyed on the lockfile hash.
+    - **Docker layer / registry caches** for image builds.
+    - **Build-tool remote caches** (Gradle, Bazel, Nx, Turborepo).
+- **Matrix builds:** Run the same tests across versions, operating systems and CPU architectures in parallel.
+- **Reusable workflows / templates:** Central, **versioned** pipeline building blocks ("golden pipelines") owned by a platform team — teams get security scans and best practices by default.
+- **Environments & approvals:**
+    - **Protected environments** limit who/which branches can deploy.
+    - **Required reviewers** for production, **deployment windows** (no Friday-night deploys), automated policy checks.
+- **Pipeline secrets:** CI secret stores scoped per environment, **OIDC** to clouds instead of stored keys, masking in logs.
+- **Build once, deploy many:** The same artifact moves through every environment — what you tested is what you ship.
+- **Pipeline observability:**
+    - Track **duration**, **failure rate**, **queue time** and **flaky tests** — slow pipelines slow the whole team.
+    - Record deploy events to compute **DORA metrics** (deployment frequency, lead time, change failure rate, time to restore).
 
 ### Interview Questions
 
@@ -1475,11 +2729,30 @@ Lead time from commit to production, pipeline duration (p50/p90) per stage, queu
 **Q6. Ephemeral vs persistent runners — why prefer ephemeral?** ⭐
 Ephemeral runners execute one job and are destroyed: no leftover state, credentials or malicious persistence between jobs (critical security property), consistent clean environments, easy autoscaling. Persistent runners keep warm caches (faster) but risk cross-job contamination and drift. Use ephemeral runners with remote caches to get both safety and speed.
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| CI / CD | Continuous Integration / Continuous Delivery (or Deployment) |
+| PR | Pull Request |
+| SAST | Static Application Security Testing |
+| SCA | Software Composition Analysis |
+| SBOM | Software Bill of Materials |
+| E2E | End-to-End |
+| SLO | Service Level Objective |
+| DORA | DevOps Research and Assessment |
+| ARC | Actions Runner Controller |
+| OS | Operating System |
+| CPU | Central Processing Unit |
+| OIDC | OpenID Connect |
+| CODEOWNERS | GitHub/GitLab file of code owners (not an abbreviation) |
+
 ---
 
 ## 36. Deployment Strategies ⭐⭐⭐
 
 **What they are:** Ways to roll out a new version to production while managing risk.
+
 | Strategy | How it works | Pros | Cons |
 |---|---|---|---|
 | **Recreate** | Stop old, start new | Simple | Downtime |
@@ -1490,7 +2763,38 @@ Ephemeral runners execute one job and are destroyed: no leftover state, credenti
 | **Shadow (mirroring/dark launch)** | Copy production traffic to new version; discard responses | Test with real traffic, zero user impact | Side effects must be suppressed; cost |
 | **Feature-flag rollout** | Deploy dark, enable features gradually per user/segment | Decouples deploy from release | Flag management overhead |
 
-**Rollback vs roll-forward:** Rollback reverts to the previous version (fast, safe if compatible); roll-forward deploys a fix (needed when rollback is impossible, e.g. irreversible data migration). Mature teams prefer fast rollback for mitigation, then fix forward.
+**Key concepts**
+
+- **Recreate:** All old instances stop, then new ones start.
+    - Causes downtime, but avoids two versions running at once — acceptable for internal tools or when versions can't coexist.
+- **Rolling update:** Replace instances in small batches.
+    - Kubernetes Deployment default: **`maxSurge`** = how many extra pods may be created above the desired count; **`maxUnavailable`** = how many may be down at once.
+    - Needs **readiness probes** (only ready pods get traffic) and graceful shutdown (handle `SIGTERM`, drain connections).
+    - Old and new versions run side by side, so APIs and DB schema must be compatible with both.
+- **Blue/Green:**
+    - Run the new version (green) as a full copy next to the old (blue), test it, then **switch all traffic** (load balancer target, Service selector, DNS).
+    - Rollback = switch back instantly — as long as blue is kept running for a while.
+    - Costs double capacity during the switch; database changes must work for both versions; DNS-based switches are slowed by caching.
+- **Canary:**
+    - Send a small slice of traffic (1% → 10% → 50% → 100%) to the new version, checking **metrics** at each step (error rate, latency, saturation, business KPIs).
+    - Needs traffic splitting by **weight** (service mesh, ingress, ALB weighted target groups) — replica counts alone give only coarse control.
+    - Automate with **Argo Rollouts / Flagger** (AnalysisTemplates query Prometheus and roll back automatically on bad metrics).
+- **A/B testing:** Route **user segments** to variants to measure business outcomes (conversion, engagement) with statistical rigor — a product experiment, usually done with feature flags rather than deployments.
+- **Shadow / mirroring (dark launch):**
+    - Copy real production requests to the new version and **discard its responses**.
+    - Great for testing performance and correctness with real traffic, but **side effects** (payments, emails, DB writes) must be disabled or sandboxed.
+- **Feature-flag rollout:** Deploy code switched off, then enable it for internal users → beta users → a percentage → everyone, independently of deployments.
+- **Guardrails for any strategy:**
+    - **PodDisruptionBudgets**, health checks, automated smoke tests after deploy.
+    - Deploy small changes often — smaller blast radius, easier to find the culprit.
+
+**Rollback vs roll-forward**
+
+- **Rollback:** Go back to the previous known-good version.
+    - Fastest way to **mitigate** an incident; easy when the artifact is immutable and the previous version is compatible with current data.
+- **Roll-forward:** Deploy a new fix instead.
+    - Necessary when rollback is impossible — e.g. an **irreversible data migration** or an external contract already changed.
+- **Mature practice:** Mitigate first with a fast rollback (or flag off), then **fix forward** calmly. Design migrations (expand/contract) so rollback stays possible.
 
 ### Interview Questions
 
@@ -1512,20 +2816,48 @@ Production requests are duplicated to the new version asynchronously; responses 
 **Q6. When would you choose to roll forward instead of rolling back?** ⭐
 When rollback isn't safe: irreversible data migrations already applied, external contract changes already consumed by clients, or the previous version has a critical security vulnerability. Also for tiny, obvious fixes when the pipeline is fast. Default for incidents: mitigate fast (rollback or disable flag), then fix forward calmly.
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| DB | Database |
+| API | Application Programming Interface |
+| SIGTERM | Signal: Terminate |
+| DNS | Domain Name System |
+| KPI | Key Performance Indicator |
+| ALB | Application Load Balancer |
+| CPU | Central Processing Unit |
+| HTTP | Hypertext Transfer Protocol |
+
 ---
 
 ## 37. Feature Flags (LaunchDarkly, Unleash, Flagsmith, OpenFeature, AWS AppConfig) ⭐⭐
 
 **What it is:** Runtime switches that turn functionality on/off or vary behavior **without deploying** — decoupling **deploy** (code in production) from **release** (users see the feature).
 
-**Flag types:** Release flags (short-lived, gradual rollout), experiment flags (A/B tests), ops flags/kill switches (disable expensive features under load), permission/entitlement flags (long-lived, plan-based).
+**Flag types**
+
+- **Release flags:** Hide unfinished or new features and roll them out gradually.
+    - **Short-lived** — remove them once the feature is at 100%, or they become technical debt.
+- **Experiment flags:** Split users into variants for **A/B tests** and measure the impact on metrics.
+- **Ops flags / kill switches:** Turn off expensive or risky functionality during incidents or heavy load (e.g. disable recommendations to protect the database).
+    - Often **long-lived** and must work even when the flag service is down.
+- **Permission / entitlement flags:** Enable features per customer plan, region or beta group — long-lived, part of the product.
+
+**Key concepts**
+
+- **Targeting rules:** Decide who gets which variant — by user ID, email domain, country, plan, app version, or a **percentage rollout** (consistent hashing so a user keeps the same variant).
+- **Evaluation:** SDKs usually download rules and evaluate **locally in memory** (fast, works if the flag service goes down); define **safe default values** in code.
+- **Flag lifecycle:** Owner, purpose and expiry date for each flag; remove stale flags (code cleanup tickets, linting for unused flags) — too many flags make code paths hard to test.
+- **Testing:** Test both on and off paths; avoid deep combinations of interacting flags.
+- **Audit and safety:** Changing a flag in production is like a deploy — require approvals for sensitive flags, keep an audit log, link flag changes to monitoring.
 
 **Tools**
 
-- **LaunchDarkly** (market leader SaaS — targeting rules, percentage rollouts, experimentation, guarded releases with automatic rollback on metric regressions).
-- **Unleash** (open-source, self-hostable), **Flagsmith** (open-source + SaaS), **Flipt**, GrowthBook (experimentation), Split (now part of Harness), ConfigCat.
-- **OpenFeature (CNCF):** Vendor-neutral **standard API/SDKs** for feature flagging — swap providers without changing app code; **flagd** reference implementation.
-- **AWS AppConfig** (feature flags + config with validators and gradual deployment with rollback on alarms), Azure App Configuration, Firebase Remote Config.
+- **LaunchDarkly:** market-leading SaaS — rich targeting rules, percentage rollouts, experimentation, **guarded releases** that roll back automatically on metric regressions.
+- **Unleash** (open-source, self-hostable), **Flagsmith** (open-source + SaaS), **Flipt**, **GrowthBook** (experimentation-focused), **Split** (now part of Harness), **ConfigCat**.
+- **OpenFeature (CNCF):** a vendor-neutral **standard API and SDKs** for feature flags — swap providers without changing app code; **flagd** is its reference flag daemon.
+- **AWS AppConfig:** feature flags and configuration with validators and **gradual deployment that rolls back on CloudWatch alarms**; also Azure App Configuration and Firebase Remote Config.
 
 ### Interview Questions
 
@@ -1544,6 +2876,18 @@ Test both states of each flag in unit/integration tests (parameterize tests over
 **Q5. What happens if the feature flag service goes down?** ⭐
 Well-designed SDKs evaluate flags locally from a cached ruleset (streaming updates), so outages only stop updates. Code must define **safe defaults** for every flag (usually "off" for new features), bootstrap from cached/last-known configuration at startup, and not block requests on flag evaluation. For self-hosted systems, run them highly available or use relay proxies.
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| A/B test | Experiment comparing variant A with variant B |
+| ID | Identifier |
+| SDK | Software Development Kit |
+| API | Application Programming Interface |
+| SaaS | Software as a Service |
+| CNCF | Cloud Native Computing Foundation |
+| AWS | Amazon Web Services |
+
 ---
 
 ## 38. Database Changes in CI/CD (Flyway, Liquibase, Expand/Contract) ⭐⭐
@@ -1552,15 +2896,34 @@ Well-designed SDKs evaluate flags locally from a cached ruleset (streaming updat
 
 **Tools**
 
-- **Flyway (Redgate):** Versioned SQL migrations (`V1__create_users.sql`), schema history table, simple, repeatable migrations.
-- **Liquibase:** Changesets in SQL/XML/YAML/JSON, rollback definitions, preconditions, contexts/labels, diff/changelog generation.
-- Framework-native: Rails/Django/Alembic/Prisma/TypeORM/Knex migrations; **Atlas** (declarative schema-as-code with diffing and linting); gh-ost/pt-online-schema-change (online MySQL migrations); pgroll (zero-downtime Postgres migrations).
+- **Flyway (Redgate):** Versioned SQL migration files.
+    - Naming like `V1__create_users.sql`, `V2__add_email_index.sql`; applied in order.
+    - A **schema history table** records which migrations ran (with checksums) so each runs exactly once.
+    - Also **repeatable migrations** (`R__views.sql`) re-applied when they change.
+- **Liquibase:**
+    - **Changesets** in SQL, XML, YAML or JSON, each with an ID and author.
+    - Built-in **rollback** definitions, **preconditions** (only run if…), contexts/labels (per environment), and diff/changelog generation from an existing database.
+- **Framework-native migrations:** Rails, Django, Alembic (SQLAlchemy), Prisma, TypeORM, Knex.
+- **Atlas:** **declarative** schema-as-code — you describe the desired schema, it plans the migration, and **lints** for dangerous changes (data loss, table locks).
+- **Online schema change tools:**
+    - **gh-ost**, **pt-online-schema-change:** change huge MySQL tables without long locks (copy to a shadow table, then swap).
+    - **pgroll:** zero-downtime Postgres migrations that keep old and new schema versions available at the same time.
+
+**Key concepts**
+
+- **Migrations as code:** Schema changes live in the repo, are reviewed in PRs and run by the pipeline — never manual changes in production.
+- **When to run them:** As a separate pipeline step or a Kubernetes Job / Argo CD **PreSync hook** before the new app version rolls out — not on every app start with many replicas racing.
+- **Backward compatibility:** During a rolling deploy, **old and new app versions run at the same time**, so each schema change must work with both.
+- **Locking hazards:** Some DDL locks tables (adding a column with a default on old MySQL, creating an index without `CONCURRENTLY` in Postgres) — use online methods and set **lock timeouts**.
 
 **Expand/Contract (parallel change) pattern**
 
-1. **Expand:** Add new structures in a backward-compatible way (new column/table, nullable; dual-write from app).
-2. **Migrate:** Backfill data in batches; app reads from new structure (behind a flag).
-3. **Contract:** After all app versions use the new structure, remove old columns/code in a later release.
+1. **Expand:** Add new structures in a **backward-compatible** way — a new nullable column or new table; the app starts **writing to both** old and new.
+2. **Migrate:** **Backfill** existing data in small batches (avoid long locks); switch reads to the new structure, often behind a feature flag.
+3. **Contract:** Once **every** running app version uses the new structure, remove the old column/code in a **later** release.
+
+- Example: renaming `name` → `full_name` = add `full_name`, dual-write, backfill, read from `full_name`, stop writing `name`, then drop `name`.
+- Every step is deployable and reversible on its own — the alternative (one-shot rename) breaks the running old version.
 
 ### Interview Questions
 
@@ -1579,6 +2942,20 @@ Avoid locking operations: add columns as nullable without defaults (or use DB fe
 **Q5. How do you test database migrations in CI?** ⭐
 Spin up the target DB version with Testcontainers, apply all migrations from scratch and from the last production version (upgrade path), run integration tests, lint migrations for dangerous operations (Atlas lint, squawk for Postgres — e.g. flags locking `ALTER TABLE`), verify rollback scripts if used, and test against an anonymized production-like dataset for performance.
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| CI / CD | Continuous Integration / Continuous Delivery (or Deployment) |
+| SQL | Structured Query Language |
+| XML | Extensible Markup Language |
+| YAML | YAML Ain't Markup Language |
+| JSON | JavaScript Object Notation |
+| ID | Identifier |
+| PR | Pull Request |
+| DDL | Data Definition Language |
+| DB | Database |
+
 ---
 
 # STAGE 7 — INFRASTRUCTURE AS CODE (IaC) & CONFIGURATION
@@ -1589,20 +2966,52 @@ Spin up the target DB version with Testcontainers, apply all migrations from scr
 
 **What it is:** **Terraform** (HashiCorp, now IBM) is the most widely used declarative IaC tool: you describe desired infrastructure in **HCL**, and Terraform computes and applies the changes across 3,000+ **providers** (AWS, Azure, GCP, Kubernetes, GitHub, Datadog, Cloudflare...). In 2023 HashiCorp changed the license from MPL to the **Business Source License (BSL)**; the community forked the last open version as **OpenTofu** (Linux Foundation/CNCF), which remains open source and largely compatible (and adds features like state encryption).
 
-**Core workflow:** `init` (download providers/modules, configure backend) → `plan` (diff desired vs actual state) → `apply` → `destroy`. Also `fmt`, `validate`, `import`, `state` subcommands, `output`, `console`.
+**Core workflow**
+
+- **`init`:** downloads providers and modules and configures the state backend.
+- **`plan`:** compares the desired config with the real infrastructure (via state + refresh) and shows what will be **created, changed or destroyed** — review it like a code diff.
+- **`apply`:** makes the changes (ideally applying a saved plan file, so what was reviewed is what runs).
+- **`destroy`:** removes everything in the configuration.
+- Helpers: `fmt` (format), `validate` (syntax/type check), `import`, `state` subcommands, `output`, `console` (try expressions).
 
 **Key concepts**
 
-- **State:** `terraform.tfstate` maps config resources to real resource IDs and stores attributes. **Remote backends** (S3 — with native S3 lockfile locking in newer versions, previously DynamoDB lock table; GCS; azurerm; HCP Terraform) for team use with **state locking** to prevent concurrent applies. State contains **secrets in plaintext** → encrypt, restrict access.
-- **Providers** (version pinned with `required_providers` + `.terraform.lock.hcl`), **resources**, **data sources** (read existing infra), **variables**, **outputs**, **locals**.
-- **Modules:** Reusable units (root module + child modules), versioned via registries/Git tags; composition over deep nesting.
-- **Meta-arguments:** `count`, `for_each`, `depends_on`, `lifecycle` (`prevent_destroy`, `create_before_destroy`, `ignore_changes`), `provider`.
-- **`count` vs `for_each`:** `count` indexes by number (removing a middle item shifts indexes → destroys/recreates); `for_each` keys by map/set (stable addresses).
-- **Refactoring:** `moved` blocks (rename/move resources without destroy), `import` blocks (config-driven import), `removed` blocks, `terraform state mv/rm`.
-- **Environments:** Separate state per environment — directory per env or **workspaces** (same config, different state; limited isolation) or Terragrunt.
-- **Drift:** Real infra changed outside Terraform — detected by `plan` (`-refresh-only`), scheduled drift detection.
-- **Testing:** `terraform test` (native `.tftest.hcl`), Terratest; checks/preconditions/postconditions; `validation` blocks on variables.
-- **Secrets:** Avoid hard-coding; use secret managers, `sensitive = true` (hides from output, not from state), ephemeral resources/values (newer feature to avoid persisting secrets in state).
+- **State:** `terraform.tfstate` maps each resource in your config to the **real resource ID** and stores its attributes.
+    - Use a **remote backend** for teams: S3 (newer versions lock with a native S3 lockfile; older setups used a DynamoDB lock table), GCS, azurerm, HCP Terraform.
+    - **State locking** prevents two applies running at once and corrupting state.
+    - State contains **secrets in plaintext** → encrypt the bucket, restrict access, enable versioning for recovery.
+- **Building blocks:**
+    - **Providers:** plugins that talk to APIs; pin versions with `required_providers` and commit `.terraform.lock.hcl`.
+    - **Resources** (things Terraform manages), **data sources** (read existing infrastructure it doesn't manage).
+    - **Variables** (inputs), **outputs** (values exposed to other configs/modules), **locals** (named expressions).
+- **Modules:** Reusable groups of resources.
+    - The **root module** is the directory you run in; it calls **child modules**.
+    - Version modules via registries or Git tags; prefer **composition** (small modules wired together) over deep nesting.
+- **Meta-arguments:**
+    - `count` / `for_each`: create several instances.
+    - `depends_on`: explicit ordering when Terraform can't infer it.
+    - `lifecycle`: `prevent_destroy` (protect databases), `create_before_destroy` (avoid downtime on replacement), `ignore_changes` (fields changed by something else, e.g. autoscaling).
+    - `provider`: choose a provider alias (another region/account).
+- **`count` vs `for_each`:**
+    - `count` addresses by number (`[0]`, `[1]`) — removing an item in the middle **shifts indexes** and destroys/recreates the rest.
+    - `for_each` addresses by key (`["api"]`) — stable, so prefer it for collections.
+- **Refactoring without destroying:**
+    - **`moved` blocks:** rename or move resources into modules.
+    - **`import` blocks:** adopt existing resources declaratively (plan shows the import).
+    - **`removed` blocks:** stop managing a resource without deleting it; `terraform state mv/rm` for manual surgery.
+- **Environments:** Keep a **separate state per environment**.
+    - Directory per environment (most explicit), **workspaces** (same code, different state — limited isolation, easy to apply to the wrong one), or **Terragrunt** (DRY wrappers).
+    - Separate cloud accounts per environment for real isolation.
+- **Drift:** Real infrastructure changed outside Terraform (console clicks, other tools).
+    - Detect with `plan` or `plan -refresh-only`, and run **scheduled drift detection** in CI.
+- **Testing and validation:**
+    - `terraform test` with `.tftest.hcl` files (native), **Terratest** (Go) for real-infrastructure tests.
+    - `validation` blocks on variables, `precondition`/`postcondition` and `check` blocks.
+    - Static scanning: tflint, Checkov, Trivy; policy as code (OPA/Sentinel) on the plan.
+- **Secrets:**
+    - Never hard-code; read from secret managers.
+    - `sensitive = true` hides values in output **but not in state**.
+    - **Ephemeral resources/values** (newer feature) avoid persisting secrets in state at all.
 
 ### Interview Questions
 
@@ -1630,16 +3039,60 @@ Terraform moved to BSL in 2023 (restricts offering competing commercial products
 **Q8. How do you handle secrets in Terraform?** ⭐⭐
 Don't put secrets in `.tf` or `.tfvars` files; read them at apply time from Vault/AWS Secrets Manager via data sources or have resources generate them (e.g. RDS managed master password) — but remember values read or generated may still be stored in state, so encrypt and restrict state access. Mark variables/outputs `sensitive`, use newer ephemeral values/write-only arguments where supported to avoid persisting secrets, and prefer letting the platform manage secrets (managed passwords, IAM auth).
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| IaC | Infrastructure as Code |
+| HCL | HashiCorp Configuration Language |
+| IBM | International Business Machines |
+| AWS | Amazon Web Services |
+| GCP / GCS | Google Cloud Platform / Google Cloud Storage |
+| MPL | Mozilla Public License |
+| BSL | Business Source License |
+| CNCF | Cloud Native Computing Foundation |
+| ID | Identifier |
+| S3 | Simple Storage Service |
+| HCP | HashiCorp Cloud Platform |
+| API | Application Programming Interface |
+| DRY | Don't Repeat Yourself |
+| CI | Continuous Integration |
+| OPA | Open Policy Agent |
+| PR | Pull Request |
+| EKS / RDS / IAM | Elastic Kubernetes Service / Relational Database Service / Identity and Access Management |
+| SCP | Service Control Policy |
+| TACOS | Terraform Automation and Collaboration Software |
+| CODEOWNERS | GitHub/GitLab file of code owners (not an abbreviation) |
+
 ---
 
 ## 40. Pulumi, CloudFormation/CDK & Azure Bicep (Other Declarative IaC) ⭐
 
 **What they are:**
 
-- **Pulumi:** IaC using general-purpose languages (TypeScript, Python, Go, C#, Java, YAML). Declarative desired-state engine under the hood (it diffs and applies like Terraform), with state in Pulumi Cloud or self-managed backends (S3, etc.). Supports most Terraform providers via bridging, policy as code (CrossGuard), ESC (secrets/config), Automation API (embed IaC in programs), and AI features (Pulumi Copilot/Neo).
-- **AWS CloudFormation / CDK:** AWS-native IaC — managed state, automatic rollback; CDK generates CloudFormation from code (detailed in the AWS guide).
-- **Azure Bicep:** Microsoft's domain-specific language compiling to ARM templates — concise, type-safe, day-0 Azure support, no state file (Azure Resource Manager is the source of truth), `what-if` previews, deployment stacks.
-- **Google Cloud:** Infrastructure Manager (managed Terraform), Config Connector (Kubernetes CRDs for GCP resources).
+- **Pulumi:** IaC written in **general-purpose languages** — TypeScript, Python, Go, C#, Java (or YAML).
+    - Real loops, functions, classes, packages and unit tests instead of a config language.
+    - Still a **declarative desired-state engine** underneath: your program builds a resource graph, Pulumi diffs it against state and applies changes — just like Terraform.
+    - State in **Pulumi Cloud** or self-managed backends (S3, Azure Blob, GCS).
+    - Uses most **Terraform providers** through bridging, so cloud coverage is similar.
+    - Extras: **CrossGuard** (policy as code), **ESC** (secrets and configuration), **Automation API** (run IaC from inside your own programs, e.g. a self-service portal), AI features (Pulumi Copilot / Neo).
+- **AWS CloudFormation / CDK:** AWS-native IaC.
+    - **CloudFormation:** JSON/YAML templates; AWS manages the state, **automatic rollback** on failed deployments, StackSets for many accounts/regions.
+    - **CDK:** write TypeScript/Python/Java/Go code with high-level constructs that **generate CloudFormation** (details in the AWS guide).
+- **Azure Bicep:** Microsoft's DSL that compiles to **ARM templates**.
+    - Much more concise than ARM JSON, type-safe, with **day-0 support** for new Azure features.
+    - **No state file** — Azure Resource Manager itself is the source of truth.
+    - `what-if` previews changes like a plan; **deployment stacks** manage and clean up groups of resources.
+- **Google Cloud:**
+    - **Infrastructure Manager:** managed Terraform runs in GCP.
+    - **Config Connector:** manage GCP resources as **Kubernetes CRDs** (GitOps-friendly).
+
+**How to choose**
+
+- **Terraform/OpenTofu:** multi-cloud and SaaS providers, biggest ecosystem and hiring pool.
+- **Pulumi:** teams that want real programming languages, testing and abstraction.
+- **CloudFormation/CDK or Bicep:** single-cloud shops wanting native support, no state to manage, and first-day access to new features.
+- **Kubernetes-native (Crossplane, Config Connector):** when the platform is already built around Kubernetes and GitOps (see §41).
 
 ### Interview Questions
 
@@ -1658,6 +3111,30 @@ Running Pulumi programmatically inside another application — e.g. a self-servi
 **Q5. How do you test infrastructure code written in Pulumi or CDK?**
 Unit tests with mocks (assert properties: buckets are encrypted, no public SGs) using the language's test framework, snapshot tests of synthesized output (CDK templates), policy-as-code checks (Pulumi CrossGuard, cdk-nag, Checkov), and integration tests deploying to ephemeral stacks and verifying behavior, then destroying them.
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| IaC | Infrastructure as Code |
+| YAML | YAML Ain't Markup Language |
+| JSON | JavaScript Object Notation |
+| S3 / GCS | Simple Storage Service / Google Cloud Storage |
+| ESC | Environments, Secrets and Configuration (Pulumi) |
+| API | Application Programming Interface |
+| AI | Artificial Intelligence |
+| AWS | Amazon Web Services |
+| CDK | Cloud Development Kit |
+| DSL | Domain-Specific Language |
+| ARM | Azure Resource Manager |
+| GCP | Google Cloud Platform |
+| CRD | Custom Resource Definition |
+| SaaS | Software as a Service |
+| HCL | HashiCorp Configuration Language |
+| CLI | Command-Line Interface |
+| IDE | Integrated Development Environment |
+| SG | Security Group |
+| TACOS | Terraform Automation and Collaboration Software |
+
 ---
 
 ## 41. Crossplane (Kubernetes-Native IaC)
@@ -1666,12 +3143,26 @@ Unit tests with mocks (assert properties: buckets are encrypted, no public SGs) 
 
 **Key concepts**
 
-- **Providers:** Install CRDs and controllers for a cloud (provider-aws, provider-gcp, provider-azure; Upbound "official" providers, many generated from Terraform providers).
-- **Managed Resources (MRs):** 1:1 representation of an external resource (`RDSInstance`, `Bucket`).
-- **Composite Resources (XRs) & Compositions:** Platform teams define higher-level abstractions — e.g. `XPostgresDatabase` composed of RDS instance + subnet group + security group + secret — via **CompositeResourceDefinitions (XRDs)**; **Composition functions** (pipelines written in Go/Python/KCL/templating) generate resources. Crossplane v2 simplifies by making composite resources namespaced and allowing composition of any Kubernetes resources.
-- **Claims** (v1) / namespaced XRs (v2): Developers request infra in their namespace (`kind: PostgresDatabase`), getting connection secrets.
-- **Continuous reconciliation:** Drift is automatically corrected.
-- Works naturally with **GitOps** (Argo CD syncs Crossplane claims).
+- **Providers:** Packages that install CRDs and controllers for one cloud or service.
+    - provider-aws, provider-gcp, provider-azure, plus Helm, Kubernetes, GitHub and more.
+    - Upbound's "official" providers are split per service family; many are generated from Terraform providers, so coverage is broad.
+    - A **ProviderConfig** holds credentials (ideally IRSA/Pod Identity/workload identity, not static keys).
+- **Managed Resources (MRs):** A 1:1 Kubernetes representation of one external resource.
+    - e.g. an `RDSInstance` or `Bucket` object; its `spec` is the desired config, its `status` shows the real state.
+    - Low-level — platform teams use them inside compositions rather than exposing them to developers.
+- **Composite Resources (XRs) & Compositions:** How platform teams build **their own APIs**.
+    - A **CompositeResourceDefinition (XRD)** defines a new API, e.g. `XPostgresDatabase` with fields like `size` and `version`.
+    - A **Composition** says what to create for it: RDS instance + subnet group + security group + connection secret.
+    - **Composition functions** generate the resources in a pipeline, written in Go, Python, KCL or templates — logic beyond simple patching.
+    - **Crossplane v2:** composite resources can be namespaced and can compose **any** Kubernetes resource (not just cloud resources).
+- **Claims (v1) / namespaced XRs (v2):** The developer-facing request.
+    - A team creates `kind: PostgresDatabase` in its namespace and gets back a **connection secret** (host, user, password).
+    - Developers don't need cloud console access or knowledge of every setting — guardrails are built into the composition.
+- **Continuous reconciliation:** Controllers keep checking the real resource; if someone changes it by hand (**drift**), Crossplane changes it back.
+- **GitOps fit:** Claims are plain YAML in Git; **Argo CD/Flux** sync them like any other manifest — app and infrastructure use one workflow.
+- **Trade-offs vs Terraform:**
+    - Pros: always reconciling (no "forgot to run apply"), Kubernetes RBAC and APIs for self-service, one control plane.
+    - Cons: needs a (highly available) management cluster, debugging spans controllers and cloud APIs, smaller ecosystem and fewer engineers know it.
 
 ### Interview Questions
 
@@ -1690,21 +3181,55 @@ A pipeline model for compositions where each step is a function (container) that
 **Q5. How does Crossplane fit with GitOps?**
 All infrastructure claims/XRs are YAML in Git; Argo CD or Flux syncs them to the management cluster; Crossplane reconciles to the cloud. Git holds the desired state for both apps and infrastructure in one workflow, with PR reviews, audit and rollback by revert.
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| CNCF | Cloud Native Computing Foundation |
+| CRD | Custom Resource Definition |
+| RDS | Relational Database Service |
+| S3 | Simple Storage Service |
+| VPC | Virtual Private Cloud |
+| IRSA | IAM Roles for Service Accounts |
+| MR | Managed Resource |
+| XR / XRD | Composite Resource / Composite Resource Definition |
+| API | Application Programming Interface |
+| KCL | Kusion Configuration Language |
+| YAML | YAML Ain't Markup Language |
+| RBAC | Role-Based Access Control |
+| IaC | Infrastructure as Code |
+| PR | Pull Request |
+
 ---
 
 ## 42. Ansible (and Chef/Puppet) ⭐⭐
 
-**What it is:** **Ansible** (Red Hat) is an agentless **configuration management** and automation tool: connects over SSH (or WinRM) and executes tasks described in YAML **playbooks**, using idempotent **modules**.
+**What it is:** **Ansible** (Red Hat) is an agentless **configuration management** and automation tool: it connects over SSH (or WinRM for Windows) and executes tasks described in YAML **playbooks**, using idempotent **modules**.
 
 **Key concepts**
 
-- **Inventory:** Hosts and groups (static INI/YAML or **dynamic inventory** from cloud APIs).
-- **Playbooks → plays → tasks** using modules (`apt`, `copy`, `template`, `service`, `user`), **handlers** (run on change, e.g. restart nginx), variables and facts, Jinja2 templates.
-- **Roles** (reusable structure) and **Collections** (distribution format), Ansible Galaxy.
-- **Idempotency:** Modules check current state and only change what's needed; `--check` (dry run) and `--diff`.
-- **Ansible Vault:** Encrypt secrets in files.
-- **Ansible Automation Platform / AWX:** UI, RBAC, scheduling, credentials, Event-Driven Ansible (rulebooks reacting to events).
-- **Chef** (Ruby DSL, pull-based agents, cookbooks) and **Puppet** (declarative DSL, agent pull model, catalog compilation) — older, agent-based configuration management, still found in legacy enterprises (Chef is now owned by Progress; Puppet by Perforce).
+- **Agentless, push-based:** Nothing to install on the targets except Python and SSH; the control node pushes tasks when you run a playbook.
+- **Inventory:** The list of hosts and groups to manage.
+    - **Static** INI or YAML files (`[web]`, `[db]` groups).
+    - **Dynamic inventory** plugins query cloud APIs (AWS EC2, Azure, GCP) by tags, so new VMs are picked up automatically.
+    - Group and host variables (`group_vars/`, `host_vars/`).
+- **Playbooks → plays → tasks:**
+    - A **play** maps a group of hosts to a list of **tasks**; each task calls a **module** (`apt`, `copy`, `template`, `service`, `user`, `lineinfile`).
+    - **Handlers** run only when notified by a task that **changed** something — e.g. restart nginx only if its config changed.
+    - **Variables and facts:** facts are details gathered from each host (OS, IPs, memory) and usable in tasks.
+    - **Jinja2 templates** render config files with variables.
+- **Roles and Collections:**
+    - **Roles:** a standard folder structure (tasks, handlers, templates, defaults) for reusable units like "nginx" or "postgres".
+    - **Collections:** the distribution format for roles, modules and plugins; shared via **Ansible Galaxy** or a private Automation Hub.
+- **Idempotency:** Modules check the current state and change only what's needed — running a playbook twice gives the same result, and the second run reports "ok" instead of "changed".
+    - `--check` (dry run) and `--diff` (show file changes) before real runs.
+    - `command`/`shell` tasks aren't idempotent by default — add `creates:` or `changed_when:`.
+- **Ansible Vault:** Encrypts secrets inside variable files so they can live in Git (or fetch secrets from HashiCorp Vault/cloud secret managers instead).
+- **Ansible Automation Platform / AWX:** Web UI and API on top of Ansible — RBAC, credentials, schedules, job history, and **Event-Driven Ansible** (rulebooks that react to events such as monitoring alerts).
+- **Chef and Puppet:** Older, **agent-based, pull-model** configuration management, still found in legacy enterprises.
+    - **Chef:** Ruby DSL, cookbooks and recipes (now owned by Progress).
+    - **Puppet:** declarative DSL, agents pull a compiled catalog every ~30 minutes and fix drift (now owned by Perforce).
+- **Where it fits today:** VM and bare-metal configuration, network devices, OS patching, day-2 operations — while Terraform provisions infrastructure and containers/images replace much in-place configuration.
 
 ### Interview Questions
 
@@ -1723,15 +3248,52 @@ Ansible Vault to encrypt variable files (with vault password from a secure sourc
 **Q5. How do you test Ansible roles?**
 **Molecule**: spins up test instances (Docker/Podman/VMs), applies the role, runs an idempotency check (second converge must not change anything), verifies with tests (Testinfra/Ansible verify playbooks), and destroys. Plus `ansible-lint`, syntax checks, and `--check --diff` against staging.
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| SSH | Secure Shell |
+| WinRM | Windows Remote Management |
+| YAML | YAML Ain't Markup Language |
+| INI | Initialization (file format) |
+| API | Application Programming Interface |
+| AWS / EC2 | Amazon Web Services / Elastic Compute Cloud |
+| GCP | Google Cloud Platform |
+| VM | Virtual Machine |
+| OS | Operating System |
+| IP | Internet Protocol (address) |
+| AWX | Upstream open-source project of Ansible Automation Platform (name, not an abbreviation) |
+| UI | User Interface |
+| RBAC | Role-Based Access Control |
+| DSL | Domain-Specific Language |
+| CI | Continuous Integration |
+
 ---
 
 ## 43. Image Building with Packer & EC2 Image Builder (Immutable Infrastructure) ⭐
 
 **What it is:**
 
-- **Packer (HashiCorp):** Builds identical machine images (AWS AMIs, Azure images, GCP images, VMware, Docker) from a single HCL template — launching a temporary instance, running provisioners (shell, Ansible), and snapshotting the result.
-- **EC2 Image Builder:** AWS-managed pipeline to build, test, patch and distribute AMIs and container images on a schedule, with components and recipes.
-- **Immutable infrastructure / golden images:** Servers are never modified in place; to change anything, build a new image and replace instances. Pairs with ASG instance refresh or blue/green.
+- **Packer (HashiCorp):** Builds identical machine images from a single HCL template.
+    - Targets: AWS AMIs, Azure images, GCP images, VMware, Docker and more — one template can build for several platforms.
+    - Process: launch a **temporary instance** → run **provisioners** (shell scripts, Ansible) to install and configure software → **snapshot** it as an image → delete the temporary instance.
+    - Templates live in Git and run in CI, so images are versioned and reproducible.
+- **EC2 Image Builder:** AWS-managed pipeline for images.
+    - **Components** (install/configure/test steps) + base image = **recipe**; pipelines build, **test**, patch and **distribute** AMIs and container images to accounts and regions on a schedule.
+    - Can apply hardening (e.g. CIS benchmarks) and run validation tests before publishing.
+- **Immutable infrastructure / golden images:**
+    - Servers are **never changed in place** (no SSH-and-patch); to change anything, build a **new image** and replace the instances.
+    - Pairs with ASG **instance refresh** or blue/green deployments.
+
+**Key concepts**
+
+- **Why immutable:** No configuration drift ("snowflake" servers), every instance is identical, rollback = redeploy the previous image, faster scale-out (software pre-installed).
+- **Golden image pipeline:** Base OS → hardening (CIS) → agents (monitoring, security, SSM) → scan (Amazon Inspector) → test (InSpec/Goss) → share to accounts → retire old images.
+- **Bake vs fry:**
+    - **Bake** everything into the image (fast boot, fully immutable) vs **fry** at boot with user-data/config management (flexible, slower boot, more drift risk).
+    - Common middle ground: bake the OS, runtime and agents; inject environment config and secrets at boot.
+- **Lifecycle:** Rebuild images regularly (e.g. weekly) to pick up patches; tag them with version, date and source commit; deprecate and delete old ones.
+- **Image IDs in IaC:** Reference images via SSM parameters or data sources (latest approved image), not hard-coded AMI IDs.
 
 ### Interview Questions
 
@@ -1750,11 +3312,32 @@ Automated scheduled rebuilds, automated tests on the image, staged rollout (dev 
 **Q5. Do you still need Packer if everything runs in containers?**
 Less so for apps — container images are your artifacts. But nodes still need images: Kubernetes worker AMIs (often use vendor-provided like Bottlerocket/EKS-optimized, or custom built with Packer for agents/hardening), bastion/VPN/legacy VMs, and on-prem/VMware images.
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| HCL | HashiCorp Configuration Language |
+| AWS | Amazon Web Services |
+| AMI | Amazon Machine Image |
+| GCP | Google Cloud Platform |
+| CI | Continuous Integration |
+| EC2 | Elastic Compute Cloud |
+| CIS | Center for Internet Security |
+| SSH | Secure Shell |
+| ASG | Auto Scaling Group |
+| OS | Operating System |
+| SSM | (AWS) Systems Manager |
+| IaC | Infrastructure as Code |
+| ID | Identifier |
+| VM | Virtual Machine |
+| EKS | Elastic Kubernetes Service |
+| VPN | Virtual Private Network |
+
 ---
 
 ## 44. IaC Workflow Automation (HCP Terraform, Atlantis, Spacelift, env0, Terragrunt) ⭐
 
-**What it is:** Tooling to run IaC safely as a team — PR-based plan/apply, locking, policy, approvals, drift detection, and DRY configuration. Often called **TACOS** (Terraform Automation and Collaboration Software).
+**What it is:** Tooling to run IaC safely as a team — PR-based plan/apply, locking, policy, approvals, drift detection and DRY configuration. Often called **TACOS** (Terraform Automation and Collaboration Software).
 
 | Tool | Notes |
 |---|---|
@@ -1763,6 +3346,21 @@ Less so for apps — container images are your artifacts. But nodes still need i
 | **Spacelift** | SaaS — stacks, dependencies between stacks, OPA policies, drift detection, supports Terraform/OpenTofu/Pulumi/CloudFormation/Ansible/Kubernetes |
 | **env0, Scalr, Harness IaCM** | Similar platforms with cost estimation, self-service environments, governance |
 | **Terragrunt** | Thin wrapper keeping Terraform/OpenTofu DRY: shared backend/provider config, inputs, dependencies between modules, `run-all`/stacks across many modules |
+
+**Key concepts**
+
+- **Why not run Terraform from laptops:** Different tool versions, local credentials with too much access, no review of the plan, no audit trail, and two people applying at once.
+- **PR-based workflow (GitOps for IaC):**
+    - Open a PR → the tool runs **`plan`** and posts the output as a comment → reviewers check the plan → **`apply`** after approval (before or after merge, depending on the tool) → result posted back.
+    - The plan that was reviewed is the plan that gets applied.
+- **Locking:** Only one PR can plan/apply a given directory or stack at a time (Atlantis locks per directory), avoiding conflicting changes.
+- **Remote execution:** Runs happen on controlled runners with **short-lived cloud credentials** (OIDC), not on laptops.
+- **Policy checks:** OPA/Sentinel policies evaluate the plan (no public buckets, required tags, allowed instance types, cost limits) before apply.
+- **Stacks and dependencies:** Large estates are split into many small states (network, cluster, apps); tools like Spacelift and Terragrunt run them in dependency order and pass outputs between them.
+- **Drift detection:** Scheduled plans flag changes made outside IaC; some tools can auto-remediate.
+- **DRY with Terragrunt:** Write the backend and provider configuration once, and share inputs across environments; `run-all`/stacks apply many modules together.
+- **Self-service:** No-code modules or templates let developers create approved infrastructure (e.g. a database) from a UI with guardrails.
+- **Licensing note:** After Terraform's BSL change, many platforms support **OpenTofu** as well.
 
 ### Interview Questions
 
@@ -1781,17 +3379,58 @@ Scheduled plan runs (HCP Terraform health assessments, Spacelift/env0 drift dete
 **Q5. HCP Terraform vs self-hosted Atlantis?**
 HCP Terraform: managed state, runs, private module registry, policies, SSO, drift detection, no servers to run — but cost per resource (RUM pricing) and BSL Terraform only. Atlantis: free, simple, self-hosted, works with OpenTofu — but you operate it, store state yourself, and build extras (policy, drift, cost) via other tools. Choose by scale, budget, compliance and features needed.
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| IaC | Infrastructure as Code |
+| PR | Pull Request |
+| DRY | Don't Repeat Yourself |
+| TACOS | Terraform Automation and Collaboration Software |
+| HCP | HashiCorp Cloud Platform |
+| SaaS | Software as a Service |
+| OPA | Open Policy Agent |
+| IaCM | Infrastructure as Code Management |
+| OIDC | OpenID Connect |
+| UI | User Interface |
+| BSL | Business Source License |
+| VCS | Version Control System |
+| SSO | Single Sign-On |
+| RUM | Resources Under Management (pricing unit) |
+| CI | Continuous Integration |
+| EKS / VPC / IRSA | Elastic Kubernetes Service / Virtual Private Cloud / IAM Roles for Service Accounts |
+
 ---
 
 ## 45. IaC Testing, Policy & Cost (Terratest, `terraform test`, Checkov, Conftest/OPA, Sentinel, Infracost) ⭐
 
 **What it is:** Verifying infrastructure code before and after deployment, enforcing organizational policies, and showing cost impact in PRs.
 
-- **Static checks:** `terraform fmt -check`, `validate`, **tflint** (provider-specific linting), **Checkov/Trivy/KICS** (security misconfigurations).
-- **`terraform test`:** Native testing framework (`.tftest.hcl`) — `run` blocks with `plan` or `apply` commands and `assert` conditions; mock providers for unit-style tests.
-- **Terratest (Gruntwork):** Go library to deploy real infrastructure in a test account, validate it (HTTP checks, AWS API calls), then destroy — integration/E2E tests for modules.
-- **Policy as code:** **OPA/Conftest** (Rego policies against plan JSON — `terraform show -json plan.out | conftest test -`), **Sentinel** (HashiCorp's policy language in HCP Terraform/Enterprise), Checkov custom policies, HCP Terraform OPA support.
-- **Infracost:** Estimates monthly cost of Terraform changes and posts a cost diff comment on PRs; policies on cost thresholds (e.g. require approval if +$1,000/month).
+**Key concepts**
+
+- **Testing levels for IaC** (cheapest first):
+    - **Static checks** on code → **plan-based tests/policies** → **real deployments** in a test account.
+- **Static checks:**
+    - `terraform fmt -check` (formatting) and `terraform validate` (syntax, types, references).
+    - **tflint:** provider-aware linting — invalid instance types, deprecated arguments, naming rules.
+    - **Checkov / Trivy / KICS:** security misconfigurations (public buckets, open security groups, missing encryption).
+- **`terraform test`:** The native testing framework.
+    - Test files (`.tftest.hcl`) contain `run` blocks that execute `plan` or `apply` and **`assert`** conditions on the results.
+    - **Mock providers** allow fast unit-style tests without real cloud resources.
+- **Terratest (Gruntwork):** A Go library for **real integration tests**.
+    - Deploys the module into a test account, checks it works (HTTP requests, AWS API calls, SSH), then **destroys** it.
+    - Slow and costs money → run for shared modules, nightly or on release.
+- **Policy as code:** Organizational rules enforced automatically on every change.
+    - **OPA / Conftest:** policies in **Rego** evaluated against the plan JSON — `terraform show -json plan.out | conftest test -`.
+    - **Sentinel:** HashiCorp's policy language in HCP Terraform/Enterprise (HCP Terraform also supports OPA).
+    - Checkov custom policies (Python/YAML).
+    - Enforcement levels: advisory (warn), soft-mandatory (can be overridden with approval), hard-mandatory (block).
+    - Examples: required tags, allowed regions and instance types, no `0.0.0.0/0` ingress, encryption on.
+- **Cost estimation — Infracost:**
+    - Estimates the **monthly cost** of a Terraform change and posts a **cost diff** comment on the PR ("+$420/month").
+    - Cost policies: e.g. require FinOps approval if a change adds more than $1,000/month.
+    - Brings cost awareness to engineers **before** money is spent (shift-left FinOps).
+- **After deployment:** Drift detection, cloud guardrails (AWS SCPs, Azure Policy) and CSPM catch what slipped through or changed later.
 
 ### Interview Questions
 
@@ -1810,6 +3449,26 @@ Cost visibility at review time: a PR comment showing the monthly cost difference
 **Q5. What's the testing pyramid for infrastructure code?**
 Many fast static checks (format, lint, security, policy) → unit-ish tests on plan with mocks → fewer integration tests that deploy real resources in sandbox accounts → a few end-to-end tests of full environments (e.g. nightly ephemeral environment build and smoke test) → production monitoring and drift detection. Real cloud tests are slow and costly, so reserve them for modules and critical paths.
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| IaC | Infrastructure as Code |
+| PR | Pull Request |
+| KICS | Keeping Infrastructure as Code Secure |
+| HTTP | Hypertext Transfer Protocol |
+| AWS | Amazon Web Services |
+| API | Application Programming Interface |
+| SSH | Secure Shell |
+| OPA | Open Policy Agent |
+| JSON | JavaScript Object Notation |
+| HCP | HashiCorp Cloud Platform |
+| YAML | YAML Ain't Markup Language |
+| FinOps | Financial Operations (cloud financial management) |
+| SCP | Service Control Policy |
+| CSPM | Cloud Security Posture Management |
+| E2E | End-to-End |
+
 ---
 
 # STAGE 8 — RUNTIME PLATFORM: KUBERNETES & ECOSYSTEM
@@ -1820,20 +3479,48 @@ Many fast static checks (format, lint, security, policy) → unit-ish tests on p
 
 **What it is:** Kubernetes (K8s) is an open-source container orchestration platform that automates deployment, scaling, self-healing and networking of containerized workloads using a **declarative desired-state** model and **control loops** (reconciliation).
 
+**Core idea — reconciliation**
+
+- You declare the **desired state** (e.g. "3 replicas of image v2") in YAML and submit it to the API.
+- **Controllers** constantly compare desired vs **actual** state and act to close the gap (start pods, replace failed ones).
+- This loop is what gives Kubernetes **self-healing**: a crashed pod or lost node is simply "actual ≠ desired", so it's fixed automatically.
+
 **Control plane components**
 
-- **kube-apiserver:** Front door — all reads/writes go through its REST API; authentication, authorization (RBAC), admission control, validation; the only component talking to etcd.
-- **etcd:** Distributed, strongly consistent key-value store (Raft consensus) holding all cluster state. Needs an odd number of members (3/5) for quorum; back it up.
-- **kube-scheduler:** Assigns unscheduled pods to nodes — **filtering** (resources, taints, affinity, volume topology) then **scoring** (spread, resource balance).
-- **kube-controller-manager:** Runs controllers (Deployment, ReplicaSet, Node, Job, EndpointSlice, ServiceAccount...) that watch state and act to reach desired state.
-- **cloud-controller-manager:** Cloud-specific logic (load balancers, node lifecycle, routes).
+- **kube-apiserver:** The front door of the cluster.
+    - Every read and write (kubectl, controllers, kubelets) goes through its **REST API**.
+    - Handles **authentication**, **authorization** (RBAC) and **admission control** (mutating/validating webhooks, policies), and validates objects.
+    - The **only** component that talks to etcd; stateless, so it scales horizontally.
+- **etcd:** A distributed, strongly consistent key-value store holding **all cluster state**.
+    - Uses **Raft consensus**; needs a majority (quorum), so run an **odd number** of members (3 or 5) — 3 members tolerate 1 failure.
+    - Sensitive to disk latency (use fast SSDs); **back it up** regularly — losing etcd means losing the cluster's state.
+- **kube-scheduler:** Assigns new (unscheduled) pods to nodes.
+    - **Filtering:** remove nodes that can't run the pod — not enough requested CPU/memory, taints, node affinity, volume topology/zone.
+    - **Scoring:** rank the rest — spread across zones, balance resource use, prefer nodes with the image.
+    - Writes the decision back (binding); the kubelet then starts the pod.
+- **kube-controller-manager:** Runs the built-in **controllers**.
+    - Deployment (manages ReplicaSets), ReplicaSet (keeps pod count), Node (detects dead nodes), Job, EndpointSlice (Service backends), ServiceAccount, and more.
+    - Each watches the API and acts to reach the desired state.
+- **cloud-controller-manager:** Cloud-specific logic — creates cloud **load balancers** for `Service type: LoadBalancer`, manages node lifecycle and routes.
+- **Managed control planes:** EKS, GKE and AKS run and patch these components for you across multiple AZs — you manage the nodes and workloads.
 
 **Node components**
 
-- **kubelet:** Agent on each node — ensures containers described in PodSpecs are running and healthy (via CRI runtime), reports status, runs probes.
-- **kube-proxy:** Implements Service virtual IPs using iptables/IPVS/nftables rules (can be replaced by eBPF — Cilium).
-- **Container runtime:** containerd/CRI-O.
-- Add-ons: CoreDNS, CNI plugin, metrics-server, ingress/gateway controllers.
+- **kubelet:** The agent on every node.
+    - Watches for pods assigned to its node and makes the container runtime (via **CRI**) run them as described in the **PodSpec**.
+    - Runs **probes** (liveness/readiness/startup), mounts volumes, reports node and pod status, and **evicts** pods under resource pressure.
+- **kube-proxy:** Implements **Service** virtual IPs.
+    - Programs **iptables**, **IPVS** or **nftables** rules so traffic to a ClusterIP is load-balanced to backend pods.
+    - Can be replaced entirely by **eBPF**-based networking (Cilium).
+- **Container runtime:** containerd or CRI-O — pulls images and runs containers.
+
+**Add-ons**
+
+- **CoreDNS:** cluster DNS (`my-svc.my-ns.svc.cluster.local`).
+- **CNI plugin:** pod networking (Cilium, Calico, AWS VPC CNI).
+- **CSI drivers:** storage volumes (EBS, persistent disks).
+- **metrics-server:** CPU/memory metrics for `kubectl top` and the HPA.
+- **Ingress / Gateway controllers:** HTTP routing into the cluster.
 
 ### Interview Questions
 
@@ -1855,11 +3542,42 @@ etcd uses Raft consensus and fsyncs every write to disk; slow disks or network l
 **Q6. What does kube-proxy do and what replaces it?** ⭐
 kube-proxy watches Services and EndpointSlices and programs node-level rules (iptables, IPVS, or nftables) to DNAT traffic from a Service's ClusterIP to backend pod IPs. At large scale iptables rules become slow to update and evaluate; **eBPF-based** dataplanes (Cilium's kube-proxy replacement) implement Services more efficiently with better observability.
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| K8s | Kubernetes ("K" + 8 letters + "s") |
+| YAML | YAML Ain't Markup Language |
+| API | Application Programming Interface |
+| REST | Representational State Transfer |
+| RBAC | Role-Based Access Control |
+| etcd | "/etc distributed" — distributed key-value store |
+| SSD | Solid-State Drive |
+| CPU | Central Processing Unit |
+| EKS / GKE / AKS | Elastic Kubernetes Service / Google Kubernetes Engine / Azure Kubernetes Service |
+| AZ | Availability Zone |
+| CRI | Container Runtime Interface |
+| IP | Internet Protocol (address) |
+| IPVS | IP Virtual Server |
+| eBPF | extended Berkeley Packet Filter |
+| CRI-O | CRI implementation from the Open Container Initiative |
+| DNS | Domain Name System |
+| CNI | Container Network Interface |
+| CSI | Container Storage Interface |
+| VPC | Virtual Private Cloud |
+| EBS | Elastic Block Store |
+| HPA | Horizontal Pod Autoscaler |
+| HTTP | Hypertext Transfer Protocol |
+| HA | High Availability |
+| CD | Continuous Delivery (or Deployment) |
+| DNAT | Destination Network Address Translation |
+
 ---
 
 ## 47. Kubernetes Workloads (Pod, Deployment, ReplicaSet, StatefulSet, DaemonSet, Job, CronJob) ⭐⭐⭐
 
 **What they are:**
+
 | Object | Purpose |
 |---|---|
 | **Pod** | Smallest deployable unit — one or more containers sharing network namespace (same IP, localhost) and volumes; ephemeral. Patterns: sidecar (now native **sidecar containers** via init containers with `restartPolicy: Always`), init containers, ambassador, adapter |
@@ -1869,6 +3587,36 @@ kube-proxy watches Services and EndpointSlices and programs node-level rules (ip
 | **DaemonSet** | One pod per (matching) node — log shippers, monitoring agents, CNI, CSI node plugins |
 | **Job** | Run-to-completion tasks with retries (`backoffLimit`), parallelism, completions, indexed jobs |
 | **CronJob** | Scheduled Jobs (cron syntax), `concurrencyPolicy`, history limits, timezone support |
+
+**Key concepts**
+
+- **Pod:**
+    - Containers in a pod share **one IP** (talk over `localhost`) and can share volumes; they're always scheduled together on the same node.
+    - Pods are **ephemeral** and replaceable — a new pod gets a new IP, so never rely on pod IPs; use Services.
+    - You rarely create bare pods; controllers (Deployment, StatefulSet, Job) create and replace them.
+- **Multi-container patterns:**
+    - **Init containers:** run to completion **before** the app starts (wait for a DB, run migrations, fetch config).
+    - **Sidecar containers:** helpers running **alongside** the app — log shipper, proxy (service mesh), secret refresher. Native sidecars (init containers with `restartPolicy: Always`) start before and stop after the main container.
+    - **Ambassador:** a local proxy to external services; **adapter:** converts the app's output (e.g. metrics format).
+- **Deployment → ReplicaSet → Pods:**
+    - Each change to the pod template creates a **new ReplicaSet**; the Deployment scales it up and the old one down (rolling update).
+    - Old ReplicaSets are kept as **revision history** for `kubectl rollout undo`.
+    - Use for **stateless** apps — any replica can be replaced by any other.
+- **StatefulSet:**
+    - Pods get **stable names** (`db-0`, `db-1`) and stable DNS through a **headless Service** (`db-0.db.ns.svc`).
+    - Each pod gets its **own PersistentVolumeClaim** from `volumeClaimTemplates`, which follows it across restarts and rescheduling.
+    - Pods are created, updated and deleted **in order** (by default) — important for clustered databases with a primary.
+    - Still hard: backups, failover and upgrades — consider operators (CloudNativePG, Strimzi) or managed databases.
+- **DaemonSet:** Runs **one pod per node** (or per matching node) and automatically adds one when a node joins — node agents like log shippers, monitoring exporters, CNI and CSI plugins, security agents.
+- **Job:**
+    - Runs pods **until they complete successfully**; retries failures up to `backoffLimit`.
+    - `completions` (how many successful runs) and `parallelism` (how many at once); **indexed jobs** give each pod an index to work on its own shard.
+    - `ttlSecondsAfterFinished` cleans up finished Jobs; `activeDeadlineSeconds` caps runtime.
+- **CronJob:**
+    - Creates Jobs on a **cron schedule** (with `timeZone` support).
+    - `concurrencyPolicy`: **Allow**, **Forbid** (skip if the previous run is still going) or **Replace**.
+    - `startingDeadlineSeconds` for missed runs; history limits keep a few old Jobs for debugging.
+    - Make jobs **idempotent** — a run can be missed or happen twice.
 
 ### Interview Questions
 
@@ -1890,28 +3638,71 @@ A Job with `parallelism` (concurrent pods) and `completions` (total), using **In
 **Q6. Why shouldn't you create bare Pods in production?** ⭐
 A bare pod isn't recreated if its node fails or it's evicted — no controller manages it. Use Deployments/StatefulSets/Jobs which provide self-healing, scaling and rollout management.
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| IP | Internet Protocol (address) |
+| DB | Database |
+| DNS | Domain Name System |
+| CNI | Container Network Interface |
+| CSI | Container Storage Interface |
+| PVC | PersistentVolumeClaim |
+| GPU | Graphics Processing Unit |
+| API | Application Programming Interface |
+| SQS | Simple Queue Service |
+
 ---
 
 ## 48. Kubernetes Networking (Services, Ingress, Gateway API, CoreDNS, CNI) ⭐⭐⭐
 
-**Networking model:** Every pod gets its own IP; all pods can communicate with all other pods without NAT (flat network) — implemented by the **CNI** plugin; NetworkPolicies restrict it.
+**Networking model**
 
-**Services** (stable virtual IP + DNS name for a set of pods selected by labels):
+- Every pod gets its **own IP address**.
+- All pods can reach all other pods **without NAT** — a flat network across nodes.
+- The **CNI plugin** implements this; **NetworkPolicies** restrict who can talk to whom (all traffic is allowed by default).
 
-- **ClusterIP** (default) — internal only.
-- **NodePort** — exposes on a port (30000–32767) on every node.
-- **LoadBalancer** — provisions a cloud/external load balancer.
-- **Headless** (`clusterIP: None`) — DNS returns pod IPs directly (StatefulSets, client-side load balancing).
-- **ExternalName** — DNS CNAME to an external name.
-- **EndpointSlices** track backend pod IPs; `externalTrafficPolicy: Local` preserves client IP; topology-aware routing / `trafficDistribution` to keep traffic in-zone.
+**Services** — a stable virtual IP and DNS name for a set of pods chosen by **label selector**:
 
-**Ingress:** L7 HTTP routing rules (host/path → Service) implemented by an **Ingress controller** (NGINX, Traefik, HAProxy, AWS LB Controller). Limited, annotation-heavy, frozen API.
+- **ClusterIP** (default): reachable only **inside** the cluster — the normal way services call each other.
+- **NodePort:** opens the same port (30000–32767) on **every node**; mostly a building block for load balancers.
+- **LoadBalancer:** asks the cloud to create an **external load balancer** pointing at the Service (on AWS, the Load Balancer Controller creates an NLB).
+- **Headless** (`clusterIP: None`): no virtual IP — DNS returns the **pod IPs** directly. Used by StatefulSets and client-side load balancing (gRPC).
+- **ExternalName:** a DNS **CNAME** to an external hostname (e.g. a managed database).
+- **EndpointSlices:** track which pod IPs back each Service (only **ready** pods are included).
+- **`externalTrafficPolicy: Local`:** only send external traffic to pods on the receiving node — **preserves the client IP**, but can unbalance traffic.
+- **Topology-aware routing / `trafficDistribution: PreferClose`:** keep traffic **in the same zone** — lower latency and lower cross-AZ data cost.
 
-**Gateway API** (successor to Ingress, GA since 2023): Role-oriented resources — **GatewayClass** (infra provider), **Gateway** (listeners, owned by platform team), **HTTPRoute/GRPCRoute/TLSRoute/TCPRoute** (owned by app teams), with traffic splitting, header matching, cross-namespace delegation via ReferenceGrant — portable across implementations (Envoy Gateway, Istio, Cilium, NGINX Gateway Fabric, Kong, Traefik, cloud gateways).
+**Ingress**
 
-**CoreDNS:** Cluster DNS — `service.namespace.svc.cluster.local`; `ndots:5` default causes extra lookups for external names; NodeLocal DNSCache improves performance.
+- **L7 HTTP(S) routing** rules: host and path → Service (`api.example.com/v1` → `api-svc`), TLS termination.
+- Needs an **Ingress controller** to work: NGINX, Traefik, HAProxy, AWS Load Balancer Controller (creates an ALB).
+- Limitations: the API is minimal and **frozen**; advanced features (rewrites, canaries, timeouts) rely on controller-specific **annotations**, so configs aren't portable.
+- Note: the community **ingress-nginx** controller is being retired — new setups should prefer the Gateway API.
 
-**CNI plugins:** Calico, **Cilium** (eBPF), Flannel, cloud CNIs (AWS VPC CNI, Azure CNI, GKE Dataplane V2 = Cilium); responsible for pod IPs, routing, and NetworkPolicy enforcement.
+**Gateway API** (successor to Ingress, GA since 2023)
+
+- **Role-oriented** resources, each owned by a different team:
+    - **GatewayClass:** the implementation (infrastructure provider).
+    - **Gateway:** listeners — ports, hostnames, TLS certificates (owned by the **platform team**).
+    - **HTTPRoute / GRPCRoute / TLSRoute / TCPRoute:** routing rules (owned by **app teams** in their namespaces).
+- Built-in **traffic splitting** by weight (canaries), header/method matching, redirects, rewrites, timeouts — no annotations.
+- **Cross-namespace** routing controlled with **ReferenceGrant**.
+- **Portable** across implementations: Envoy Gateway, Istio, Cilium, NGINX Gateway Fabric, Kong, Traefik and cloud gateways.
+
+**CoreDNS**
+
+- The cluster DNS server: Services resolve as `service.namespace.svc.cluster.local` (short `service` works within the same namespace).
+- Default **`ndots:5`** makes external names (`api.stripe.com`) try several cluster search domains first → extra lookups and latency. Fix: use fully qualified names (trailing dot) or lower `ndots`.
+- **NodeLocal DNSCache** runs a DNS cache on each node — faster lookups, fewer conntrack issues.
+
+**CNI plugins**
+
+- Assign **pod IPs**, set up **routing** between nodes, and enforce **NetworkPolicies**.
+- **Calico:** BGP routing or overlays, strong policy features.
+- **Cilium:** **eBPF**-based — fast, can replace kube-proxy, L7-aware policies, Hubble observability.
+- **Flannel:** simple overlay (VXLAN), no NetworkPolicy support on its own.
+- **Cloud CNIs:** AWS VPC CNI (pods get real VPC IPs — watch subnet IP exhaustion), Azure CNI, GKE Dataplane V2 (built on Cilium).
 
 ### Interview Questions
 
@@ -1933,20 +3724,66 @@ Pods' `/etc/resolv.conf` has `ndots:5` and several search domains. A name with f
 **Q6. What does a CNI plugin do and how do you choose one?** ⭐
 CNI plugins allocate pod IPs, configure interfaces/routes, and (for many) enforce NetworkPolicies. Choices: cloud-native CNI (AWS VPC CNI — pods get VPC IPs, native routing; watch IP exhaustion), overlay CNIs (Flannel/Calico VXLAN — simple, IP-independent), **Cilium** (eBPF — high performance, kube-proxy replacement, L7 policies, Hubble observability, encryption), Calico (mature policy engine, BGP). Choose based on scale, policy needs, observability, cloud integration and team expertise.
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| IP | Internet Protocol (address) |
+| NAT | Network Address Translation |
+| CNI | Container Network Interface |
+| DNS | Domain Name System |
+| NLB / ALB | Network Load Balancer / Application Load Balancer |
+| gRPC | gRPC Remote Procedure Call |
+| CNAME | Canonical Name (DNS record) |
+| AZ | Availability Zone |
+| L4 / L7 | Layer 4 (transport) / Layer 7 (application) |
+| HTTP(S) | Hypertext Transfer Protocol (Secure) |
+| TLS | Transport Layer Security |
+| TCP | Transmission Control Protocol |
+| GA | Generally Available |
+| API | Application Programming Interface |
+| BGP | Border Gateway Protocol |
+| eBPF | extended Berkeley Packet Filter |
+| VXLAN | Virtual Extensible LAN |
+| VPC | Virtual Private Cloud |
+| GKE | Google Kubernetes Engine |
+| AWS | Amazon Web Services |
+| LB | Load Balancer |
+
 ---
 
 ## 49. Kubernetes Configuration & Storage (ConfigMaps, Secrets, PV/PVC, StorageClass, CSI) ⭐⭐
 
 **What they are:**
 
-- **ConfigMap:** Non-sensitive configuration (key-values or files) injected as env vars or mounted volumes.
-- **Secret:** Sensitive data (base64-encoded — **not encrypted by default**); types: Opaque, TLS, dockerconfigjson, service-account tokens. Enable **encryption at rest** in etcd (KMS provider), restrict RBAC, prefer external secret managers.
-- **Volumes:** emptyDir (scratch, pod lifetime), configMap/secret, projected, hostPath (avoid), persistent volumes.
-- **PersistentVolume (PV):** A piece of storage in the cluster (provisioned statically or dynamically).
-- **PersistentVolumeClaim (PVC):** A user's request for storage (size, access mode); binds to a PV.
-- **StorageClass:** Defines a storage "tier" and provisioner (e.g. `gp3` EBS via EBS CSI driver), parameters, `reclaimPolicy` (Delete/Retain), `volumeBindingMode: WaitForFirstConsumer` (create volume in the zone where the pod is scheduled), `allowVolumeExpansion`.
-- **Access modes:** ReadWriteOnce (one node), ReadOnlyMany, ReadWriteMany (shared — EFS/NFS/CephFS), ReadWriteOncePod.
-- **CSI (Container Storage Interface):** Standard plugin interface for storage vendors (EBS, EFS, Azure Disk, GCE PD, Ceph, Portworx) — supports snapshots (`VolumeSnapshot`), cloning, resizing.
+- **ConfigMap:** Non-sensitive configuration as key-values or whole files.
+    - Injected as **environment variables** or **mounted as files**.
+    - Mounted files update automatically when the ConfigMap changes (env vars don't — pods need a restart).
+    - Max ~1 MiB; not for secrets.
+- **Secret:** Sensitive data such as passwords, tokens, TLS keys.
+    - Values are only **base64-encoded — not encrypted by default**; anyone who can read the Secret object or etcd can read them.
+    - Types: `Opaque` (generic), `kubernetes.io/tls`, `dockerconfigjson` (registry credentials), service-account tokens.
+    - Protect them: enable **encryption at rest** in etcd (KMS provider), restrict `get/list secrets` in **RBAC**, and prefer external secret managers (External Secrets Operator, Secrets Store CSI driver).
+- **Volumes** (storage attached to a pod):
+    - **emptyDir:** scratch space that lives as long as the pod (caches, temp files; can be in memory).
+    - **configMap / secret / projected:** expose config, secrets and service-account tokens as files.
+    - **hostPath:** mounts a node directory — avoid (security risk, ties pod to a node).
+    - **Persistent volumes:** data that outlives the pod (below).
+- **PersistentVolume (PV):** A piece of real storage (a cloud disk, NFS share) registered in the cluster — created **statically** by an admin or **dynamically** by a provisioner.
+- **PersistentVolumeClaim (PVC):** A workload's **request** for storage — size, access mode, StorageClass. Kubernetes binds it to a matching PV (creating one if dynamic).
+- **StorageClass:** A storage "tier" and how to create it.
+    - **Provisioner** (e.g. the EBS CSI driver) and **parameters** (`type: gp3`, IOPS, encryption).
+    - **`reclaimPolicy`:** `Delete` (disk deleted with the PVC) or `Retain` (keep the disk — safer for important data).
+    - **`volumeBindingMode: WaitForFirstConsumer`:** create the volume only after the pod is scheduled, **in the same zone** as the pod (cloud disks are zonal).
+    - **`allowVolumeExpansion`:** grow volumes by editing the PVC size.
+- **Access modes:**
+    - **ReadWriteOnce (RWO):** mounted read-write by **one node** (block disks like EBS).
+    - **ReadOnlyMany (ROX):** read-only by many nodes.
+    - **ReadWriteMany (RWX):** read-write by many nodes — needs shared filesystems (EFS, NFS, CephFS).
+    - **ReadWriteOncePod (RWOP):** only **one pod** can mount it.
+- **CSI (Container Storage Interface):** The standard plugin interface that storage vendors implement (EBS, EFS, Azure Disk, GCE PD, Ceph, Portworx).
+    - Supports **snapshots** (`VolumeSnapshot`), cloning and online resizing.
+    - Drivers run as a controller plus a DaemonSet on every node.
 
 ### Interview Questions
 
@@ -1965,25 +3802,67 @@ Environment variables from ConfigMaps are read only at container start — need 
 **Q5. What is the reclaim policy and why does it matter?** ⭐
 It determines what happens to the underlying storage when a PVC is deleted: `Delete` (default for dynamic provisioning — volume destroyed) or `Retain` (PV kept for manual recovery). For production databases, use `Retain` storage classes or snapshots/backups (VolumeSnapshots, Velero) to prevent data loss from accidental deletes (e.g. deleting a namespace or Helm release).
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| MiB | Mebibyte |
+| TLS | Transport Layer Security |
+| etcd | "/etc distributed" — Kubernetes' key-value store |
+| KMS | Key Management Service |
+| RBAC | Role-Based Access Control |
+| CSI | Container Storage Interface |
+| NFS | Network File System |
+| PV / PVC | PersistentVolume / PersistentVolumeClaim |
+| EBS / EFS | Elastic Block Store / Elastic File System |
+| IOPS | Input/Output Operations Per Second |
+| RWO / ROX / RWX / RWOP | ReadWriteOnce / ReadOnlyMany / ReadWriteMany / ReadWriteOncePod |
+| CephFS | Ceph File System |
+| GCE PD | Google Compute Engine Persistent Disk |
+| AZ | Availability Zone |
+| AWS | Amazon Web Services |
+| SOPS | Secrets OPerationS |
+
 ---
 
 ## 50. Kubernetes Health & Resources (Probes, Requests/Limits, QoS, PDBs) ⭐⭐⭐
 
 **Probes**
 
-- **Liveness:** Is the container alive? Failure → kubelet **restarts** the container. For deadlocks/hung processes.
-- **Readiness:** Can it serve traffic? Failure → pod **removed from Service endpoints** (not restarted). For startup warm-up, temporary overload, dependency loss.
-- **Startup:** For slow-starting apps — disables liveness/readiness until it succeeds, preventing premature restarts.
-- Types: HTTP GET, TCP socket, exec command, gRPC.
+- **Liveness probe:** "Is the container still alive?"
+    - Failure → the kubelet **restarts** the container.
+    - For deadlocks and hung processes. Keep it **cheap and local** — never check dependencies (a DB outage would restart every pod).
+- **Readiness probe:** "Can it serve traffic right now?"
+    - Failure → the pod is **removed from Service endpoints** (no traffic), but **not restarted**.
+    - For warm-up, temporary overload, or losing a dependency it can't work without.
+- **Startup probe:** "Has a slow app finished starting?"
+    - Liveness and readiness checks are **paused** until it succeeds — prevents slow starters (JVM apps, big caches) from being killed mid-startup.
+- **Probe types:** HTTP GET (status 200–399 = healthy), TCP socket (port open), exec command (exit code 0), gRPC health check.
+- **Tuning:** `initialDelaySeconds`, `periodSeconds`, `timeoutSeconds`, `failureThreshold` — too aggressive settings cause restart loops under load.
 
 **Resources**
 
-- **Requests:** Guaranteed amount used by the **scheduler** for placement.
-- **Limits:** Maximum allowed. **CPU** over limit → **throttled** (CFS quota); **memory** over limit → **OOMKilled**.
-- **QoS classes:** **Guaranteed** (requests = limits for all containers), **Burstable** (requests < limits or some set), **BestEffort** (none set). Under node memory pressure, eviction order: BestEffort → Burstable (exceeding requests) → Guaranteed.
-- **LimitRange** (defaults/min/max per namespace) and **ResourceQuota** (total per namespace).
-- **PodDisruptionBudget (PDB):** Minimum available (or max unavailable) pods during **voluntary disruptions** (node drains, upgrades, Karpenter consolidation).
-- **Graceful shutdown:** `terminationGracePeriodSeconds`, `preStop` hooks.
+- **Requests:** The amount of CPU/memory **reserved** for the container.
+    - The **scheduler** uses requests to decide which node has room.
+    - Set them close to real usage — too low = overloaded nodes, too high = wasted money.
+- **Limits:** The **maximum** a container may use.
+    - **CPU over limit → throttled** (the kernel's CFS quota slows it down — causes latency, not crashes).
+    - **Memory over limit → OOMKilled** (the container is killed and restarted).
+    - Common practice: set a **memory limit** (often = request); many teams skip **CPU limits** to avoid throttling, relying on requests for fair sharing.
+- **QoS classes** (decided from requests/limits):
+    - **Guaranteed:** requests = limits for every container, CPU and memory.
+    - **Burstable:** some requests/limits set, but not equal.
+    - **BestEffort:** nothing set.
+    - Under node memory pressure the kubelet **evicts** BestEffort first, then Burstable pods using more than their requests, and Guaranteed last.
+- **Namespace guardrails:**
+    - **LimitRange:** default, minimum and maximum requests/limits per container in a namespace.
+    - **ResourceQuota:** total CPU, memory, pods, PVCs and so on a namespace may use.
+- **PodDisruptionBudget (PDB):** `minAvailable` or `maxUnavailable` pods during **voluntary disruptions** — node drains, cluster upgrades, Karpenter consolidation.
+    - Doesn't protect against involuntary failures (node crash).
+    - `maxUnavailable: 0` blocks drains forever — avoid.
+- **Graceful shutdown:**
+    - On termination the pod gets `SIGTERM`, is removed from endpoints, and has **`terminationGracePeriodSeconds`** (default 30 s) before `SIGKILL`.
+    - A **`preStop` hook** (e.g. `sleep 5`) gives load balancers time to stop sending traffic before the app shuts down.
 
 ### Interview Questions
 
@@ -2005,19 +3884,56 @@ Observe actual usage (p95/p99 CPU and peak memory over representative periods) f
 **Q6. How do you achieve graceful shutdown of a pod?** ⭐⭐
 On termination: pod is marked Terminating and removed from endpoints (asynchronously), `preStop` hook runs, then SIGTERM is sent; after `terminationGracePeriodSeconds` SIGKILL. Because endpoint removal propagates asynchronously, add a short `preStop` sleep (5–10 s) so load balancers stop sending new requests, handle SIGTERM in the app to finish in-flight requests and close connections, and set the grace period long enough for that.
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| DB | Database |
+| JVM | Java Virtual Machine |
+| HTTP / GET | Hypertext Transfer Protocol / HTTP GET method |
+| TCP | Transmission Control Protocol |
+| gRPC | gRPC Remote Procedure Call |
+| CPU | Central Processing Unit |
+| CFS | Completely Fair Scheduler |
+| OOM | Out Of Memory |
+| QoS | Quality of Service |
+| PVC | PersistentVolumeClaim |
+| PDB | PodDisruptionBudget |
+| SIGTERM / SIGKILL | Signal: Terminate / Signal: Kill |
+| VPA | Vertical Pod Autoscaler |
+| API | Application Programming Interface |
+
 ---
 
 ## 51. Kubernetes Scheduling (Selectors, Affinity, Taints/Tolerations, Topology Spread, Priority) ⭐⭐
 
 **What they are:**
 
-- **nodeSelector:** Simple label match (`disktype: ssd`).
-- **Node affinity:** Expressive rules — `requiredDuringSchedulingIgnoredDuringExecution` (hard) or `preferred...` (soft).
-- **Pod affinity / anti-affinity:** Place pods near (same node/zone) or away from other pods (e.g. spread replicas across nodes).
-- **Taints & tolerations:** Taints on nodes **repel** pods unless they tolerate them (`NoSchedule`, `PreferNoSchedule`, `NoExecute` — evicts running pods). Used for dedicated nodes (GPU, system) and node problems (`not-ready`).
-- **Topology spread constraints:** Evenly distribute pods across zones/nodes (`maxSkew`, `topologyKey`, `whenUnsatisfiable`).
-- **PriorityClasses & preemption:** Higher-priority pods can evict lower-priority ones when resources are scarce (`system-cluster-critical`).
-- Others: Descheduler (rebalances), resource bin-packing, scheduling gates, Dynamic Resource Allocation for devices.
+- **nodeSelector:** The simplest rule — the pod runs only on nodes with matching labels (`disktype: ssd`, `kubernetes.io/arch: arm64`).
+- **Node affinity:** More expressive node rules (`In`, `NotIn`, `Exists`, multiple terms).
+    - **Hard:** `requiredDuringSchedulingIgnoredDuringExecution` — must match or the pod stays Pending.
+    - **Soft:** `preferredDuringScheduling...` with weights — try to match, otherwise schedule anyway.
+    - "IgnoredDuringExecution" = running pods aren't moved if labels change later.
+- **Pod affinity / anti-affinity:** Rules relative to **other pods**, within a `topologyKey` (node, zone).
+    - **Affinity:** place near (e.g. app next to its cache on the same node).
+    - **Anti-affinity:** keep apart (e.g. replicas of the same app on different nodes/zones).
+    - Expensive for the scheduler at large scale — topology spread is often better.
+- **Taints & tolerations:**
+    - A **taint** on a node **repels** pods; only pods with a matching **toleration** may land there.
+    - Effects: `NoSchedule` (don't place new pods), `PreferNoSchedule` (avoid if possible), `NoExecute` (also **evict** running pods without the toleration).
+    - Uses: dedicated nodes (GPU, system, a specific team), and automatic taints for node problems (`not-ready`, `memory-pressure`).
+    - A toleration only **allows** a pod onto a node — combine it with affinity/nodeSelector to **require** it.
+- **Topology spread constraints:** Spread pods evenly across zones or nodes.
+    - `maxSkew` (allowed difference between domains), `topologyKey` (e.g. `topology.kubernetes.io/zone`), `whenUnsatisfiable` (`DoNotSchedule` = hard, `ScheduleAnyway` = soft).
+    - The standard way to survive a **zone failure** with replicas in every zone.
+- **PriorityClasses & preemption:**
+    - Pods with higher priority are scheduled first, and can **preempt** (evict) lower-priority pods when the cluster is full.
+    - Built-in `system-cluster-critical` / `system-node-critical` for core components; give batch jobs low priority.
+- **Other tools:**
+    - **Descheduler:** evicts pods so they can be rescheduled better (rebalancing after nodes are added, fixing violated rules).
+    - **Bin-packing** scoring to fill nodes tightly (cost) vs spreading (resilience).
+    - **Scheduling gates:** hold pods un-schedulable until an external controller (e.g. a quota system) releases them.
+    - **Dynamic Resource Allocation (DRA):** request devices such as GPUs with richer parameters than simple counts.
 
 ### Interview Questions
 
@@ -2036,19 +3952,52 @@ When a high-priority pod can't be scheduled, the scheduler evicts lower-priority
 **Q5. A pod is Pending with "0/10 nodes are available: 3 Insufficient cpu, 7 node(s) had untolerated taint". What do you do?** ⭐
 The event explains the filter results: 3 nodes lack requested CPU (requests too high or cluster full — check requests vs allocatable, scale nodes or right-size), and 7 nodes have taints the pod doesn't tolerate (they're dedicated nodes — add tolerations if the pod belongs there, or add capacity to the general pool). Check autoscaler logs to see why it didn't scale up (max size, instance types, constraints).
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| SSD | Solid-State Drive |
+| GPU | Graphics Processing Unit |
+| CPU | Central Processing Unit |
+| DRA | Dynamic Resource Allocation |
+| PDB | PodDisruptionBudget |
+| arm64 | 64-bit ARM (Advanced RISC Machines) architecture |
+
 ---
 
 ## 52. Kubernetes Security (RBAC, ServiceAccounts, NetworkPolicies, Pod Security Standards, Admission Controllers) ⭐⭐
 
 **Key concepts**
 
-- **Authentication:** Users via OIDC/cloud IAM (no built-in user objects), certificates; workloads via **ServiceAccounts** (projected, short-lived, audience-bound tokens).
-- **RBAC:** **Role** (namespaced permissions) / **ClusterRole** (cluster-wide or reusable) bound via **RoleBinding** / **ClusterRoleBinding** to users, groups or ServiceAccounts. Verbs: get, list, watch, create, update, patch, delete, escalate, bind, impersonate.
-- **NetworkPolicies:** Firewall rules for pod traffic (ingress/egress) using pod/namespace selectors and CIDRs; **default allow** until a policy selects a pod; enforced by the CNI. Best practice: default-deny per namespace, then allow explicitly.
-- **Pod Security Standards (PSS):** Profiles **privileged**, **baseline**, **restricted**, enforced by the built-in **Pod Security Admission** via namespace labels (`pod-security.kubernetes.io/enforce: restricted`). (PodSecurityPolicy was removed in 1.25.)
-- **securityContext:** `runAsNonRoot`, `readOnlyRootFilesystem`, `allowPrivilegeEscalation: false`, drop capabilities, `seccompProfile: RuntimeDefault`.
-- **Admission controllers:** Mutating and validating webhooks (OPA Gatekeeper, Kyverno), built-in ValidatingAdmissionPolicy (CEL).
-- **Other:** Secrets encryption, audit logs, API server private endpoint, image signature verification, runtime security, node hardening, CIS benchmarks (kube-bench).
+- **Authentication** (who are you?):
+    - **Humans:** Kubernetes has no built-in user objects — users come from **OIDC** (Okta, Entra ID, Google) or cloud IAM (EKS access entries, GKE IAM), or client certificates (avoid for people — they can't be revoked easily).
+    - **Workloads:** **ServiceAccounts**. Pods get **projected tokens** that are short-lived, audience-bound and auto-rotated (no more long-lived secret tokens).
+    - Disable `automountServiceAccountToken` for pods that don't call the API.
+- **RBAC** (what can you do?):
+    - **Role:** permissions inside one namespace. **ClusterRole:** cluster-wide permissions, or a reusable set of permissions.
+    - **RoleBinding / ClusterRoleBinding:** give a Role/ClusterRole to users, groups or ServiceAccounts.
+    - **Verbs:** get, list, watch, create, update, patch, delete — plus dangerous ones: **escalate**, **bind**, **impersonate**.
+    - Least privilege: avoid `cluster-admin`, wildcards (`*`), and `list secrets` (lets you read every secret); check with `kubectl auth can-i --as=...`.
+- **NetworkPolicies** (who can talk to whom):
+    - Firewall rules for pod **ingress** and **egress**, selecting pods by labels, namespaces or CIDRs.
+    - **Everything is allowed** until a policy selects a pod; then only what's allowed gets through.
+    - Enforced by the **CNI** (Calico, Cilium) — a CNI without policy support silently ignores them.
+    - Best practice: **default-deny** per namespace, then allow explicitly (remember to allow DNS egress). Cilium adds L7 and FQDN-based policies.
+- **Pod Security Standards (PSS):** Three built-in profiles.
+    - **Privileged** (no restrictions), **baseline** (blocks known privilege escalations — hostPath, privileged containers), **restricted** (hardened best practice — non-root, dropped capabilities, seccomp).
+    - Enforced by the built-in **Pod Security Admission** through namespace labels: `pod-security.kubernetes.io/enforce: restricted` (also `warn` and `audit` modes).
+    - Replaced **PodSecurityPolicy**, which was removed in 1.25.
+- **securityContext** (per pod/container hardening):
+    - `runAsNonRoot: true`, `readOnlyRootFilesystem: true`, `allowPrivilegeEscalation: false`.
+    - `capabilities: { drop: ["ALL"] }`, `seccompProfile: { type: RuntimeDefault }`.
+- **Admission controllers** (last check before an object is stored):
+    - **Mutating** webhooks change objects (add labels, sidecars, defaults); **validating** webhooks accept or reject them.
+    - Policy engines: **OPA Gatekeeper** (Rego) and **Kyverno** (YAML policies, can also mutate, generate and verify image signatures).
+    - Built-in **ValidatingAdmissionPolicy** uses **CEL** expressions — no webhook to run.
+- **Other layers:**
+    - **Secrets encryption at rest** (KMS), API server **audit logs**, **private API endpoint**.
+    - **Image signature verification**, runtime security (Falco), node hardening and **CIS benchmarks** (kube-bench).
+    - Cloud metadata protection (IMDSv2 with hop limit 1) and workload identity (IRSA / Pod Identity) instead of node credentials.
 
 ### Interview Questions
 
@@ -2070,18 +4019,59 @@ Plugins that intercept API requests after authn/authz, before persistence — **
 **Q6. How do you secure ServiceAccount tokens?** ⭐
 Modern clusters use projected, time-bound, audience-bound tokens (rotated automatically) instead of legacy long-lived secret tokens; disable automount where not needed; one ServiceAccount per workload; minimal RBAC; for cloud access use workload identity (IRSA/Pod Identity/GKE Workload Identity) rather than cloud keys in Secrets.
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| RBAC | Role-Based Access Control |
+| OIDC | OpenID Connect |
+| IAM | Identity and Access Management |
+| EKS / GKE | Elastic Kubernetes Service / Google Kubernetes Engine |
+| API | Application Programming Interface |
+| CIDR | Classless Inter-Domain Routing |
+| CNI | Container Network Interface |
+| DNS | Domain Name System |
+| L7 | Layer 7 (application layer) |
+| FQDN | Fully Qualified Domain Name |
+| PSS | Pod Security Standards |
+| OPA | Open Policy Agent |
+| CEL | Common Expression Language |
+| KMS | Key Management Service |
+| CIS | Center for Internet Security |
+| IMDSv2 | Instance Metadata Service version 2 |
+| IRSA | IAM Roles for Service Accounts |
+| IdP | Identity Provider |
+| VPC | Virtual Private Cloud |
+
 ---
 
 ## 53. Kubernetes Extensibility (CRDs, Operators, Controllers & the Reconcile Loop) ⭐
 
 **What it is:**
 
-- **CustomResourceDefinition (CRD):** Extends the Kubernetes API with new resource types (`kind: PostgresCluster`) with OpenAPI schema validation, versions, status subresource.
-- **Controller:** A loop watching resources and reconciling actual state toward desired state.
-- **Operator:** CRD + controller encoding **domain-specific operational knowledge** (how to deploy, scale, back up, upgrade, fail over a database) — "software SRE". Examples: CloudNativePG, Strimzi (Kafka), Prometheus Operator, cert-manager, Argo CD, Crossplane, Elastic ECK.
-- **Frameworks:** **Kubebuilder** / controller-runtime (Go), **Operator SDK** (Go/Ansible/Helm), kopf (Python), Metacontroller.
-- **Key ideas:** Level-triggered reconciliation, idempotent reconcile functions, status conditions, finalizers (cleanup before deletion), owner references (garbage collection), leader election, requeue with backoff, informers/caching.
-- **Aggregated API servers** — alternative extension for special cases.
+- **CustomResourceDefinition (CRD):** Adds **new resource types** to the Kubernetes API.
+    - e.g. `kind: PostgresCluster` — you then `kubectl apply/get/delete` it like built-in objects.
+    - **OpenAPI schema** validates fields (plus CEL validation rules); multiple **versions** with conversion; a **status subresource** for controllers to report progress.
+    - A CRD alone only **stores** data — something must act on it.
+- **Controller:** A program that **watches** resources and **reconciles** actual state toward desired state, in a loop (the same pattern as built-in controllers like ReplicaSet).
+- **Operator:** CRD + controller that encodes **domain-specific operational knowledge** — how to deploy, scale, back up, upgrade and fail over a specific system ("software SRE").
+    - Examples: **CloudNativePG** (Postgres), **Strimzi** (Kafka), **Prometheus Operator**, **cert-manager**, **Argo CD**, **Crossplane**, Elastic **ECK**.
+- **Frameworks:**
+    - **Kubebuilder** / **controller-runtime** (Go) — the standard; **Operator SDK** (Go, Ansible or Helm based).
+    - **kopf** (Python), **Metacontroller** (write logic as simple webhooks).
+
+**Key ideas**
+
+- **Level-triggered reconciliation:** React to the **current state**, not to individual events — if an event is missed, the next reconcile still fixes things. Periodic resyncs catch drift.
+- **Idempotent reconcile:** Running reconcile twice must give the same result (check before create, update only differences).
+- **Status conditions:** Report progress in `status.conditions` (`Ready`, `Progressing`, `Degraded`) with reasons — what users and tools read.
+- **Finalizers:** Block deletion until cleanup is done (e.g. delete the cloud database first) — a stuck finalizer is why objects hang in "Terminating".
+- **Owner references:** Mark child objects as owned so Kubernetes **garbage-collects** them when the parent is deleted.
+- **Leader election:** Run several controller replicas for HA, with only one active at a time.
+- **Requeue with backoff:** On errors, retry later with increasing delays instead of hammering APIs.
+- **Informers and caching:** Controllers read from a local **cache** fed by watches, not by polling the API server — essential for scale.
+- **RBAC:** Give the controller's ServiceAccount only the permissions it needs.
+- **Aggregated API servers:** An alternative extension — serve a custom API from your own server (used by metrics-server); for cases where CRDs aren't enough (custom storage, special behavior).
 
 ### Interview Questions
 
@@ -2100,13 +4090,35 @@ Use API versions (`v1alpha1` → `v1beta1` → `v1`), mark one storage version, 
 **Q5. What are risks of installing many third-party operators?**
 Each operator runs with powerful cluster permissions (potential privilege escalation and supply-chain risk), adds CRDs and API server load (watches, many objects), can conflict with others, needs upgrades and compatibility testing on Kubernetes upgrades, and bugs can affect many resources. Vet operators (maturity, maintainers, RBAC scope), pin versions, and monitor them.
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| CRD | Custom Resource Definition |
+| API | Application Programming Interface |
+| CEL | Common Expression Language |
+| SRE | Site Reliability Engineering |
+| ECK | Elastic Cloud on Kubernetes |
+| SDK | Software Development Kit |
+| HA | High Availability |
+| RBAC | Role-Based Access Control |
+| CD | Continuous Delivery (or Deployment) |
+
 ---
 
 ## 54. Kubernetes Troubleshooting ⭐⭐⭐
 
 **What it is:** Systematic debugging of failing workloads using `kubectl describe`, `logs`, `exec`, `debug`, and **events**.
 
+**Approach**
+
+- **Start broad, then narrow:** Is it one pod, one node, one namespace, or the whole cluster? What changed recently (deploy, config, node upgrade)?
+- **Read the status and events first:** `kubectl get pod` shows the state; `kubectl describe pod` shows **events** (scheduling, pulling, probe failures, kills) — most answers are there.
+- **Then logs and inside the container:** current and previous logs, then `exec`/`debug` to test DNS, connectivity and config from the pod's point of view.
+- **Follow the path for networking issues:** client → DNS → Service → EndpointSlices → pod readiness → NetworkPolicy → container port.
+
 **Common states and causes**
+
 | Symptom | Likely causes | Where to look |
 |---|---|---|
 | **Pending** | Insufficient resources, untolerated taints, affinity unsatisfiable, PVC unbound/zone mismatch, quota exceeded | `kubectl describe pod` events, autoscaler logs |
@@ -2119,7 +4131,19 @@ Each operator runs with powerful cluster permissions (potential privilege escala
 | **Evicted** | Node pressure (disk, memory) | Node conditions, events |
 | **Service not reachable** | Selector/label mismatch, wrong targetPort, no ready endpoints, NetworkPolicy | EndpointSlices, `kubectl get svc -o wide` |
 
-**Toolkit:** `kubectl get events --sort-by=.lastTimestamp`, `kubectl describe`, `kubectl logs -f [-c container] [--previous]`, `kubectl exec -it`, **`kubectl debug`** (ephemeral debug containers into distroless pods, or `kubectl debug node/x`), `kubectl top pods/nodes`, `kubectl get pod -o yaml`, `kubectl auth can-i`, `kubectl rollout status/history/undo`, k9s, stern (multi-pod logs), netshoot image.
+- **Exit codes worth knowing:** `0` = exited normally (wrong for a long-running app → check the command); `1` = app error; **`137`** = killed by SIGKILL (OOM or failed to stop in time); **`143`** = terminated by SIGTERM.
+- **`CrashLoopBackOff` isn't an error itself** — it means Kubernetes is waiting longer and longer between restarts; the real reason is in the previous logs and exit code.
+
+**Toolkit**
+
+- **Events and state:** `kubectl get events --sort-by=.lastTimestamp`, `kubectl describe`, `kubectl get pod -o yaml` (full status, finalizers).
+- **Logs:** `kubectl logs -f [-c container] [--previous]`; **stern** for logs from many pods at once.
+- **Inside the pod:** `kubectl exec -it` (if the image has a shell).
+- **`kubectl debug`:** add an **ephemeral debug container** with tools to a running (e.g. distroless) pod, or `kubectl debug node/<name>` to get a shell on a node. The **netshoot** image has curl, dig, tcpdump and more.
+- **Resources:** `kubectl top pods/nodes` (needs metrics-server).
+- **Permissions:** `kubectl auth can-i <verb> <resource> --as=<user>`.
+- **Rollouts:** `kubectl rollout status/history/undo`.
+- **k9s:** terminal UI for navigating the cluster quickly.
 
 ### Interview Questions
 
@@ -2141,14 +4165,56 @@ Typo in image name/tag, tag doesn't exist (not pushed yet / deleted by retention
 **Q6. Pods are being evicted. Why?** ⭐⭐
 Node pressure: disk (ephemeral storage filled by logs, emptyDir, images), memory (usage over requests on overcommitted node), PID pressure. Check node conditions (`kubectl describe node`) and kubelet eviction thresholds. Fix by setting ephemeral-storage requests/limits, log rotation, image garbage collection, correct memory requests, and right-sized nodes. Also evictions occur from preemption by higher-priority pods or API-initiated drains.
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| DNS | Domain Name System |
+| PVC | PersistentVolumeClaim |
+| IAM | Identity and Access Management |
+| OOM | Out Of Memory |
+| JVM | Java Virtual Machine |
+| SIGKILL / SIGTERM | Signal: Kill / Signal: Terminate |
+| UI | User Interface |
+| ECR | (Amazon) Elastic Container Registry |
+| NAT | Network Address Translation |
+| VPC | Virtual Private Cloud |
+| PDB | PodDisruptionBudget |
+| PID | Process ID |
+| DB | Database |
+| API | Application Programming Interface |
+
 ---
 
 ## 55. Helm & Kustomize (Packaging) ⭐⭐
 
 **What they are:**
 
-- **Helm:** The Kubernetes **package manager**. A **chart** contains templated manifests (Go templates), `values.yaml` defaults, `Chart.yaml` metadata and dependencies. `helm install/upgrade/rollback` manage **releases** with revision history stored in cluster secrets. Hooks (pre-install, pre-upgrade, post-upgrade, test), library charts, chart repositories and **OCI registries** (`helm push oci://...`), `helm template` to render, `helm diff` plugin. Helm 4 (2025) brought improvements such as server-side apply support and a modernized plugin system.
-- **Kustomize:** Template-free customization built into kubectl (`kubectl apply -k`). A **base** of plain YAML plus **overlays** per environment that apply patches (strategic merge, JSON 6902), `namePrefix`, labels, `images` overrides, `configMapGenerator`/`secretGenerator` (hash suffix triggers rollouts), components.
+- **Helm:** The Kubernetes **package manager**.
+    - A **chart** = templated manifests (Go templates) + `values.yaml` (defaults) + `Chart.yaml` (name, version, dependencies).
+    - Users override values per environment (`-f values-prod.yaml`, `--set image.tag=1.4.2`).
+    - `helm install / upgrade / rollback` manage a **release**; each upgrade is a **revision**, stored as a Secret in the cluster, so you can roll back.
+    - **Hooks** run at lifecycle points: `pre-install`, `pre-upgrade` (e.g. DB migrations), `post-upgrade`, `test`.
+    - **Library charts** share template helpers; **dependencies** pull in sub-charts (e.g. Redis).
+    - Distribution: chart repositories or **OCI registries** (`helm push oci://...`) — the modern default.
+    - Debugging: `helm template` (render locally), `helm diff` plugin (preview changes), `helm lint`.
+    - **Helm 4** (2025): server-side apply support, a modernized plugin system and other improvements.
+- **Kustomize:** **Template-free** customization, built into kubectl (`kubectl apply -k`).
+    - A **base** of plain, valid YAML + **overlays** per environment (dev/staging/prod) that change only what differs.
+    - **Patches:** strategic merge patches and JSON 6902 patches.
+    - Transformers: `namePrefix`/`nameSuffix`, common labels and annotations, **`images`** (override image name/tag), replicas.
+    - **`configMapGenerator` / `secretGenerator`:** generate ConfigMaps with a **content hash suffix**, so a config change automatically triggers a rollout.
+    - **Components:** reusable optional features mixed into overlays.
+
+**Key concepts**
+
+- **Helm vs Kustomize:**
+    - **Helm** is best for **distributing** reusable, configurable software (third-party apps, internal "golden" charts) — powerful, but templates can become unreadable.
+    - **Kustomize** is best for **your own apps' environment differences** — easy to read, everything is real YAML, but no packaging/versioning or logic.
+    - **Combine them:** render a Helm chart, then patch it with Kustomize (`helmCharts` in Kustomize, or Argo CD/Flux support for both).
+- **GitOps tools** (Argo CD, Flux) render Helm and Kustomize themselves — they apply the result instead of running `helm install`.
+- **CRDs:** Helm installs CRDs from `crds/` once but **doesn't upgrade or delete** them — manage CRDs separately for operators.
+- **Pin versions:** chart versions follow SemVer; pin them and update via Renovate/Dependabot PRs.
 
 ### Interview Questions
 
@@ -2170,11 +4236,26 @@ Helm installs CRDs from the `crds/` directory only on first install and never up
 **Q6. How do you store and distribute Helm charts?**
 Push charts to **OCI registries** (ECR, GHCR, Artifactory, Harbor) — same auth and replication as images — version charts with SemVer, sign them (cosign) and reference by version/digest in GitOps configs. Chart museums/classic `index.yaml` repos are older alternatives.
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| OCI | Open Container Initiative |
+| DB | Database |
+| YAML | YAML Ain't Markup Language |
+| JSON | JavaScript Object Notation |
+| CRD | Custom Resource Definition |
+| SemVer | Semantic Versioning |
+| PR | Pull Request |
+| GHCR / ECR | GitHub Container Registry / (Amazon) Elastic Container Registry |
+| CD | Continuous Delivery (or Deployment) |
+
 ---
 
 ## 56. Kubernetes Autoscaling (HPA, VPA, Cluster Autoscaler, Karpenter, KEDA) ⭐⭐⭐
 
 **What they are:**
+
 | Autoscaler | Scales | Based on |
 |---|---|---|
 | **HPA (Horizontal Pod Autoscaler)** | Number of pod replicas | CPU/memory utilization vs requests, custom metrics (RPS), external metrics; `behavior` controls scale up/down rates and stabilization windows |
@@ -2182,6 +4263,38 @@ Push charts to **OCI registries** (ECR, GHCR, Artifactory, Harbor) — same auth
 | **Cluster Autoscaler** | Nodes (via node groups/ASGs) | Pending pods that can't schedule; removes underutilized nodes |
 | **Karpenter** | Nodes (directly, just-in-time) | Pending pods' requirements → picks optimal instance types; consolidation; Spot handling; NodePools & NodeClasses (AWS, Azure; CNCF-sponsored project) |
 | **KEDA (Kubernetes Event-Driven Autoscaling)** | Pods (via HPA), including **scale to zero** | Event sources: queue length (SQS, Kafka lag, RabbitMQ), Prometheus queries, cron, HTTP (add-on) — 60+ scalers |
+
+**Key concepts**
+
+- **Two layers of autoscaling:**
+    - **Pod level** (HPA, VPA, KEDA) decides **how many / how big** pods should be.
+    - **Node level** (Cluster Autoscaler, Karpenter) adds or removes **machines** so those pods have somewhere to run.
+    - They work together: HPA adds pods → some are Pending → the node autoscaler adds nodes.
+- **HPA:**
+    - Formula: desired replicas = current replicas × (current metric ÷ target), e.g. 4 pods at 90% CPU with a 60% target → 6 pods.
+    - CPU/memory **utilization is measured against requests** — no requests, no HPA.
+    - **Custom/external metrics** (requests per second, queue depth) via Prometheus Adapter or KEDA are often better signals than CPU.
+    - **`behavior`:** scale up fast, scale down slowly (stabilization window) to avoid flapping.
+    - Set sensible `minReplicas` (≥ 2–3 for HA) and `maxReplicas` (protect downstream systems and budget).
+- **VPA:**
+    - Learns real usage and **recommends or sets requests/limits**.
+    - Modes: **Off** (recommendations only — the safest, popular for right-sizing), **Initial** (set on pod creation), **Recreate/Auto** (evicts pods to apply new values).
+    - Don't let VPA and HPA both act on the **same CPU/memory metric**; in-place pod resize (newer Kubernetes) reduces the need to restart pods.
+- **Cluster Autoscaler:**
+    - Scales pre-defined **node groups** (ASGs, managed node groups) when pods are Pending, and removes underused nodes.
+    - You must predefine instance types per group; scaling is slower (minutes).
+- **Karpenter:**
+    - Looks at Pending pods' needs (CPU, memory, arch, zone, GPU) and **launches the best-fitting instance directly** — seconds instead of minutes, from many instance types.
+    - **Consolidation:** replaces or removes nodes to pack pods more cheaply.
+    - **Spot handling:** diversifies instance types, handles interruption notices by draining nodes.
+    - Configured with **NodePools** (constraints, limits, disruption budgets) and **NodeClasses** (cloud-specific settings like AMI, subnets).
+- **KEDA:**
+    - Scales on **events**: queue length (SQS, RabbitMQ), Kafka consumer lag, Prometheus queries, cron schedules, HTTP traffic (add-on) — 60+ scalers.
+    - Can **scale to zero** when there's no work, and back up when work arrives; **ScaledJobs** run a Job per batch of events.
+- **Practical tips:**
+    - Accurate **requests** are the foundation of all autoscaling.
+    - **PDBs** keep node scale-down from taking out too many replicas.
+    - Pre-scale or over-provision (low-priority placeholder pods) for predictable spikes, since new nodes take time.
 
 ### Interview Questions
 
@@ -2203,23 +4316,59 @@ Pod level: scale on leading indicators (RPS/queue depth rather than CPU), lower 
 **Q6. How do HPA scale-down settings prevent flapping?** ⭐
 `behavior.scaleDown.stabilizationWindowSeconds` (default 300 s) uses the highest recommendation in the window, avoiding rapid down-up oscillations; policies limit how many pods/percent can be removed per period. Scale up is typically fast (0 s window) and scale down conservative.
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| HPA | Horizontal Pod Autoscaler |
+| VPA | Vertical Pod Autoscaler |
+| KEDA | Kubernetes Event-Driven Autoscaling |
+| CPU | Central Processing Unit |
+| RPS | Requests Per Second |
+| ASG | Auto Scaling Group |
+| AWS | Amazon Web Services |
+| CNCF | Cloud Native Computing Foundation |
+| SQS | Simple Queue Service |
+| HTTP | Hypertext Transfer Protocol |
+| HA | High Availability |
+| GPU | Graphics Processing Unit |
+| AMI | Amazon Machine Image |
+| PDB | PodDisruptionBudget |
+| CA | Cluster Autoscaler |
+| AKS | Azure Kubernetes Service |
+
 ---
 
 ## 57. Cilium & eBPF Networking
 
 **What it is:** **eBPF** lets safe, sandboxed programs run inside the Linux kernel at hook points (network, syscalls, tracing) without kernel modules. **Cilium** (CNCF graduated, created by Isovalent — now part of Cisco) uses eBPF to provide Kubernetes networking, security and observability.
 
+**eBPF basics**
+
+- Small programs are **loaded into the kernel** and attached to hooks — network interfaces, sockets, system calls, function entry/exit.
+- A **verifier** checks each program before loading (no crashes, no infinite loops, safe memory access), so it's much safer than kernel modules.
+- **Maps** share data between kernel programs and user space (counters, policy tables).
+- Used for networking (Cilium), security (Falco, Tetragon), observability and profiling (Pixie, Parca, Grafana Beyla) — with very low overhead.
+
 **Cilium features**
 
-- **CNI** with high-performance eBPF dataplane (bypassing iptables), native routing or overlay.
-- **kube-proxy replacement** — Service load balancing in eBPF (scales to many services, faster updates), Maglev consistent hashing, DSR.
-- **Network policies:** Kubernetes NetworkPolicy plus CiliumNetworkPolicy with **L7 (HTTP/gRPC/Kafka) and DNS/FQDN-aware rules**, identity-based (labels → security identities instead of IPs).
-- **Hubble:** Network observability — flow logs, service dependency maps, DNS/HTTP visibility, metrics.
-- **Encryption:** Transparent WireGuard/IPsec node-to-node encryption.
-- **Cilium Service Mesh:** Sidecar-less mesh features (L7 via per-node Envoy), Gateway API implementation, mTLS (mutual authentication).
-- **Cluster Mesh:** Multi-cluster connectivity and global services.
-- **Tetragon** (sibling project): runtime security.
-- Used by default in GKE Dataplane V2, and available as an option on EKS/AKS (Azure CNI powered by Cilium).
+- **CNI with an eBPF dataplane:**
+    - Packets are processed by eBPF programs instead of long **iptables** chains — faster and scales to thousands of Services.
+    - Native routing (pods routable in the underlying network) or overlay (VXLAN/Geneve) modes.
+- **kube-proxy replacement:**
+    - Service load balancing done in eBPF — updates are fast even with many Services.
+    - **Maglev** consistent hashing (stable backend selection) and **DSR** (direct server return — replies skip the load-balancing node).
+- **Network policies:**
+    - Standard Kubernetes NetworkPolicy plus **CiliumNetworkPolicy** with **L7 rules** (allow `GET /api/*`, specific gRPC methods, Kafka topics) and **DNS/FQDN rules** (allow egress only to `api.stripe.com`).
+    - **Identity-based:** pods get a security identity from their labels, so policies don't depend on changing pod IPs.
+- **Hubble:** Network observability built on Cilium.
+    - Flow logs (who talked to whom, allowed or **dropped** and why), service dependency maps (UI), DNS and HTTP visibility, Prometheus metrics.
+    - `hubble observe` is a powerful tool for debugging NetworkPolicy drops.
+- **Encryption:** Transparent **WireGuard** or **IPsec** encryption of traffic between nodes — no app changes.
+- **Cilium Service Mesh:** Sidecar-less mesh features — L7 handled by a **per-node Envoy**, Gateway API implementation, mutual authentication (mTLS).
+- **Cluster Mesh:** Connects multiple clusters — pod-to-pod connectivity, shared policies and **global services** load-balanced across clusters.
+- **Tetragon** (sibling project): eBPF runtime security observability and enforcement.
+- **Adoption:** Default in **GKE Dataplane V2**; an option on **EKS** and **AKS** (Azure CNI powered by Cilium).
 
 ### Interview Questions
 
@@ -2238,21 +4387,71 @@ Policies allowing egress to DNS names (`toFQDNs: matchName: api.stripe.com`) ins
 **Q5. Cilium as kube-proxy replacement — benefits and risks?**
 Benefits: O(1) eBPF map lookups vs iptables chains, faster Service updates at scale, better source IP preservation, DSR, lower latency and CPU. Risks: requires recent kernels, operational expertise in a newer stack, debugging differs from iptables, and migration must be planned (in-place migration of a running cluster's dataplane is delicate — often done with new node pools/clusters).
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| eBPF | extended Berkeley Packet Filter |
+| CNCF | Cloud Native Computing Foundation |
+| CNI | Container Network Interface |
+| VXLAN | Virtual Extensible LAN |
+| DSR | Direct Server Return |
+| L7 | Layer 7 (application layer) |
+| HTTP | Hypertext Transfer Protocol |
+| gRPC | gRPC Remote Procedure Call |
+| DNS | Domain Name System |
+| FQDN | Fully Qualified Domain Name |
+| IP / IPsec | Internet Protocol / Internet Protocol Security |
+| UI | User Interface |
+| mTLS | Mutual Transport Layer Security |
+| GKE / EKS / AKS | Google Kubernetes Engine / Elastic Kubernetes Service / Azure Kubernetes Service |
+| API | Application Programming Interface |
+| CIDR | Classless Inter-Domain Routing |
+| CLI | Command-Line Interface |
+| CPU | Central Processing Unit |
+| SaaS | Software as a Service |
+
 ---
 
 ## 58. Service Mesh (Istio, Linkerd, Envoy) & Ingress Controllers ⭐⭐
 
 **What it is:** A **service mesh** is an infrastructure layer handling service-to-service communication: **mTLS** encryption and identity, traffic management (retries, timeouts, circuit breaking, traffic splitting, mirroring), and observability (golden metrics, traces) — without changing application code.
 
+**Key concepts**
+
+- **Control plane vs data plane:**
+    - **Data plane:** proxies that actually carry the traffic (sidecars or per-node proxies).
+    - **Control plane:** configures those proxies (routes, certificates, policies) — e.g. `istiod`.
+- **Security:**
+    - **mTLS everywhere:** traffic encrypted and both sides authenticated with automatically rotated certificates.
+    - **Workload identity** (SPIFFE IDs based on the ServiceAccount) instead of IP-based trust.
+    - **Authorization policies:** "only `orders` may call `payments` on `POST /charge`".
+- **Traffic management:**
+    - **Retries** and **timeouts** (configured centrally, with budgets to avoid retry storms).
+    - **Circuit breaking / outlier detection:** stop sending to failing instances.
+    - **Traffic splitting** by weight or header (canaries, A/B) and **mirroring** (shadow traffic).
+- **Observability:** Request rate, error rate, latency for every service pair, plus trace spans — the app still has to **propagate trace headers**.
+- **Costs and trade-offs:** Extra latency per hop, CPU/memory for proxies, operational complexity and upgrades — adopt when you really need mTLS, fine-grained traffic control or uniform telemetry across many services.
+
 **Implementations**
 
-- **Istio:** Most feature-rich. Control plane `istiod`; data plane historically **Envoy sidecars** per pod; **Ambient mode** (GA 2024) removes sidecars: a per-node **ztunnel** handles L4 (mTLS, identity) and optional per-namespace **waypoint proxies** (Envoy) handle L7 — lower resource usage and easier upgrades. CRDs: VirtualService, DestinationRule, Gateway (and Gateway API support), PeerAuthentication, AuthorizationPolicy.
-- **Linkerd:** Simpler, lightweight Rust micro-proxy sidecars, strong mTLS defaults, easy to operate (stable releases now distributed by Buoyant).
-- **Cilium Service Mesh:** eBPF + per-node Envoy, sidecar-less.
-- **Envoy proxy:** High-performance L7 proxy (CNCF) — the data plane of Istio, many API gateways (Envoy Gateway, Gloo, Contour, Emissary) and cloud load balancers; dynamic configuration via xDS APIs.
-- Others: Consul service mesh, Kuma, AWS App Mesh (being retired — AWS recommends VPC Lattice/ECS Service Connect).
+- **Istio:** The most feature-rich mesh.
+    - Control plane **`istiod`**; data plane historically **Envoy sidecars** in every pod.
+    - **Ambient mode** (GA 2024) removes sidecars: a per-node **ztunnel** handles L4 (mTLS, identity), and optional per-namespace **waypoint proxies** (Envoy) handle L7 — lower resource use, easier upgrades (no pod restarts).
+    - CRDs: **VirtualService** (routing), **DestinationRule** (load balancing, circuit breaking, subsets), **PeerAuthentication** (mTLS mode, e.g. `STRICT`), **AuthorizationPolicy**; Gateway API support.
+- **Linkerd:** Simpler and lightweight — Rust micro-proxy sidecars, mTLS on by default, easy to run (stable releases now distributed by Buoyant).
+- **Cilium Service Mesh:** eBPF plus a per-node Envoy, sidecar-less.
+- **Envoy proxy:** High-performance L7 proxy (CNCF).
+    - The data plane of Istio, many API gateways (Envoy Gateway, Gloo, Contour, Emissary) and cloud load balancers.
+    - Configured dynamically through the **xDS APIs**.
+- **Others:** Consul service mesh, Kuma; **AWS App Mesh** is being retired (AWS recommends VPC Lattice or ECS Service Connect).
 
-**Ingress controllers / gateways:** **ingress-nginx** (community project — announced retirement with maintenance ending around March 2026; migrate to Gateway API implementations), **NGINX Inc. controller/NGINX Gateway Fabric**, **Traefik** (dynamic config, Let's Encrypt integration, also implements Gateway API), HAProxy, Kong, **Envoy Gateway**, **AWS Load Balancer Controller** (ALB/NLB per Ingress/Service), GKE/Azure application gateways.
+**Ingress controllers / gateways** (north-south traffic into the cluster)
+
+- **ingress-nginx:** community project — retirement announced, with maintenance ending around March 2026; migrate to Gateway API implementations.
+- **NGINX Inc. controller / NGINX Gateway Fabric**, **Traefik** (dynamic config, built-in Let's Encrypt, Gateway API), **HAProxy**, **Kong** (API gateway features), **Envoy Gateway**.
+- **AWS Load Balancer Controller:** creates an ALB per Ingress/Gateway and an NLB per `LoadBalancer` Service; GKE and Azure have their own application gateways.
+- **Mesh vs ingress:** an ingress/gateway handles traffic **entering** the cluster; a mesh handles traffic **between** services (east-west). Many meshes also provide an ingress gateway.
 
 ### Interview Questions
 
@@ -2274,15 +4473,61 @@ Envoy is a high-performance, extensible L4/L7 proxy designed for cloud-native ar
 **Q6. The community ingress-nginx is being retired. What's your migration plan?**
 Inventory all Ingress resources and especially controller-specific annotations (rewrites, auth, rate limits, snippets); choose a replacement — ideally a **Gateway API** implementation (Envoy Gateway, Istio, Cilium, NGINX Gateway Fabric, Traefik, cloud gateway controllers); translate rules (tools like `ingress2gateway`); run the new controller in parallel with a separate load balancer, shift DNS/traffic gradually per host, validate metrics, then decommission. Also an opportunity to remove risky features like configuration snippets.
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| mTLS / TLS | Mutual Transport Layer Security / Transport Layer Security |
+| SPIFFE | Secure Production Identity Framework For Everyone |
+| ID | Identifier |
+| IP | Internet Protocol |
+| POST | HTTP POST method |
+| CPU | Central Processing Unit |
+| GA | Generally Available |
+| L4 / L7 | Layer 4 (transport) / Layer 7 (application) |
+| CRD | Custom Resource Definition |
+| CNCF | Cloud Native Computing Foundation |
+| API | Application Programming Interface |
+| xDS | "x Discovery Service" — Envoy's family of configuration APIs |
+| eBPF | extended Berkeley Packet Filter |
+| AWS | Amazon Web Services |
+| VPC | Virtual Private Cloud |
+| ECS | Elastic Container Service |
+| ALB / NLB | Application Load Balancer / Network Load Balancer |
+| GKE | Google Kubernetes Engine |
+| HTTP | Hypertext Transfer Protocol |
+| DNS | Domain Name System |
+| CA | Certificate Authority |
+| WASM | WebAssembly |
+
 ---
 
 ## 59. Managed Kubernetes & Alternatives (EKS, GKE, AKS, k3s/kind/minikube, ECS, Cloud Run) ⭐⭐
 
 **What they are:**
 
-- **Managed Kubernetes:** **EKS** (AWS — control plane managed, Auto Mode for nodes, deep IAM/VPC integration), **GKE** (Google — most mature, **Autopilot** mode with per-pod billing and fully managed nodes, release channels), **AKS** (Azure — free control plane tier, Entra ID integration, node autoprovisioning). Provider manages control plane HA, upgrades, etcd; you manage workloads and (depending on mode) nodes.
-- **Local/lightweight distributions:** **kind** (Kubernetes in Docker — great for CI testing), **minikube** (local single-node cluster with addons), **k3s** (lightweight certified Kubernetes by Rancher/SUSE — edge, IoT, small clusters), k3d (k3s in Docker), MicroK8s, Talos Linux (immutable Kubernetes OS), OpenShift (Red Hat enterprise platform), Rancher (multi-cluster management).
-- **Simpler alternatives:** **AWS ECS/Fargate**, **Google Cloud Run** (serverless containers, scale to zero, Knative-based API), Azure Container Apps (KEDA + Dapr based), AWS App Runner, Fly.io/Render, Nomad (HashiCorp scheduler).
+- **Managed Kubernetes:** The cloud provider runs the **control plane** (API server, etcd, HA, upgrades, patching); you manage workloads and — depending on the mode — nodes.
+    - **EKS (AWS):** managed control plane, managed node groups, **Auto Mode** (AWS also manages nodes, core add-ons and Karpenter-style scaling), deep IAM/VPC integration (Pod Identity, VPC CNI).
+    - **GKE (Google):** the most mature offering — **Autopilot** mode (Google manages nodes; you pay per pod's requested resources), **release channels** for automatic upgrades.
+    - **AKS (Azure):** free control-plane tier, Entra ID integration, **node autoprovisioning** (Karpenter-based).
+- **Local / lightweight distributions:**
+    - **kind** (Kubernetes in Docker): multi-node clusters as containers — great for **CI tests** of manifests and operators.
+    - **minikube:** local single-node cluster with easy add-ons — for learning and development.
+    - **k3s** (Rancher/SUSE): lightweight, certified Kubernetes in one binary — edge, IoT, small clusters; **k3d** runs k3s in Docker.
+    - **MicroK8s** (Canonical), **Talos Linux** (immutable, API-managed OS built only for Kubernetes).
+    - **OpenShift** (Red Hat): enterprise Kubernetes platform with built-in CI/CD, registry, stricter security defaults; **Rancher**: multi-cluster management.
+- **Simpler alternatives to Kubernetes:**
+    - **AWS ECS / Fargate:** AWS-native container orchestration, much less to operate.
+    - **Google Cloud Run:** serverless containers — scale to zero, pay per request, Knative-style API.
+    - **Azure Container Apps:** serverless containers built on KEDA and Dapr.
+    - **AWS App Runner**, **Fly.io**, **Render**, **HashiCorp Nomad** (a simpler scheduler for containers and non-container workloads).
+
+**Key concepts**
+
+- **What you still own on managed Kubernetes:** Node OS and upgrades (unless Autopilot/Auto Mode), add-ons (CNI, CSI, CoreDNS versions), workload security, RBAC, networking design, cost.
+- **Upgrades:** Kubernetes releases about **3 times a year** and each version is supported for roughly 14 months (longer with paid extended support) — plan regular upgrades: control plane first, then nodes, checking deprecated APIs.
+- **When Kubernetes is worth it:** Many services, multiple teams, need for portability, a rich ecosystem (operators, GitOps, service mesh), or a platform team to run it.
+- **When it's overkill:** A few services and a small team — ECS, Cloud Run or App Runner give most of the benefits with far less operational work.
 
 ### Interview Questions
 
@@ -2301,18 +4546,65 @@ Fully managed node layers: the provider provisions, scales, patches and secures 
 **Q5. How do you plan Kubernetes upgrades on managed services?** ⭐
 Track version support windows (each minor version ~14 months standard support; extended support costs extra), read deprecation/removal notes, scan manifests and Helm charts for removed APIs (pluto, kubent), upgrade non-prod first, upgrade control plane one minor version at a time, then add-ons (CNI, CoreDNS, CSI, ingress), then node pools (surge upgrades or Karpenter drift) protected by PDBs; or blue/green clusters for risky jumps. Automate and do it regularly — falling behind makes upgrades painful.
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| EKS / GKE / AKS | Elastic Kubernetes Service / Google Kubernetes Engine / Azure Kubernetes Service |
+| HA | High Availability |
+| AWS | Amazon Web Services |
+| IAM | Identity and Access Management |
+| VPC | Virtual Private Cloud |
+| CNI | Container Network Interface |
+| ID | Identity (Microsoft Entra ID) |
+| CI / CD | Continuous Integration / Continuous Delivery (or Deployment) |
+| IoT | Internet of Things |
+| OS | Operating System |
+| API | Application Programming Interface |
+| ECS | Elastic Container Service |
+| KEDA | Kubernetes Event-Driven Autoscaling |
+| Dapr | Distributed Application Runtime |
+| CSI | Container Storage Interface |
+| RBAC | Role-Based Access Control |
+| SUSE | Originally "Software- und System-Entwicklung" (company name) |
+| VM | Virtual Machine |
+| GPU | Graphics Processing Unit |
+| PDB | PodDisruptionBudget |
+
 ---
 
 ## 60. Multi-Cluster Management & Backup (Cluster API, Karmada, Velero) ⭐
 
 **What it is:**
 
-- **Why multiple clusters:** Isolation (blast radius, tenants, environments), regions/latency, compliance, scale limits, separate upgrade cadence.
-- **Cluster API (CAPI):** Kubernetes-style declarative APIs to create, scale, upgrade and delete **clusters themselves** (`Cluster`, `MachineDeployment` CRDs) across providers (AWS, Azure, vSphere, bare metal) from a management cluster.
-- **Karmada (CNCF):** Multi-cluster orchestration — propagate workloads to member clusters with placement and override policies, failover across clusters. (KubeFed is deprecated.)
-- **Fleet management:** Argo CD ApplicationSets (cluster generator), Rancher Fleet, Open Cluster Management, GKE Fleet, Azure Kubernetes Fleet Manager, EKS dashboard.
-- **Multi-cluster networking:** Cilium Cluster Mesh, Istio multi-cluster, Submariner, multi-cluster Services API, global load balancing (DNS/GSLB).
-- **Velero:** Backup and restore of Kubernetes resources (API objects) and persistent volumes (snapshots or file-level via Kopia), scheduled backups, migration between clusters, disaster recovery.
+- **Why multiple clusters:**
+    - **Isolation:** smaller blast radius, separate tenants and environments (prod vs non-prod).
+    - **Regions and latency:** clusters close to users; survive a region outage.
+    - **Compliance and data residency:** data must stay in a country/region.
+    - **Scale limits** of a single cluster, and **independent upgrade** schedules.
+    - Cost: more control planes and more management work — have a clear reason.
+- **Cluster API (CAPI):** Manage **clusters themselves** declaratively, Kubernetes-style.
+    - CRDs like `Cluster`, `MachineDeployment`, `MachineHealthCheck` in a **management cluster** describe workload clusters.
+    - Providers for AWS, Azure, vSphere, bare metal and more; upgrades = change a version field and let it roll machines.
+- **Karmada (CNCF):** Multi-cluster orchestration.
+    - Propagates workloads to member clusters with **placement policies** (which clusters, how many replicas each) and **override policies** (per-cluster differences).
+    - Fails workloads over to healthy clusters. (KubeFed is deprecated.)
+- **Fleet management:**
+    - **Argo CD ApplicationSets** (cluster generator deploys an app to every matching cluster), Rancher Fleet, Open Cluster Management.
+    - Cloud: **GKE Fleet**, **Azure Kubernetes Fleet Manager**, EKS dashboard.
+- **Multi-cluster networking:**
+    - Cilium Cluster Mesh, Istio multi-cluster, Submariner, the **multi-cluster Services API** (export/import Services).
+    - **Global load balancing** (DNS-based GSLB, anycast) sends users to the nearest healthy cluster.
+- **Velero:** Backup and restore for Kubernetes.
+    - Backs up **API objects** (as JSON in object storage) and **persistent volumes** (cloud snapshots or file-level backup with Kopia).
+    - **Scheduled backups**, restores into the same or another cluster (migrations, DR drills), include/exclude by namespace or label.
+
+**Key concepts**
+
+- **Pets vs cattle for clusters:** Make clusters reproducible (IaC + GitOps) so a broken cluster can be **rebuilt** rather than repaired.
+- **GitOps is the real backup for config:** If all manifests are in Git, a new cluster can be synced quickly; Velero is still needed for **data** (PVs) and objects not in Git.
+- **Stateful data:** Prefer managed databases (RDS) with their own replication and backups over in-cluster state; set **RPO/RTO** targets and test restores regularly.
+- **Consistency at scale:** Policies (Kyverno/Gatekeeper), RBAC and add-ons rolled out to all clusters from one place.
 
 ### Interview Questions
 
@@ -2331,6 +4623,29 @@ Infrastructure as code for clusters (recreate quickly), GitOps for workloads (re
 **Q5. What is Cluster API and why use it?**
 It applies Kubernetes' declarative model to cluster lifecycle: define a cluster as YAML (control plane, machine deployments, infrastructure provider), and controllers in a management cluster create and reconcile it — scaling, upgrading (rolling machine replacement) and repairing (MachineHealthChecks) clusters consistently across clouds and on-prem. Useful for platform teams managing many clusters, especially on-prem/vSphere/bare metal where no managed service exists.
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| CAPI | Cluster API |
+| CRD | Custom Resource Definition |
+| CNCF | Cloud Native Computing Foundation |
+| CD | Continuous Delivery (or Deployment) |
+| GKE / EKS | Google Kubernetes Engine / Elastic Kubernetes Service |
+| API | Application Programming Interface |
+| DNS | Domain Name System |
+| GSLB | Global Server Load Balancing |
+| JSON | JavaScript Object Notation |
+| DR | Disaster Recovery |
+| IaC | Infrastructure as Code |
+| PV | PersistentVolume |
+| RDS | Relational Database Service |
+| RPO / RTO | Recovery Point Objective / Recovery Time Objective |
+| RBAC | Role-Based Access Control |
+| AWS | Amazon Web Services |
+| CNI | Container Network Interface |
+| YAML | YAML Ain't Markup Language |
+
 ---
 
 # STAGE 9 — GITOPS & PROGRESSIVE DELIVERY
@@ -2343,12 +4658,13 @@ It applies Kubernetes' declarative model to cluster lifecycle: define a cluster 
 
 **OpenGitOps principles (CNCF)**
 
-1. **Declarative:** Desired state expressed declaratively (Kubernetes YAML, Helm, Kustomize, Crossplane).
-2. **Versioned and immutable:** Stored in Git with full history.
-3. **Pulled automatically:** Agents pull desired state from the source.
-4. **Continuously reconciled:** Agents observe actual state and correct **drift**.
+1. **Declarative:** The desired state is **described**, not scripted — Kubernetes YAML, Helm, Kustomize, Crossplane resources.
+2. **Versioned and immutable:** The desired state lives in **Git** — full history, review through PRs, who changed what and when.
+3. **Pulled automatically:** **Agents pull** the desired state from Git (or an OCI registry); nobody pushes changes by hand.
+4. **Continuously reconciled:** Agents keep comparing live state with Git and **correct drift** — manual `kubectl edit` changes are reverted or flagged.
 
 **Push vs pull deployments**
+
 | | Push (CI-driven) | Pull (GitOps) |
 |---|---|---|
 | How | CI pipeline runs `kubectl apply`/`helm upgrade` against the cluster | Agent inside the cluster (Argo CD/Flux) pulls from Git and applies |
@@ -2357,7 +4673,20 @@ It applies Kubernetes' declarative model to cluster lifecycle: define a cluster 
 | Audit & rollback | Pipeline logs | Git history; rollback = `git revert` |
 | Multi-cluster | CI must reach every cluster | Each cluster pulls its own config (works behind firewalls) |
 
-**Typical repo structure:** App source repo (code + Dockerfile) separate from a **config/environment repo** (manifests per environment); CI builds image and updates the image tag in the config repo via PR or bot commit (or Argo CD Image Updater / Flux image automation).
+**Key concepts**
+
+- **Typical repo structure:**
+    - **App source repo:** code + Dockerfile; CI builds, tests and pushes an image.
+    - **Config / environment repo:** manifests per environment (Helm values or Kustomize overlays for dev/staging/prod).
+    - CI (or a bot) **updates the image tag** in the config repo through a PR or commit — or **Argo CD Image Updater / Flux image automation** does it automatically.
+    - Keeping them separate avoids CI loops and gives config changes their own review and history.
+- **Promotion between environments:** Promote by changing the tag/version in the next environment's folder via PR (dev → staging → prod), with approvals for production.
+- **Secrets in GitOps:** Never commit plain secrets. Options:
+    - **Sealed Secrets** or **SOPS** (encrypted in Git, decrypted in the cluster with KMS keys).
+    - **External Secrets Operator** (Git holds only an `ExternalSecret` reference; values come from Vault/AWS Secrets Manager).
+- **Drift handling:** Auto-sync with **self-heal** reverts manual changes; for fields changed by controllers (e.g. HPA-managed `replicas`), configure ignore rules.
+- **Benefits:** Audit trail, easy rollback (`git revert`), reproducible clusters, fewer credentials in CI, consistent multi-cluster deployment.
+- **Challenges:** Ordering (CRDs before CRs, DB migrations), secrets, many repos/folders to manage at scale, and debugging "why didn't it sync?".
 
 ### Interview Questions
 
@@ -2379,6 +4708,26 @@ Secrets management, many repos/folders to manage at scale, ordering dependencies
 **Q6. Should you use branches or directories for environments?** ⭐
 Directories (or Kustomize overlays/Helm values per environment) on a single main branch are generally recommended: diffs between environments are visible, no complex merges between long-lived branches, and promotions are explicit file changes. Branch-per-environment leads to merge conflicts, cherry-picking and drift between branches.
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| CNCF | Cloud Native Computing Foundation |
+| YAML | YAML Ain't Markup Language |
+| PR | Pull Request |
+| OCI | Open Container Initiative |
+| CI / CD | Continuous Integration / Continuous Delivery (or Deployment) |
+| SOPS | Secrets OPerationS |
+| KMS | Key Management Service |
+| HPA | Horizontal Pod Autoscaler |
+| CRD / CR | Custom Resource Definition / Custom Resource |
+| DB | Database |
+| AWS | Amazon Web Services |
+| RBAC | Role-Based Access Control |
+| OIDC | OpenID Connect |
+| CSI | Container Storage Interface |
+| API | Application Programming Interface |
+
 ---
 
 ## 62. Argo CD ⭐⭐
@@ -2387,15 +4736,31 @@ Directories (or Kustomize overlays/Helm values per environment) on a single main
 
 **Key concepts**
 
-- **Application:** Maps a source (repo, path, revision; Helm/Kustomize/plain YAML/plugins) to a destination (cluster, namespace); multiple sources supported.
-- **Sync status** (Synced/OutOfSync) and **health status** (Healthy/Progressing/Degraded — with custom health checks in Lua).
-- **Sync policies:** Manual or **automated**, `prune` (delete resources removed from Git), `selfHeal` (revert manual drift), sync options (server-side apply, `CreateNamespace`), retry.
-- **Sync waves & hooks:** `argocd.argoproj.io/sync-wave` annotations order resources (CRDs → operators → apps); hooks PreSync (migrations), Sync, PostSync (smoke tests), SyncFail.
-- **App of Apps:** One root Application that creates other Applications — bootstrap clusters declaratively.
-- **ApplicationSets:** Generate many Applications from templates using **generators** — list, cluster (all registered clusters with labels), Git directory/file, matrix/merge, pull request (preview environments), SCM provider.
-- **Projects (AppProjects):** Multi-tenancy — restrict source repos, destination clusters/namespaces, allowed resource kinds, RBAC roles per team.
-- **SSO** (OIDC/Dex), RBAC, notifications, **Image Updater**, multi-cluster management from a central instance (hub-spoke) or instance per cluster; **diffing customization** (`ignoreDifferences` for HPA-managed replicas, mutating webhooks).
-- Related: **Kargo** (promotion orchestration across stages from the Argo creators — Akuity).
+- **Application:** The core object — "deploy **this source** to **this destination**".
+    - **Source:** repo URL, path and revision; rendered as Helm, Kustomize, plain YAML or a plugin. **Multiple sources** let you combine a public Helm chart with your values file from another repo.
+    - **Destination:** cluster and namespace.
+- **Sync status and health status:**
+    - **Sync:** `Synced` (live matches Git) or `OutOfSync` (differs).
+    - **Health:** `Healthy`, `Progressing`, `Degraded`, `Missing` — built-in checks for standard resources, **custom Lua health checks** for CRDs.
+- **Sync policies:**
+    - **Manual** or **automated** sync on every Git change.
+    - **`prune`:** delete resources that were removed from Git.
+    - **`selfHeal`:** revert manual changes made in the cluster (drift).
+    - Sync options: **server-side apply**, `CreateNamespace=true`, `RespectIgnoreDifferences`; automatic **retry** with backoff.
+- **Sync waves & hooks:** Control ordering.
+    - `argocd.argoproj.io/sync-wave` annotations apply resources in waves (CRDs → operators → apps).
+    - **Hooks:** `PreSync` (DB migrations), `Sync`, `PostSync` (smoke tests, notifications), `SyncFail` (cleanup/alerts).
+- **App of Apps:** One root Application whose manifests are other Applications — bootstrap a whole cluster declaratively from a single entry point.
+- **ApplicationSets:** Generate many Applications from one template using **generators**.
+    - **List**, **cluster** (every registered cluster matching labels), **Git directory/file** (one app per folder), **matrix/merge** (combine generators), **pull request** (a preview environment per PR), **SCM provider** (every repo in an org).
+- **Projects (AppProjects):** Multi-tenancy guardrails per team — allowed source repos, destination clusters/namespaces, allowed resource kinds (e.g. no ClusterRoles), and RBAC roles.
+- **Access and operations:**
+    - **SSO** (OIDC, Dex) and **RBAC** for who can view/sync/override.
+    - **Notifications** (Slack, Teams, webhooks) on sync/health events.
+    - **Image Updater:** watches registries and updates image tags.
+    - **Topology:** one central instance managing many clusters (**hub-spoke**) or an instance per cluster (more isolation, more to manage).
+    - **`ignoreDifferences`:** skip fields changed by others (HPA-managed `replicas`, fields injected by mutating webhooks).
+- **Related — Kargo** (by Akuity, the Argo creators): orchestrates **promotion** of versions across stages (dev → staging → prod) on top of Argo CD.
 
 ### Interview Questions
 
@@ -2417,20 +4782,57 @@ Remove `replicas` from the Deployment manifest when HPA manages it, or configure
 **Q6. Argo CD hub-and-spoke vs instance per cluster?**
 Central (hub) instance managing many clusters: single pane of glass, simpler management, but a single point of failure, needs network access and credentials to all clusters, and scaling the controller (sharding) at large fleets. Instance per cluster: isolation and works behind firewalls, but more instances to operate and no unified view (mitigated by tools like Akuity platform/agent-based models). Choose by fleet size, network topology and security boundaries.
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| CD | Continuous Delivery (or Deployment) |
+| CNCF | Cloud Native Computing Foundation |
+| OCI | Open Container Initiative |
+| UI | User Interface |
+| URL | Uniform Resource Locator |
+| YAML | YAML Ain't Markup Language |
+| CRD | Custom Resource Definition |
+| DB | Database |
+| PR | Pull Request |
+| SCM | Source Code Management |
+| RBAC | Role-Based Access Control |
+| SSO | Single Sign-On |
+| OIDC | OpenID Connect |
+| HPA | Horizontal Pod Autoscaler |
+| CA | Certificate Authority |
+
 ---
 
 ## 63. Flux ⭐
 
-**What it is:** A CNCF graduated GitOps toolkit for Kubernetes — a set of composable controllers (the **GitOps Toolkit**), CLI-first with no built-in UI (UIs available via third parties like Weave GitOps OSS, Headlamp plugin, or Capacitor). After Weaveworks shut down in early 2024, Flux continued as a community-maintained CNCF project with support from vendors (e.g. ControlPlane).
+**What it is:** A CNCF graduated GitOps toolkit for Kubernetes — a set of composable controllers (the **GitOps Toolkit**), CLI-first with no built-in UI (UIs are available from third parties such as Weave GitOps OSS, a Headlamp plugin, or Capacitor). After Weaveworks shut down in early 2024, Flux continued as a community-maintained CNCF project with support from vendors (e.g. ControlPlane).
 
 **Controllers**
 
-- **source-controller:** Fetches artifacts from GitRepository, OCIRepository, HelmRepository, Bucket sources.
-- **kustomize-controller:** Applies `Kustomization` resources (path in a source) with pruning, health checks, dependencies (`dependsOn`), SOPS decryption, post-build variable substitution.
-- **helm-controller:** Manages `HelmRelease` resources declaratively (install, upgrade, test, rollback, drift detection).
-- **notification-controller:** Alerts to Slack/Teams/etc. and receives webhooks.
-- **image-reflector & image-automation controllers:** Scan registries for new tags and commit updated tags back to Git.
-- `flux bootstrap` installs Flux and stores its own config in Git (self-managing).
+- **source-controller:** Fetches and packages sources as **artifacts** for the other controllers.
+    - Source types: `GitRepository`, `OCIRepository`, `HelmRepository`, `Bucket` (S3-compatible storage).
+    - Can verify Git commit signatures and OCI artifact signatures (cosign).
+- **kustomize-controller:** Applies `Kustomization` resources — "apply this path from this source".
+    - **Pruning** of removed resources, **health checks**, ordering with **`dependsOn`** (infrastructure before apps).
+    - **SOPS decryption** of encrypted secrets, **post-build variable substitution** (`${cluster_name}`).
+- **helm-controller:** Manages `HelmRelease` resources declaratively — install, upgrade, test, **rollback on failure**, and drift detection.
+- **notification-controller:**
+    - Sends **alerts** (Slack, Teams, GitHub commit status) about reconciliations.
+    - Receives **webhooks** (from GitHub, registries) to trigger an immediate reconcile instead of waiting for the next poll.
+- **image-reflector & image-automation controllers:**
+    - `ImageRepository` scans a registry; `ImagePolicy` picks the newest allowed tag (SemVer range, regex).
+    - `ImageUpdateAutomation` **commits the new tag back to Git** — so Git stays the source of truth.
+- **`flux bootstrap`:** Installs Flux into a cluster **and** commits Flux's own manifests to a Git repo, so Flux manages itself.
+
+**Key concepts**
+
+- **Everything is a CRD:** Sources, Kustomizations and HelmReleases are Kubernetes resources — manage Flux with the same GitOps workflow.
+- **Multi-tenancy:** Each tenant's Kustomizations run with their own **ServiceAccount** (impersonation), so a team can only deploy what its RBAC allows.
+- **OCI as a source:** Push manifests as OCI artifacts (`flux push artifact`) — no Git access needed from clusters.
+- **Flux vs Argo CD:**
+    - **Flux:** modular, CLI/CRD-driven, lightweight, strong Helm and image automation, natural per-cluster model.
+    - **Argo CD:** rich **UI**, ApplicationSets, AppProjects, central multi-cluster management.
 
 ### Interview Questions
 
@@ -2449,20 +4851,56 @@ Secrets are encrypted in Git with SOPS (values only, keys visible) using KMS (AW
 **Q5. What does it mean that Flux supports OCI artifacts as sources?**
 Instead of pulling manifests from Git, Flux can pull versioned bundles of manifests pushed to an OCI registry (`flux push artifact`), which can be signed with cosign and verified by Flux. Benefits: immutable versioned deployment artifacts, use of existing registry infrastructure/replication, and decoupling clusters from Git availability and credentials.
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| CNCF | Cloud Native Computing Foundation |
+| CLI | Command-Line Interface |
+| UI | User Interface |
+| OSS | Open-Source Software |
+| OCI | Open Container Initiative |
+| S3 | Simple Storage Service |
+| SOPS | Secrets OPerationS |
+| SemVer | Semantic Versioning |
+| CRD / CR | Custom Resource Definition / Custom Resource |
+| RBAC | Role-Based Access Control |
+| KMS | Key Management Service |
+| PGP | Pretty Good Privacy |
+| AWS / GCP | Amazon Web Services / Google Cloud Platform |
+| PR | Pull Request |
+| SSO | Single Sign-On |
+| API | Application Programming Interface |
+| CD | Continuous Delivery (or Deployment) |
+
 ---
 
 ## 64. Progressive Delivery (Argo Rollouts, Flagger) ⭐
 
 **What it is:** Gradually exposing a new version to users while **automatically analyzing metrics** and promoting or rolling back — combining deployment strategies with automated verification.
 
+**Key concepts**
+
+- **Why automate the analysis:** Humans watching dashboards during a canary are slow and inconsistent; automated checks against **SLO metrics** decide in minutes and roll back without waiting for someone to notice.
+- **What to measure:** Error rate, latency percentiles (p95/p99), saturation, and **business KPIs** (orders per minute, checkout success) — comparing the canary against the stable version (or against a baseline).
+- **Traffic control matters:** Precise weights (1%, 5%) need a **service mesh, ingress or Gateway API** integration; without one, weights are approximated by **replica ratios** (1 of 10 pods ≈ 10%).
+- **Pairs with feature flags:** Progressive delivery controls **which version** runs; flags control **which features** users see.
+
 **Argo Rollouts**
 
-- A controller and `Rollout` CRD (drop-in replacement for Deployment) supporting **canary** (steps: setWeight, pause, analysis) and **blue/green** (active and preview Services, promotion).
-- **Traffic management** integrations: Istio, Linkerd (SMI), NGINX, ALB, Gateway API plugin, Traefik, Ambassador, Apisix — precise traffic weights; without a mesh it approximates weights by replica ratio.
-- **AnalysisTemplates/AnalysisRuns** query Prometheus, Datadog, New Relic, CloudWatch, Kayenta, web hooks or Jobs; failed analysis → automatic abort and rollback.
-- Experiments, header-based routing, anti-affinity, kubectl plugin & dashboard.
+- A controller plus a **`Rollout` CRD** — a drop-in replacement for a Deployment.
+- **Canary strategy:** a list of steps — `setWeight` (shift traffic), `pause` (wait a time or for manual approval), `analysis` (run checks).
+- **Blue/green strategy:** an **active** Service and a **preview** Service; test the preview, then **promote** (optionally automatically after analysis).
+- **Traffic management integrations:** Istio, Linkerd (SMI), NGINX, AWS ALB, Gateway API plugin, Traefik, Ambassador, Apisix.
+- **AnalysisTemplates / AnalysisRuns:** Query Prometheus, Datadog, New Relic, CloudWatch, Kayenta, webhooks or Jobs; a failed analysis **aborts and rolls back** automatically.
+- Extras: **experiments** (run variants side by side), header-based routing (send testers to the canary), anti-affinity between versions, kubectl plugin and dashboard UI.
 
-**Flagger** (Flux project): Works with existing Deployments, creates canary/primary copies, integrates with service meshes and ingress controllers, automated canary analysis with Prometheus metrics, A/B testing (header/cookie routing), blue/green, webhooks for load testing/acceptance tests.
+**Flagger** (Flux project)
+
+- Works with your **existing Deployments** — creates a `-primary` copy and a canary, and manages traffic between them.
+- Integrates with service meshes (Istio, Linkerd) and ingress controllers (NGINX, Contour, Gateway API).
+- Automated canary analysis with **Prometheus** metrics; also **A/B testing** (route by header/cookie) and blue/green.
+- **Webhooks** run load tests or acceptance tests during the rollout, and can gate promotion.
 
 ```yaml
 apiVersion: argoproj.io/v1alpha1
@@ -2495,6 +4933,22 @@ Metrics that reflect user impact and differentiate canary vs stable: request suc
 **Q5. How do you handle database changes with canary releases?** ⭐
 Both versions run simultaneously and share the database, so schema changes must be backward- and forward-compatible (expand/contract): apply expand migrations before the canary, ensure the new version tolerates old data and the old version tolerates new data, and contract only after full rollout. Otherwise rollback breaks.
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| SLO | Service Level Objective |
+| p95 / p99 | 95th / 99th percentile |
+| KPI | Key Performance Indicator |
+| CRD | Custom Resource Definition |
+| SMI | Service Mesh Interface |
+| ALB | Application Load Balancer |
+| AWS | Amazon Web Services |
+| NGINX | "Engine X" web server (name) |
+| UI | User Interface |
+| API | Application Programming Interface |
+| CD | Continuous Delivery (or Deployment) |
+
 ---
 
 # STAGE 10 — CONFIGURATION & SECRETS MANAGEMENT
@@ -2507,14 +4961,31 @@ Both versions run simultaneously and share the database, so schema changes must 
 
 **Key concepts**
 
-- **Secrets engines:** KV (versioned static secrets), **database** (generates short-lived DB credentials on demand), AWS/GCP/Azure (dynamic cloud credentials), **PKI** (issue X.509 certificates), **Transit** (encrypt/decrypt/sign data without exposing keys — encryption as a service), SSH, TOTP.
-- **Auth methods:** Kubernetes (ServiceAccount tokens), AWS IAM, OIDC/JWT (incl. CI OIDC tokens), AppRole, LDAP, certificates.
-- **Policies:** HCL path-based ACLs (`path "secret/data/app/*" { capabilities = ["read"] }`).
-- **Leases, TTLs, renewal and revocation:** Every dynamic secret has a lease; revoke individually or by prefix (incident response).
-- **Seal/unseal:** Vault starts sealed; the master key is split (Shamir) or **auto-unsealed** via cloud KMS/HSM.
-- **HA & storage:** Integrated storage (Raft), performance/DR replication (Enterprise), namespaces (Enterprise).
-- **Kubernetes integration:** Vault Agent Injector (sidecar writes secrets to files), Vault Secrets Operator, CSI provider, External Secrets Operator.
-- **Audit devices:** Log every request.
+- **Secrets engines** (plugins mounted at paths):
+    - **KV:** static secrets with **versioning** (roll back a bad change).
+    - **Database:** generates **short-lived DB credentials on demand** — each app instance gets its own user that expires automatically.
+    - **AWS / GCP / Azure:** dynamic cloud credentials (temporary IAM users/roles).
+    - **PKI:** acts as a certificate authority — issues short-lived **X.509 certificates** for mTLS.
+    - **Transit:** **encryption as a service** — apps send data to encrypt/decrypt/sign/HMAC, and never see the keys (key rotation without re-encrypting everything).
+    - Also SSH (signed SSH certificates) and TOTP.
+- **Auth methods** (how clients prove who they are):
+    - **Kubernetes** (ServiceAccount tokens checked via the TokenReview API), **AWS IAM**, **OIDC/JWT** (including CI OIDC tokens), **AppRole** (machines), **LDAP**, TLS certificates.
+    - Identity, not shared passwords — each workload logs in as itself.
+- **Policies:** **HCL**, path-based ACLs — e.g. `path "secret/data/app/*" { capabilities = ["read"] }`; deny by default.
+- **Leases, TTLs, renewal and revocation:**
+    - Every dynamic secret has a **lease** with a **TTL**; clients renew it while they need it.
+    - Revoke one lease or **everything under a prefix** — instant response if credentials leak.
+- **Seal / unseal:**
+    - Vault starts **sealed** — it can't decrypt its own data until unsealed.
+    - Manual unseal uses **Shamir's secret sharing** (key split among several people); production uses **auto-unseal** with a cloud KMS or HSM.
+- **HA & storage:**
+    - **Integrated storage (Raft)** — 3 or 5 nodes across AZs, no external database.
+    - Performance and DR **replication** and **namespaces** (multi-tenancy) are Enterprise features (HCP Vault is the managed version).
+- **Kubernetes integration:**
+    - **Vault Agent Injector:** a sidecar logs in and writes secrets to files in the pod (and renews them).
+    - **Vault Secrets Operator** / **External Secrets Operator:** sync secrets into Kubernetes Secrets.
+    - **Secrets Store CSI provider:** mount secrets as volume files.
+- **Audit devices:** Log **every request and response** (with secret values hashed) — required for compliance and incident investigation.
 
 ### Interview Questions
 
@@ -2536,11 +5007,44 @@ HA cluster (3–5 nodes with integrated Raft storage across AZs), auto-unseal wi
 **Q6. Vault vs cloud secret managers (AWS Secrets Manager, Azure Key Vault, GCP Secret Manager)?** ⭐⭐
 Cloud managers: fully managed, IAM integrated, simple, cheap at small scale, rotation for native databases — ideal for single-cloud. Vault/OpenBao: multi-cloud and on-prem, dynamic secrets for many systems, PKI, transit encryption, rich policy/auth methods — but requires operating a critical system (or paying for HCP). Many orgs use cloud managers for cloud-native apps and Vault where advanced capabilities or hybrid environments demand it.
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| PKI | Public Key Infrastructure |
+| BSL | Business Source License |
+| API | Application Programming Interface |
+| KV | Key-Value |
+| DB | Database |
+| AWS / GCP | Amazon Web Services / Google Cloud Platform |
+| IAM | Identity and Access Management |
+| mTLS / TLS | Mutual Transport Layer Security / Transport Layer Security |
+| HMAC | Hash-based Message Authentication Code |
+| SSH | Secure Shell |
+| TOTP | Time-based One-Time Password |
+| OIDC / JWT | OpenID Connect / JSON Web Token |
+| CI | Continuous Integration |
+| LDAP | Lightweight Directory Access Protocol |
+| HCL | HashiCorp Configuration Language |
+| ACL | Access Control List |
+| TTL | Time To Live |
+| KMS | Key Management Service |
+| HSM | Hardware Security Module |
+| HA | High Availability |
+| AZ | Availability Zone |
+| DR | Disaster Recovery |
+| HCP | HashiCorp Cloud Platform |
+| CSI | Container Storage Interface |
+| ESO | External Secrets Operator |
+| PII | Personally Identifiable Information |
+| SPIFFE | Secure Production Identity Framework For Everyone |
+
 ---
 
 ## 66. Kubernetes Secrets Integration & Cloud Secret Stores (External Secrets Operator, Secrets Store CSI, Sealed Secrets, SOPS) ⭐⭐
 
 **What they are:**
+
 | Tool | How it works | Best for |
 |---|---|---|
 | **External Secrets Operator (ESO)** ★ | `ExternalSecret` CR references a key in an external store (AWS Secrets Manager, SSM, Vault, Azure Key Vault, GCP Secret Manager, 1Password...) via a `SecretStore`/`ClusterSecretStore`; the operator syncs it into a native Kubernetes Secret and refreshes periodically | GitOps-friendly, apps consume normal Secrets |
@@ -2548,6 +5052,26 @@ Cloud managers: fully managed, IAM integrated, simple, cheap at small scale, rot
 | **Sealed Secrets** (Bitnami) | Encrypt a Secret with the controller's public key (`kubeseal`) → commit `SealedSecret` to Git; only the in-cluster controller can decrypt | Simple GitOps without external store |
 | **SOPS** (CNCF) + age/KMS | Encrypts values in YAML/JSON files with KMS/age/PGP keys; decrypted by Flux, Argo CD plugins, Helm secrets, or CI | Encrypted config files in Git |
 | **Cloud secret stores** | AWS Secrets Manager/SSM Parameter Store, Azure Key Vault, GCP Secret Manager | Source of truth with rotation and IAM |
+
+**Key concepts**
+
+- **The core problem:** Kubernetes Secrets are only base64-encoded, and GitOps wants everything in Git — but plain secrets must **never** be committed.
+- **Two families of solutions:**
+    - **Reference external stores** (ESO, CSI driver): Git holds only a **pointer**; the value lives in a secret manager with rotation, audit and IAM.
+    - **Encrypt in Git** (Sealed Secrets, SOPS): the **encrypted value** lives in Git; it's decrypted inside the cluster or pipeline.
+- **External Secrets Operator:**
+    - `SecretStore` (per namespace) / `ClusterSecretStore` (cluster-wide) define **how to reach** a provider and authenticate (ideally workload identity — IRSA/Pod Identity).
+    - `ExternalSecret` defines **which keys** to fetch and the target Secret; `refreshInterval` picks up rotated values.
+    - Apps just read a normal Secret — no code changes.
+- **Secrets Store CSI Driver:**
+    - Secrets are fetched **at pod start** and mounted as files; they don't have to be stored in etcd at all.
+    - Rotation support depends on the provider; apps must re-read files.
+- **Sealed Secrets:** Simple and self-contained, but the controller's private key is critical — **back it up**, and re-sealing is needed per cluster.
+- **SOPS:** Encrypts only the **values** (keys stay readable for review) using **KMS** (cloud), **age** or **PGP** keys; works for any config file, not just Kubernetes.
+- **Consuming secrets in apps:**
+    - Env vars are simple but don't update without a restart and can leak in crash dumps; **mounted files** can be refreshed.
+    - Tools like **Reloader** restart pods when a Secret changes.
+- **Hardening:** Encrypt etcd at rest with KMS, tight RBAC on `secrets`, short TTLs and automatic rotation in the external store.
 
 ### Interview Questions
 
@@ -2566,16 +5090,58 @@ Use namespaced `SecretStore`s with credentials/roles scoped to that team's secre
 **Q5. Why is storing secrets in environment variables considered risky?** ⭐
 Env vars can leak through process listings, crash dumps, debug endpoints, logs (apps printing their environment), child processes inheriting them, and `kubectl describe`/inspect outputs. Mounted files with restricted permissions or fetching from a secret manager at runtime reduce exposure. Env vars are still common for convenience — at least avoid logging them and limit access.
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| ESO | External Secrets Operator |
+| CR | Custom Resource |
+| AWS / GCP | Amazon Web Services / Google Cloud Platform |
+| SSM | (AWS) Systems Manager |
+| CSI | Container Storage Interface |
+| K8s | Kubernetes |
+| CNCF | Cloud Native Computing Foundation |
+| SOPS | Secrets OPerationS |
+| KMS | Key Management Service |
+| YAML / JSON | YAML Ain't Markup Language / JavaScript Object Notation |
+| PGP | Pretty Good Privacy |
+| CI | Continuous Integration |
+| IAM | Identity and Access Management |
+| IRSA | IAM Roles for Service Accounts |
+| RBAC | Role-Based Access Control |
+| TTL | Time To Live |
+| TLS | Transport Layer Security |
+| CD | Continuous Delivery (or Deployment) |
+
 ---
 
 ## 67. Certificates (cert-manager, Let's Encrypt, ACM) ⭐
 
 **What it is:** Automated issuance and renewal of TLS certificates — expired certificates are a classic cause of outages.
 
-- **cert-manager (CNCF graduated):** Kubernetes controller issuing certificates from **Issuers/ClusterIssuers** (ACME/Let's Encrypt, Vault, private CAs, AWS Private CA, Venafi, self-signed) via `Certificate` CRDs, storing them in Secrets and renewing automatically before expiry; annotations on Ingress/Gateway create certificates automatically. Also trust-manager (distribute CA bundles) and csi-driver-spiffe.
-- **Let's Encrypt:** Free, automated public CA using the **ACME** protocol with challenges — **HTTP-01** (serve token at `/.well-known/acme-challenge/`), **DNS-01** (TXT record — required for wildcards), TLS-ALPN-01. Certificates are short-lived (90 days, with shorter lifetimes being introduced).
-- **AWS Certificate Manager (ACM):** Free public certificates for AWS-integrated services (ALB, CloudFront, API Gateway) with automatic renewal; private CA for internal PKI; exportable public certificates are now available for a fee.
-- **Industry trend:** CA/Browser Forum decided to reduce maximum public TLS certificate validity progressively to 47 days by 2029 — automation is mandatory.
+- **cert-manager (CNCF graduated):** The standard Kubernetes certificate controller.
+    - **Issuers** (namespaced) / **ClusterIssuers** (cluster-wide) define where certificates come from: ACME/Let's Encrypt, Vault, private CAs, AWS Private CA, Venafi, self-signed.
+    - A **`Certificate`** CRD requests a cert; cert-manager stores it in a Secret and **renews it automatically** before expiry (by default when ~2/3 of its lifetime has passed).
+    - Annotations on an Ingress or Gateway create certificates automatically.
+    - Companion projects: **trust-manager** (distribute CA bundles to namespaces) and **csi-driver-spiffe** (workload identity certificates).
+- **Let's Encrypt:** A free, automated **public CA** using the **ACME** protocol.
+    - You prove you control the domain with a **challenge**:
+        - **HTTP-01:** serve a token at `http://<domain>/.well-known/acme-challenge/` — simple, but needs public HTTP access.
+        - **DNS-01:** create a **TXT record** — works for internal hosts and is **required for wildcard** certificates; needs DNS API credentials.
+        - **TLS-ALPN-01:** answer on port 443 with a special certificate.
+    - Certificates are short-lived (90 days, with shorter lifetimes being introduced) — automation is the whole point. Watch rate limits.
+- **AWS Certificate Manager (ACM):**
+    - **Free public certificates** for AWS-integrated services (ALB, CloudFront, API Gateway) with automatic renewal (DNS validation recommended).
+    - **AWS Private CA** for internal PKI.
+    - Exportable public certificates are now available for a fee (for use outside AWS-managed services).
+- **Industry trend:** The CA/Browser Forum decided to reduce the maximum validity of public TLS certificates step by step to **47 days by 2029** — manual renewal is no longer realistic.
+
+**Key concepts**
+
+- **Chain of trust:** Server certificate ← intermediate CA ← root CA trusted by clients — always serve the **full chain**.
+- **Public vs private CAs:** Public CAs for internet-facing endpoints; private CAs (Vault PKI, AWS Private CA, mesh CAs) for internal mTLS, where clients must be configured to trust the private root.
+- **Monitoring:** Alert on certificates expiring within ~14–21 days (cert-manager metrics, blackbox exporter `probe_ssl_earliest_cert_expiry`) and on failed renewals.
+- **Keys:** Private keys live in Secrets/HSMs — restrict access, and rotate keys on renewal.
 
 ### Interview Questions
 
@@ -2594,16 +5160,57 @@ Use a private CA (Vault PKI, AWS Private CA, cert-manager CA issuer, or service 
 **Q5. Why does ACM require certificates for CloudFront in us-east-1?**
 CloudFront is a global service whose configuration is managed from us-east-1, so ACM certificates attached to distributions must be requested/imported in that region; regional services (ALB) need certificates in their own region.
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| TLS | Transport Layer Security |
+| CNCF | Cloud Native Computing Foundation |
+| ACME | Automatic Certificate Management Environment |
+| CA | Certificate Authority |
+| AWS | Amazon Web Services |
+| CRD | Custom Resource Definition |
+| SPIFFE | Secure Production Identity Framework For Everyone |
+| HTTP | Hypertext Transfer Protocol |
+| DNS | Domain Name System |
+| TXT | Text (DNS record type) |
+| API | Application Programming Interface |
+| ALPN | Application-Layer Protocol Negotiation |
+| ACM | AWS Certificate Manager |
+| ALB | Application Load Balancer |
+| PKI | Public Key Infrastructure |
+| mTLS | Mutual TLS |
+| HSM | Hardware Security Module |
+
 ---
 
 ## 68. Workload Identity (SPIFFE/SPIRE, IRSA/Pod Identity, GCP & Azure Workload Identity) ⭐
 
 **What it is:** Giving **workloads (not humans)** cryptographically verifiable identities so they can authenticate to other services and clouds without static secrets.
 
-- **SPIFFE** (Secure Production Identity Framework for Everyone, CNCF graduated): Standard for workload identity — **SPIFFE IDs** (`spiffe://trust-domain/ns/prod/sa/payments`) and **SVIDs** (X.509 certificates or JWTs) issued via the Workload API.
-- **SPIRE:** Reference implementation — server and node agents perform **attestation** (node attestation via cloud instance identity, workload attestation via Kubernetes pod info/Unix process) before issuing short-lived SVIDs; federation across trust domains. Service meshes use SPIFFE-compatible identities.
-- **Cloud workload identity for Kubernetes:** **AWS IRSA** (OIDC-based) and **EKS Pod Identity**; **GKE Workload Identity Federation** (KSA ↔ Google service account/principal); **Azure Workload Identity** (federated credentials with Entra ID).
-- **Workload identity federation** generally: exchange an external OIDC token (CI, other cloud, SPIFFE JWT) for cloud credentials.
+- **SPIFFE** (Secure Production Identity Framework For Everyone, CNCF graduated): An open **standard** for workload identity.
+    - **SPIFFE ID:** a URI naming a workload — `spiffe://trust-domain/ns/prod/sa/payments`.
+    - **SVID** (SPIFFE Verifiable Identity Document): the proof of that identity — an **X.509 certificate** (for mTLS) or a **JWT** (for HTTP APIs).
+    - Workloads get SVIDs from the local **Workload API** — no secrets baked into images or config.
+- **SPIRE** (SPIFFE Runtime Environment): The reference implementation.
+    - A **server** issues identities; **agents** on each node do **attestation** before handing out SVIDs.
+    - **Node attestation:** prove which machine this is (cloud instance identity documents, Kubernetes PSAT tokens).
+    - **Workload attestation:** prove which process/pod is asking (Kubernetes namespace and ServiceAccount, Unix UID, container image).
+    - Issues **short-lived** SVIDs and rotates them automatically; **federation** lets separate trust domains (companies, clusters) trust each other.
+    - Service meshes (Istio, Linkerd, Cilium) use SPIFFE-compatible identities for mTLS.
+- **Cloud workload identity for Kubernetes:** Pods get **cloud credentials** without static keys.
+    - **AWS IRSA:** the cluster's **OIDC provider** is trusted by IAM; a ServiceAccount annotated with a role ARN gets temporary credentials.
+    - **EKS Pod Identity:** the newer, simpler option — an agent on each node plus **associations** (ServiceAccount → IAM role) managed through the EKS API; no OIDC setup per cluster.
+    - **GKE Workload Identity Federation:** a Kubernetes ServiceAccount (KSA) maps to a Google service account or is granted IAM roles directly as a principal.
+    - **Azure Workload Identity:** federated credentials let a ServiceAccount token be exchanged for an **Entra ID** token.
+- **Workload identity federation in general:** Exchange an **external OIDC token** (from CI, another cloud, a SPIFFE JWT) for short-lived cloud credentials — the same pattern as keyless CI deployments.
+
+**Key concepts**
+
+- **Why it matters:** Static API keys leak, are shared, rarely rotated and say nothing about *who* is calling; workload identities are **short-lived, automatically rotated and tied to a specific workload**.
+- **Least privilege per workload:** One identity (ServiceAccount/role) per service, not one shared role per node — a compromised pod gets only its own permissions.
+- **Block node credentials:** Restrict pod access to the instance metadata service (IMDSv2 hop limit 1, or network policy) so pods can't borrow the node's IAM role.
+- **Zero trust:** Authenticate every call by workload identity (mTLS + authorization policies), instead of trusting the network location (VPN, IP ranges).
 
 ### Interview Questions
 
@@ -2622,6 +5229,36 @@ Use a common identity framework — SPIFFE/SPIRE with federation between trust d
 **Q5. IRSA vs EKS Pod Identity — quick comparison?** ⭐
 Both give pods IAM roles. IRSA uses each cluster's OIDC provider in IAM trust policies (one trust entry per cluster — cumbersome across many clusters, IAM OIDC provider limits). Pod Identity uses an EKS agent and association API; roles trust the EKS service principal so the same role works across clusters without trust policy edits, and it supports session tags. Prefer Pod Identity for new EKS setups.
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| SPIFFE | Secure Production Identity Framework For Everyone |
+| SPIRE | SPIFFE Runtime Environment |
+| CNCF | Cloud Native Computing Foundation |
+| ID | Identifier |
+| URI | Uniform Resource Identifier |
+| SVID | SPIFFE Verifiable Identity Document |
+| mTLS | Mutual Transport Layer Security |
+| JWT | JSON Web Token |
+| HTTP | Hypertext Transfer Protocol |
+| API | Application Programming Interface |
+| PSAT | Projected Service Account Token |
+| UID | User Identifier |
+| AWS | Amazon Web Services |
+| IRSA | IAM Roles for Service Accounts |
+| IAM | Identity and Access Management |
+| OIDC | OpenID Connect |
+| ARN | Amazon Resource Name |
+| EKS / GKE | Elastic Kubernetes Service / Google Kubernetes Engine |
+| KSA | Kubernetes Service Account |
+| CI | Continuous Integration |
+| IMDSv2 | Instance Metadata Service version 2 |
+| VPN | Virtual Private Network |
+| IP | Internet Protocol |
+| SDK | Software Development Kit |
+| GCP | Google Cloud Platform |
+
 ---
 
 # STAGE 11 — POLICY AS CODE & GOVERNANCE
@@ -2634,12 +5271,34 @@ Both give pods IAM roles. IRSA uses each cluster's OIDC provider in IAM trust po
 
 **Tools**
 
-- **OPA (Open Policy Agent, CNCF graduated):** General-purpose policy engine using the **Rego** language; evaluates JSON input → decisions. Used for Kubernetes, Terraform plans, API authorization, CI.
-- **Gatekeeper:** OPA-based Kubernetes admission controller with `ConstraintTemplates` (Rego) and `Constraints` (parameters), audit of existing resources, mutation.
-- **Kyverno (CNCF):** Kubernetes-native policy engine with policies written in **YAML** (plus CEL) — validate, **mutate**, **generate** (e.g. create default NetworkPolicy per namespace), **verifyImages** (cosign signatures/attestations), cleanup policies; Kyverno CLI for CI; policy reports.
-- **Conftest:** Runs OPA/Rego policies against structured config files (Kubernetes YAML, Terraform plan JSON, Dockerfiles) in CI.
-- **ValidatingAdmissionPolicy (VAP, GA in Kubernetes 1.30):** Built-in, in-process validation using **CEL** expressions — no webhook to run; MutatingAdmissionPolicy is following.
-- **Typical policies:** No `:latest` tags, required labels (owner, cost-center), required resource requests/limits, only signed images from approved registries, no privileged pods/hostPath, required probes, restrict LoadBalancer services, enforce Ingress hostnames.
+- **OPA (Open Policy Agent, CNCF graduated):** A general-purpose policy engine.
+    - Policies are written in **Rego**; OPA takes **JSON input** (a request, a manifest, a Terraform plan) and returns a **decision** (allow/deny + reasons).
+    - Used for Kubernetes admission, Terraform plans, API authorization (microservices ask OPA "may user X do Y?"), CI checks.
+- **Gatekeeper:** OPA as a Kubernetes **admission controller**.
+    - **ConstraintTemplates** hold the Rego logic; **Constraints** apply it with parameters (e.g. "these labels are required in these namespaces").
+    - **Audit** reports existing resources that violate policies; supports mutation too.
+- **Kyverno (CNCF):** A Kubernetes-native policy engine — policies are plain **YAML** (plus CEL), no new language.
+    - **Validate** (block or warn), **mutate** (add defaults, labels, security settings), **generate** (create a default-deny NetworkPolicy in every new namespace).
+    - **verifyImages:** check cosign signatures and attestations before admitting images.
+    - **Cleanup policies** (delete stale resources), **PolicyExceptions**, **policy reports**; the Kyverno CLI tests policies in CI.
+- **Conftest:** Runs OPA/Rego policies against **structured files** in CI — Kubernetes YAML, Terraform plan JSON, Dockerfiles, CI configs.
+- **ValidatingAdmissionPolicy (VAP, GA in Kubernetes 1.30):** Built-in validation using **CEL** expressions, evaluated **inside the API server** — no webhook to run or keep available. **MutatingAdmissionPolicy** is following for mutations.
+
+**Key concepts**
+
+- **Where to enforce:**
+    - **Shift-left in CI** (Conftest, Kyverno CLI, Checkov) — fast feedback in the PR.
+    - **Admission control** in the cluster — the final gate, catches anything applied outside CI.
+    - **Audit/background scans** — find existing violations.
+- **Enforcement modes:** Start in **audit/warn** mode to measure impact, fix violations, then switch to **enforce** — avoids breaking teams overnight.
+- **Exceptions:** Documented, time-limited exceptions (Kyverno PolicyExceptions, Gatekeeper exemptions) for legitimate cases — don't weaken the policy for everyone.
+- **Test policies like code:** Unit tests with sample good/bad inputs, version them in Git, roll out through environments.
+- **Webhook availability:** Admission webhooks that are down can block deployments (`failurePolicy: Fail`) or let everything through (`Ignore`) — run them highly available and exclude system namespaces.
+- **Typical policies:**
+    - No `:latest` image tags; only **signed images** from **approved registries**.
+    - Required labels (`owner`, `cost-center`), required resource **requests/limits** and **probes**.
+    - No privileged pods, hostPath or host networking.
+    - Restrict `LoadBalancer` Services and enforce allowed Ingress hostnames.
 
 ### Interview Questions
 
@@ -2679,17 +5338,53 @@ spec:
                   limits: { memory: "?*" }
 ```
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| CI | Continuous Integration |
+| OPA | Open Policy Agent |
+| CNCF | Cloud Native Computing Foundation |
+| JSON | JavaScript Object Notation |
+| API | Application Programming Interface |
+| YAML | YAML Ain't Markup Language |
+| CEL | Common Expression Language |
+| CLI | Command-Line Interface |
+| VAP | ValidatingAdmissionPolicy |
+| GA | Generally Available |
+| PR | Pull Request |
+| CPU | Central Processing Unit |
+| PDB | PodDisruptionBudget |
+
 ---
 
 ## 70. Compliance (CIS Benchmarks, kube-bench, Audit Logging, SOC 2/ISO Evidence Automation)
 
 **What it is:** Demonstrating that systems meet security standards and regulatory/contractual requirements — continuously, with automated evidence.
 
-- **CIS Benchmarks:** Consensus security configuration guides for OSes, Docker, Kubernetes, cloud providers.
-- **kube-bench (Aqua):** Checks Kubernetes nodes/control plane against the CIS Kubernetes Benchmark (managed services have their own variants — e.g. CIS EKS benchmark). Related: kube-hunter (deprecated), Trivy Kubernetes compliance scans (NSA/CISA, CIS), Kubescape (frameworks like NSA, MITRE).
-- **Audit logging:** Kubernetes API audit logs (who did what — policy levels Metadata/Request/RequestResponse), cloud audit logs (CloudTrail, GCP Cloud Audit Logs, Azure Activity Log), Git and CI audit logs, centralized in a SIEM with retention.
-- **Compliance frameworks:** **SOC 2** (Trust Services Criteria — security, availability, confidentiality...), **ISO 27001** (ISMS), PCI DSS, HIPAA, GDPR, FedRAMP.
-- **Evidence automation:** Platforms like **Vanta, Drata, Secureframe** continuously collect evidence (MFA enabled, encryption, access reviews, background checks, change management via PR history) via integrations; cloud-native: AWS Audit Manager, Security Hub standards, Azure Policy regulatory compliance; **compliance as code** (InSpec, OPA policies) and immutable logs.
+- **CIS Benchmarks:** Consensus-based **secure configuration guides** from the Center for Internet Security for operating systems, Docker, Kubernetes and cloud providers (e.g. "disable anonymous auth on the kubelet", "enable CloudTrail in all regions").
+- **Kubernetes benchmark tools:**
+    - **kube-bench (Aqua):** checks nodes and control plane against the **CIS Kubernetes Benchmark**; managed services have their own variants (CIS EKS/GKE/AKS benchmarks) since you can't access their control planes.
+    - **Trivy** Kubernetes compliance scans (CIS, NSA/CISA hardening guide) and **Kubescape** (NSA, MITRE ATT&CK frameworks); kube-hunter is deprecated.
+- **Audit logging:** A reliable record of **who did what, when**.
+    - **Kubernetes API audit logs** with policy levels: `Metadata` (who/what/when), `Request` (+ request body), `RequestResponse` (+ response).
+    - **Cloud audit logs:** AWS CloudTrail, GCP Cloud Audit Logs, Azure Activity Log.
+    - **Git and CI audit logs** (who merged, who approved, who deployed).
+    - Centralize in a **SIEM**, make logs tamper-resistant (separate account, object lock) and keep them for the required retention period.
+- **Compliance frameworks:**
+    - **SOC 2:** an audit report against the **Trust Services Criteria** — security, availability, processing integrity, confidentiality, privacy. Type I = controls designed at a point in time; Type II = controls working over a period (usually 6–12 months).
+    - **ISO 27001:** certification of an **ISMS** (information security management system) with risk management and controls.
+    - **PCI DSS** (card payments), **HIPAA** (US health data), **GDPR** (EU personal data), **FedRAMP** (US government cloud).
+- **Evidence automation:**
+    - Platforms like **Vanta, Drata, Secureframe** connect to cloud, Git, HR and identity systems and **continuously collect evidence** — MFA enabled, encryption on, access reviews done, background checks, change management through PR history.
+    - Cloud-native options: **AWS Audit Manager**, **Security Hub** standards, **Azure Policy** regulatory compliance.
+    - **Compliance as code:** InSpec, OPA policies and IaC scanning turn controls into automated tests; immutable logs prove history.
+
+**Key concepts**
+
+- **DevOps practices are compliance evidence:** PR reviews (change approval), CI/CD logs (traceable deployments), IaC (documented configuration), RBAC and SSO (access control) — automation makes audits much easier.
+- **Separation of duties:** Enforce through branch protection, CODEOWNERS and protected environments rather than manual sign-offs.
+- **Continuous, not annual:** Monitor controls all the time and fix drift immediately, instead of scrambling before the audit.
 
 ### Interview Questions
 
@@ -2708,6 +5403,36 @@ Require PR approvals from someone other than the author (branch protection), pro
 **Q5. What is "compliance as code"?**
 Expressing compliance controls as automated, version-controlled checks — Chef InSpec profiles, OPA/Kyverno policies, Config rules, Security Hub standards, Checkov policies mapped to frameworks — run continuously in CI and against live environments, generating machine-readable results that map to control requirements. Gives continuous assurance and reproducible audit evidence.
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| CIS | Center for Internet Security |
+| EKS / GKE / AKS | Elastic Kubernetes Service / Google Kubernetes Engine / Azure Kubernetes Service |
+| NSA | (US) National Security Agency |
+| CISA | Cybersecurity and Infrastructure Security Agency |
+| MITRE ATT&CK | MITRE Adversarial Tactics, Techniques and Common Knowledge |
+| API | Application Programming Interface |
+| AWS / GCP | Amazon Web Services / Google Cloud Platform |
+| CI / CD | Continuous Integration / Continuous Delivery (or Deployment) |
+| SIEM | Security Information and Event Management |
+| SOC 2 | System and Organization Controls 2 |
+| ISO | International Organization for Standardization |
+| ISMS | Information Security Management System |
+| PCI DSS | Payment Card Industry Data Security Standard |
+| HIPAA | Health Insurance Portability and Accountability Act |
+| GDPR | General Data Protection Regulation |
+| FedRAMP | Federal Risk and Authorization Management Program |
+| US / EU | United States / European Union |
+| MFA | Multi-Factor Authentication |
+| PR | Pull Request |
+| HR | Human Resources |
+| OPA | Open Policy Agent |
+| IaC | Infrastructure as Code |
+| RBAC | Role-Based Access Control |
+| SSO | Single Sign-On |
+| OS | Operating System |
+
 ---
 
 # STAGE 12 — OBSERVABILITY
@@ -2720,16 +5445,29 @@ Expressing compliance controls as automated, version-controlled checks — Chef 
 
 **Key concepts**
 
-- **Telemetry signals:** **Metrics** (numeric aggregates over time — cheap, alerting), **logs** (discrete events — detail), **traces** (request path across services — latency attribution), plus **profiles** (code-level resource usage) and events.
-- **Four golden signals (Google SRE):** **Latency**, **Traffic**, **Errors**, **Saturation**.
-- **RED method (request-driven services):** **R**ate, **E**rrors, **D**uration.
-- **USE method (resources):** **U**tilization, **S**aturation, **E**rrors — for CPU, memory, disks, network, pools.
-- **Cardinality:** Number of unique label combinations per metric (e.g. `user_id` as a label creates millions of series) → memory/cost explosion in Prometheus/Datadog. Keep high-cardinality data in logs/traces, not metric labels.
-- **Sampling:** **Head sampling** (decide at trace start — cheap, may miss rare errors) vs **tail sampling** (decide after trace completes — keep all errors/slow traces; needs buffering in collectors).
-- **Correlation:** Shared trace IDs in logs, consistent resource attributes (`service.name`, `deployment.environment`, `k8s.pod.name`) to jump between signals.
-- **Exemplars:** Trace IDs attached to metric data points (e.g. a slow request in a latency histogram bucket) → click from a metric spike to an example trace.
-- **Synthetic monitoring vs RUM:** **Synthetics** run scripted checks (uptime, API flows, browser journeys) from probes on a schedule — proactive, consistent, catches outages with no traffic; **RUM (Real User Monitoring)** measures actual users' experience in browsers/mobile (Core Web Vitals, errors, geography) — real but needs traffic.
-- **Histograms vs averages**, percentiles, alerting on symptoms.
+- **Telemetry signals:**
+    - **Metrics:** numbers aggregated over time (request rate, CPU) — cheap to store and query, ideal for **alerting** and dashboards, but lose individual detail.
+    - **Logs:** discrete events with detail (errors, audit entries) — rich context, but expensive at high volume; prefer **structured (JSON)** logs.
+    - **Traces:** the path of one request across services, made of **spans** — show **where time is spent** and which service failed.
+    - **Profiles:** which **code** uses CPU/memory (continuous profiling); plus **events** (deploys, config changes) to correlate with incidents.
+- **Four golden signals (Google SRE):**
+    - **Latency** (time to serve — track successful and failed requests separately), **Traffic** (demand, e.g. RPS), **Errors** (failure rate), **Saturation** (how full the most constrained resource is).
+- **RED method** (for request-driven services): **Rate**, **Errors**, **Duration** — one dashboard row per service.
+- **USE method** (for resources): **Utilization**, **Saturation**, **Errors** — for CPU, memory, disks, network, connection/thread pools.
+- **Cardinality:** The number of unique **label combinations** for a metric.
+    - A label like `user_id` or `request_id` creates millions of time series → memory and cost explosions in Prometheus/Datadog.
+    - Keep high-cardinality details in **logs and traces**, and use bounded labels (status code, route template, region) for metrics.
+- **Sampling:** Keep only part of the traces to control cost.
+    - **Head sampling:** decide at the **start** of a trace (e.g. keep 10%) — cheap and simple, but may drop the rare error you need.
+    - **Tail sampling:** decide **after** the trace finishes — keep all errors and slow traces, sample the rest; needs buffering in a collector tier.
+- **Correlation:** Move between signals for the same request or service.
+    - Put the **trace ID** in every log line; use consistent resource attributes (`service.name`, `deployment.environment`, `k8s.pod.name`).
+- **Exemplars:** **Trace IDs attached to metric data points** — click a spike in a latency histogram and open an example slow trace.
+- **Synthetic monitoring vs RUM:**
+    - **Synthetics:** scripted checks (uptime pings, API flows, browser journeys) run on a schedule from many locations — proactive, consistent, catches outages even with **no traffic** (at night).
+    - **RUM (Real User Monitoring):** measures **real users'** experience in browsers and mobile apps — Core Web Vitals, JS errors, slow regions/devices; needs real traffic.
+- **Histograms and percentiles over averages:** Averages hide the slow tail; use histograms to compute **p95/p99** latency.
+- **Alert on symptoms, not causes:** Page on user-visible problems (error rate, latency, SLO burn), not on every high CPU reading — causes go on dashboards for diagnosis.
 
 ### Interview Questions
 
@@ -2751,19 +5489,62 @@ Exemplars attach a sample trace ID (and labels) to specific metric observations,
 **Q6. Synthetic monitoring vs RUM — do you need both?** ⭐
 Yes, they complement each other. Synthetics detect outages and regressions proactively 24/7, even without traffic (e.g. at night or for new regions), and give consistent baselines for SLAs. RUM shows actual user experience across devices, networks and geographies — catching problems synthetics don't simulate (slow 3G, specific browsers, third-party script issues). Synthetics for availability alerting, RUM for experience optimization.
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| CPU | Central Processing Unit |
+| JSON | JavaScript Object Notation |
+| SRE | Site Reliability Engineering |
+| RPS | Requests Per Second |
+| RED | Rate, Errors, Duration |
+| USE | Utilization, Saturation, Errors |
+| ID | Identifier |
+| RUM | Real User Monitoring |
+| JS | JavaScript |
+| p95 / p99 | 95th / 99th percentile |
+| SLO / SLA | Service Level Objective / Service Level Agreement |
+| API | Application Programming Interface |
+| OTel | OpenTelemetry |
+| URL | Uniform Resource Locator |
+| SaaS | Software as a Service |
+
 ---
 
 ## 72. OpenTelemetry (OTel) ⭐⭐
 
-**What it is:** The CNCF standard (second most active CNCF project after Kubernetes) for **vendor-neutral instrumentation** — APIs, SDKs, auto-instrumentation agents, the **Collector**, and the **OTLP** protocol for traces, metrics, logs (and profiles emerging).
+**What it is:** The CNCF standard (the second most active CNCF project after Kubernetes) for **vendor-neutral instrumentation** — APIs, SDKs, auto-instrumentation agents, the **Collector**, and the **OTLP** protocol for traces, metrics and logs (with profiles emerging).
 
 **Components**
 
-- **API & SDKs** per language (Java, Python, Go, JS, .NET...), **auto-instrumentation** (Java agent, Python/Node instrumentation, Kubernetes OTel Operator injection, eBPF-based zero-code instrumentation).
-- **Semantic conventions:** Standard attribute names (`http.request.method`, `db.system`, `service.name`, `k8s.pod.name`, and **GenAI conventions** for LLM calls).
-- **Context propagation:** W3C Trace Context (`traceparent` header) and Baggage across services and messaging.
-- **OTel Collector:** Pipeline of **receivers** (OTLP, Prometheus, Jaeger, filelog, k8s events) → **processors** (batch, memory_limiter, attributes/redaction, k8sattributes, tail_sampling, filter) → **exporters** (OTLP to any backend, Prometheus remote write, Loki, Datadog, X-Ray...). Deployed as **agent** (DaemonSet/sidecar) and/or **gateway** (central deployment). Distributions: contrib, AWS ADOT, Grafana Alloy, vendor distros.
-- **OTLP:** gRPC/HTTP protocol for telemetry.
+- **API & SDKs** per language (Java, Python, Go, JS, .NET...):
+    - The **API** is what code calls to create spans and metrics; the **SDK** decides sampling, batching and where to export.
+    - Libraries can instrument against the API without forcing a vendor on users.
+- **Auto-instrumentation (zero-code):**
+    - Java agent, Python/Node.js instrumentation packages, .NET auto-instrumentation.
+    - The **Kubernetes OTel Operator** injects instrumentation into pods via an annotation.
+    - **eBPF-based** instrumentation captures HTTP/gRPC calls without touching code.
+    - Covers common frameworks (HTTP servers/clients, DB drivers, messaging); add **manual spans** for business logic.
+- **Semantic conventions:** Standard attribute names so every backend understands the data.
+    - `http.request.method`, `http.response.status_code`, `db.system`, `service.name`, `k8s.pod.name`.
+    - **GenAI conventions** for LLM calls (model, token counts, latency).
+- **Context propagation:** Pass trace context between services.
+    - **W3C Trace Context** (`traceparent` header with trace ID + span ID) and **Baggage** (extra key-values).
+    - For messaging (Kafka, SQS) the context goes into message headers/attributes; batch consumers often use **span links**.
+- **OTel Collector:** A vendor-neutral telemetry pipeline.
+    - **Receivers:** OTLP, Prometheus scraping, Jaeger, filelog (container logs), Kubernetes events.
+    - **Processors:** `batch`, `memory_limiter` (protect the collector), attributes/**redaction** (remove PII), `k8sattributes` (add pod/namespace metadata), `tail_sampling`, `filter`.
+    - **Exporters:** OTLP to any backend, Prometheus remote write, Loki, Datadog, X-Ray and more.
+    - **Deployment patterns:** **agent** (DaemonSet or sidecar, close to apps) and/or **gateway** (central deployment for sampling, routing and auth).
+    - **Distributions:** contrib (all components), AWS **ADOT**, **Grafana Alloy**, vendor distributions.
+- **OTLP:** The OpenTelemetry protocol (over gRPC or HTTP) for sending all signal types.
+
+**Key concepts**
+
+- **Instrument once, choose backends freely:** Switch or add vendors (Jaeger, Tempo, Datadog, Honeycomb) by changing Collector config, not code — avoids lock-in.
+- **Resource attributes:** Describe the source of telemetry (`service.name`, `service.version`, `deployment.environment`, cloud and Kubernetes attributes) — set them consistently everywhere.
+- **Signal maturity:** Traces and metrics are stable in most languages; logs are stable in many; profiles are newer.
+- **Cost control:** Sampling, filtering and dropping noisy attributes in the Collector before data reaches a paid backend.
 
 ### Interview Questions
 
@@ -2785,6 +5566,30 @@ In the Collector: tail sampling (keep errors/slow, sample normal), filter noisy 
 **Q6. How do you protect sensitive data in telemetry?**
 Avoid capturing request bodies/PII in instrumentation by default; use Collector processors (`attributes`, `redaction`, `transform`) to hash/remove sensitive attributes (emails, tokens, card numbers) centrally; scrub logs; restrict access to telemetry backends; and define data retention policies.
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| CNCF | Cloud Native Computing Foundation |
+| API | Application Programming Interface |
+| SDK | Software Development Kit |
+| OTLP | OpenTelemetry Protocol |
+| OTel | OpenTelemetry |
+| JS | JavaScript |
+| .NET | Microsoft .NET platform |
+| eBPF | extended Berkeley Packet Filter |
+| HTTP | Hypertext Transfer Protocol |
+| gRPC | gRPC Remote Procedure Call |
+| DB | Database |
+| GenAI / LLM | Generative AI / Large Language Model |
+| W3C | World Wide Web Consortium |
+| ID | Identifier |
+| SQS | Simple Queue Service |
+| PII | Personally Identifiable Information |
+| AWS | Amazon Web Services |
+| ADOT | AWS Distro for OpenTelemetry |
+| APM | Application Performance Monitoring |
+
 ---
 
 ## 73. Prometheus (& Thanos/Mimir/VictoriaMetrics, Alertmanager) ⭐⭐⭐
@@ -2793,14 +5598,39 @@ Avoid capturing request bodies/PII in instrumentation by default; use Collector 
 
 **Key concepts**
 
-- **Pull model:** Prometheus **scrapes** HTTP `/metrics` endpoints at intervals; **service discovery** (Kubernetes, EC2, Consul); Pushgateway only for short-lived batch jobs.
-- **Data model:** Metric name + labels → time series. **Metric types:** Counter (monotonic — use `rate()`), Gauge (up/down), Histogram (buckets — compute quantiles server-side with `histogram_quantile`, aggregatable; native histograms newer), Summary (client-side quantiles — not aggregatable).
-- **PromQL:** `rate(http_requests_total{status=~"5.."}[5m])`, `sum by (service)`, `histogram_quantile(0.99, sum by (le) (rate(http_request_duration_seconds_bucket[5m])))`.
-- **Recording rules** (precompute expensive queries) and **alerting rules** (`expr`, `for:` duration, labels, annotations).
-- **Alertmanager:** Receives alerts → **grouping**, **deduplication**, **inhibition** (suppress dependent alerts), **silences**, routing tree to receivers (PagerDuty, Slack, email, webhooks).
-- **Exporters:** node-exporter (hosts), kube-state-metrics (Kubernetes object state), cAdvisor (containers via kubelet), blackbox-exporter (probes), database exporters.
-- **kube-prometheus-stack / Prometheus Operator:** `ServiceMonitor`/`PodMonitor`/`PrometheusRule` CRDs.
-- **Limitations & scaling:** Single-node local TSDB with limited retention; scale out and long-term storage with **Thanos** (sidecar + object storage, global query, downsampling), **Grafana Mimir** (horizontally scalable, multi-tenant, remote write), **Cortex**, **VictoriaMetrics** (efficient storage, PromQL-compatible MetricsQL); managed: Amazon Managed Prometheus, Grafana Cloud, Google Managed Prometheus. **Remote write**, agent mode, federation.
+- **Pull model:**
+    - Prometheus **scrapes** each target's HTTP `/metrics` endpoint every N seconds (e.g. 15–30 s).
+    - Targets are found with **service discovery** (Kubernetes pods/services, EC2, Consul) — no manual lists.
+    - The `up` metric shows whether each scrape succeeded — a free health check.
+    - **Pushgateway** is only for short-lived batch jobs that finish before they can be scraped.
+- **Data model:** A **time series** = metric name + set of **labels** (`http_requests_total{service="api", status="500"}`) + timestamped values.
+- **Metric types:**
+    - **Counter:** only goes up (resets on restart) — e.g. total requests. Always query with **`rate()`**/`increase()`, never the raw value.
+    - **Gauge:** goes up and down — memory in use, queue length, temperature.
+    - **Histogram:** counts observations in **buckets** (`le="0.5"`) — compute percentiles server-side with `histogram_quantile`, and they **aggregate** across instances. Newer **native histograms** have automatic, finer buckets.
+    - **Summary:** percentiles computed in the client — cheap to query but **can't be aggregated** across instances; prefer histograms.
+- **PromQL** (the query language):
+    - Error rate: `rate(http_requests_total{status=~"5.."}[5m])`.
+    - Aggregate: `sum by (service) (...)`.
+    - p99 latency: `histogram_quantile(0.99, sum by (le) (rate(http_request_duration_seconds_bucket[5m])))`.
+- **Rules:**
+    - **Recording rules** precompute expensive queries into new series — faster dashboards and alerts.
+    - **Alerting rules:** an `expr`, a **`for:`** duration (must stay true that long — avoids flapping), labels (severity, team) and annotations (summary, runbook link).
+- **Alertmanager:** Handles alerts sent by Prometheus.
+    - **Grouping:** many similar alerts → one notification.
+    - **Deduplication:** identical alerts from HA Prometheus pairs sent once.
+    - **Inhibition:** suppress dependent alerts (e.g. silence "service down" alerts while "cluster unreachable" fires).
+    - **Silences** for maintenance; a **routing tree** sends alerts to receivers (PagerDuty, Slack, email, webhooks) by labels.
+- **Exporters** (expose metrics for things you can't instrument directly):
+    - **node-exporter** (host CPU, memory, disk, network), **kube-state-metrics** (state of Kubernetes objects — desired vs available replicas, pod phases), **cAdvisor** (container resource usage, via the kubelet), **blackbox-exporter** (HTTP/TCP/ICMP/TLS probes from outside), database exporters (Postgres, MySQL, Redis).
+- **kube-prometheus-stack / Prometheus Operator:** Helm chart bundling Prometheus, Alertmanager, Grafana, exporters and default dashboards/alerts; configured with CRDs — **`ServiceMonitor`/`PodMonitor`** (what to scrape) and **`PrometheusRule`** (rules).
+- **Limitations & scaling:**
+    - One Prometheus server = **single node**, local TSDB, limited retention (days to weeks), no built-in HA or global view.
+    - **Thanos:** sidecar uploads blocks to **object storage**; global query across clusters, downsampling, long retention.
+    - **Grafana Mimir** (and its predecessor **Cortex**): horizontally scalable, multi-tenant long-term storage fed by **remote write**.
+    - **VictoriaMetrics:** very efficient storage, PromQL-compatible **MetricsQL**.
+    - Managed: Amazon Managed Prometheus, Grafana Cloud, Google Managed Prometheus.
+    - **Agent mode** (scrape and remote-write only) and **federation** (one Prometheus scraping aggregated series from others).
 
 ### Interview Questions
 
@@ -2822,22 +5652,62 @@ Run Prometheus (or agent mode) per cluster, shard scraping if needed, and **remo
 **Q6. What is the `for` clause in an alerting rule?** ⭐
 The condition must be continuously true for that duration before the alert fires (pending → firing), filtering out brief spikes and reducing flapping. Too long delays detection; too short creates noise. SLO burn-rate alerts use multiple windows instead.
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| CNCF | Cloud Native Computing Foundation |
+| HTTP | Hypertext Transfer Protocol |
+| EC2 | Elastic Compute Cloud |
+| PromQL | Prometheus Query Language |
+| p99 | 99th percentile |
+| HA | High Availability |
+| CPU | Central Processing Unit |
+| TCP | Transmission Control Protocol |
+| ICMP | Internet Control Message Protocol |
+| TLS | Transport Layer Security |
+| CRD | Custom Resource Definition |
+| TSDB | Time-Series Database |
+| MetricsQL | VictoriaMetrics' query language |
+| SLO | Service Level Objective |
+| OTLP | OpenTelemetry Protocol |
+| NAT | Network Address Translation |
+
 ---
 
 ## 74. Logging (Loki, ELK/EFK, Fluentd/Fluent Bit, Vector, Splunk, Datadog Logs) ⭐⭐
 
 **What it is:** Collecting, shipping, storing and querying logs from applications and infrastructure.
 
-**Pipeline:** Application writes **structured JSON logs to stdout** → node agent collects container log files → parse/enrich (Kubernetes metadata) → route/filter → backend storage and indexing → query/visualize/alert.
+**Pipeline**
+
+- Apps write **structured JSON logs to stdout/stderr** (not to files inside the container).
+- The container runtime saves them on the node; a **node agent** (DaemonSet) tails those files.
+- The agent **parses and enriches** them (adds pod, namespace, labels), **filters/routes** them (drop debug noise, send audit logs elsewhere).
+- A **backend** stores and indexes them; people **query, visualize and alert** on them.
 
 **Tools**
 
-- **Collectors/shippers:** **Fluent Bit** (lightweight C agent, CNCF — most common DaemonSet), **Fluentd** (Ruby, plugin-rich aggregator), **Vector** (Rust, high-performance, transforms with VRL, by Datadog), OTel Collector filelog receiver, Grafana Alloy, Logstash (heavy, ELK).
+- **Collectors / shippers:**
+    - **Fluent Bit** (CNCF, written in C): lightweight and fast — the most common Kubernetes DaemonSet.
+    - **Fluentd** (Ruby): plugin-rich, often used as a central **aggregator**.
+    - **Vector** (Rust, by Datadog): high-performance, powerful transforms with **VRL**.
+    - **OTel Collector** (filelog receiver) and **Grafana Alloy** — one agent for logs, metrics and traces.
+    - **Logstash:** the heavier, JVM-based processor from the ELK stack.
 - **Backends:**
-    - **ELK/EFK:** **Elasticsearch/OpenSearch** (full-text indexing, powerful search, expensive at scale) + Logstash/Fluentd + **Kibana/OpenSearch Dashboards**.
-    - **Grafana Loki:** Indexes only **labels** (not full text), stores compressed chunks in object storage — much cheaper; queried with **LogQL**; pairs with Grafana.
-    - **Commercial:** **Splunk** (powerful SPL search, enterprise/security, costly), **Datadog Logs** (indexing vs archiving, log pipelines, Flex Logs), Elastic Cloud, New Relic, Sumo Logic, CloudWatch Logs.
-- **Practices:** Structured logging, log levels, correlation/trace IDs, sampling debug logs, PII redaction, retention tiers (hot/warm/cold/archive), log-based metrics.
+    - **ELK/EFK:** **Elasticsearch/OpenSearch** (indexes the full text — powerful search, but costly at scale) + Logstash/Fluentd + **Kibana / OpenSearch Dashboards**.
+    - **Grafana Loki:** indexes only **labels** (not the full text) and stores compressed chunks in **object storage** — far cheaper; queried with **LogQL** (filter by labels, then grep-like search); pairs with Grafana.
+    - **Commercial:** **Splunk** (powerful SPL search, strong in security/enterprise, expensive), **Datadog Logs** (index only what you need, archive the rest, log pipelines, Flex Logs), Elastic Cloud, New Relic, Sumo Logic, **CloudWatch Logs**.
+
+**Practices**
+
+- **Structured logging:** JSON with consistent fields (`timestamp`, `level`, `service`, `message`, `trace_id`) — searchable without fragile regex parsing.
+- **Log levels:** ERROR, WARN, INFO, DEBUG — keep DEBUG off in production by default, or sample it.
+- **Correlation:** Include **trace IDs** and request IDs so you can jump from a log line to the full trace.
+- **PII redaction:** Never log passwords, tokens or personal data; mask in the app and again in the pipeline.
+- **Retention tiers:** **Hot** (fast, recent, expensive) → **warm** → **cold/archive** (cheap object storage) — keep only what you need for the required time.
+- **Log-based metrics:** Turn frequent log patterns into metrics, then drop the raw logs to save cost.
+- **Volume control:** Logging is often a top observability cost — drop noisy health-check logs, rate-limit chatty services.
 
 ### Interview Questions
 
@@ -2856,18 +5726,51 @@ Identify top sources by volume (per service/namespace), lower verbosity (debug l
 **Q5. How are container logs collected in Kubernetes?** ⭐⭐
 Containers write to stdout/stderr; the container runtime writes them to files on the node (`/var/log/pods/...`, symlinked in `/var/log/containers`); kubelet handles rotation; a DaemonSet log agent (Fluent Bit) tails those files, parses (CRI format, JSON), enriches with Kubernetes metadata from the API (pod labels, namespace), and ships to the backend. Logs written to files inside containers are lost unless collected via sidecars or volumes — prefer stdout.
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| JSON | JavaScript Object Notation |
+| CNCF | Cloud Native Computing Foundation |
+| VRL | Vector Remap Language |
+| OTel | OpenTelemetry |
+| JVM | Java Virtual Machine |
+| ELK / EFK | Elasticsearch + Logstash + Kibana / Elasticsearch + Fluentd (or Fluent Bit) + Kibana |
+| LogQL | Loki Query Language |
+| SPL | Search Processing Language (Splunk) |
+| ID | Identifier |
+| PII | Personally Identifiable Information |
+| CRI | Container Runtime Interface |
+| API | Application Programming Interface |
+
 ---
 
 ## 75. Distributed Tracing Backends (Jaeger, Grafana Tempo, Zipkin, Datadog APM, X-Ray, Honeycomb) ⭐
 
 **What it is:** Storing and visualizing **traces** — the path of a request across services as a tree of **spans** (operation name, start/end time, attributes, status, events, links, parent).
 
+**Key concepts**
+
+- **Trace and spans:**
+    - A **trace** = one request's whole journey, identified by a **trace ID**.
+    - A **span** = one operation in it (an HTTP call, a DB query) with timing and attributes; spans have **parent-child** relationships, forming a tree.
+    - **Span events** (timestamped notes, e.g. an exception) and **span links** (connect related traces, e.g. a batch consumer to the producers).
+- **What traces answer:** Which service is slow? Where did the error start? What is the critical path? Which downstream call is retried?
+- **Instrumentation:** Use **OpenTelemetry** and send OTLP — then the backend is a swappable choice.
+- **Storage cost:** Trace volume is high — use **sampling** (tail sampling to keep errors/slow traces) and retention limits.
+
 **Tools**
 
-- **Jaeger (CNCF graduated):** Open-source tracing backend (originally Uber) with UI, storage on Elasticsearch/OpenSearch/Cassandra/Badger; Jaeger v2 is built on the OTel Collector framework and natively ingests OTLP.
-- **Grafana Tempo:** High-scale, cost-efficient tracing storing traces in object storage with minimal indexing (lookup by trace ID, TraceQL search), integrated with Loki/Mimir/Grafana (exemplars, logs-to-traces).
-- **Zipkin:** Early open-source tracer (Twitter), simple, B3 propagation format.
-- **Commercial/cloud:** **Datadog APM**, **AWS X-Ray** (OTLP-compatible), **Honeycomb** (high-cardinality event analysis, BubbleUp), Lightstep (ServiceNow Cloud Observability), New Relic, Dynatrace, Elastic APM.
+- **Jaeger (CNCF graduated):** Open-source tracing backend (originally from Uber).
+    - UI for searching traces and comparing them; storage on Elasticsearch/OpenSearch, Cassandra or Badger.
+    - **Jaeger v2** is built on the **OTel Collector** framework and ingests OTLP natively.
+- **Grafana Tempo:** High-scale, low-cost tracing.
+    - Stores traces in **object storage** with minimal indexing — lookup by trace ID plus **TraceQL** search.
+    - Integrates with Loki, Mimir and Grafana: **exemplars** (metric → trace) and **logs-to-traces** links.
+- **Zipkin:** An early open-source tracer (from Twitter) — simple; introduced the **B3** propagation headers.
+- **Commercial / cloud:**
+    - **Datadog APM**, **AWS X-Ray** (now accepts OTLP), **Honeycomb** (fast analysis of high-cardinality events; BubbleUp shows what's different about slow requests).
+    - Lightstep (now ServiceNow Cloud Observability), New Relic, Dynatrace, Elastic APM.
 
 ### Interview Questions
 
@@ -2886,14 +5789,58 @@ Context not propagated — a service not instrumented, a proxy/load balancer str
 **Q5. What does Honeycomb's approach ("observability 2.0") emphasize?**
 Treating telemetry as wide, high-cardinality structured events (spans with many attributes) stored in a column store, enabling arbitrary slicing and dicing ("which attribute values are over-represented among slow requests?" — BubbleUp) instead of predefined metrics and dashboards. It encourages a single source of truth (events/traces) from which metrics can be derived.
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| ID | Identifier |
+| HTTP | Hypertext Transfer Protocol |
+| DB | Database |
+| OTLP / OTel | OpenTelemetry Protocol / OpenTelemetry |
+| CNCF | Cloud Native Computing Foundation |
+| UI | User Interface |
+| TraceQL | Tempo's trace query language |
+| B3 | Zipkin propagation header format (named after "BigBrotherBird") |
+| APM | Application Performance Monitoring |
+| AWS | Amazon Web Services |
+| W3C | World Wide Web Consortium |
+| RPC | Remote Procedure Call |
+| GC | Garbage Collection |
+| PII | Personally Identifiable Information |
+| API | Application Programming Interface |
+
 ---
 
 ## 76. Grafana & Observability Platforms (Datadog, New Relic, Dynatrace) ⭐
 
 **What it is:**
 
-- **Grafana:** Open-source visualization and observability platform — dashboards querying many data sources (Prometheus/Mimir, Loki, Tempo, Elasticsearch, CloudWatch, SQL, etc.), alerting (Grafana Alerting), correlations between signals, dashboards as code (JSON, Grafonnet, Terraform provider, Grafana Operator). The **LGTM stack**: **L**oki (logs), **G**rafana, **T**empo (traces), **M**imir (metrics), plus Pyroscope (profiles), Alloy (collector), Beyla (eBPF auto-instrumentation), k6, OnCall/IRM; Grafana Cloud as SaaS.
-- **Commercial all-in-one platforms:** **Datadog** (infrastructure, APM, logs, RUM, synthetics, security, LLM observability; huge integrations; usage-based pricing), **New Relic** (full-stack, consumption pricing by data + users), **Dynatrace** (OneAgent auto-discovery, Smartscape topology, Davis AI causal analysis), **Elastic Observability**, Splunk Observability, Honeycomb, Chronosphere (cost control).
+- **Grafana:** Open-source visualization and observability platform.
+    - **Dashboards** that query many **data sources** at once — Prometheus/Mimir, Loki, Tempo, Elasticsearch, CloudWatch, SQL databases and more.
+    - **Grafana Alerting:** alert rules on any data source, routed to contact points.
+    - **Correlations:** jump from a metric to related logs and traces.
+    - **Dashboards as code:** JSON models, Grafonnet (Jsonnet), the Terraform provider, the Grafana Operator — version dashboards in Git.
+- **The LGTM stack** (Grafana Labs' open-source stack):
+    - **L**oki (logs), **G**rafana (visualization), **T**empo (traces), **M**imir (metrics).
+    - Plus **Pyroscope** (profiles), **Alloy** (collector), **Beyla** (eBPF auto-instrumentation), **k6** (load testing), **OnCall/IRM** (incident response).
+    - **Grafana Cloud** offers it all as SaaS.
+- **Commercial all-in-one platforms:**
+    - **Datadog:** infrastructure, APM, logs, RUM, synthetics, security, LLM observability; 1,000+ integrations; **usage-based pricing** that needs careful control.
+    - **New Relic:** full-stack observability with **consumption pricing** (data ingested + user seats).
+    - **Dynatrace:** **OneAgent** auto-discovers everything, **Smartscape** topology map, **Davis AI** for automatic root-cause analysis.
+    - Also **Elastic Observability**, **Splunk Observability**, **Honeycomb**, **Chronosphere** (focus on controlling metric cost).
+
+**Key concepts**
+
+- **Open source vs SaaS:**
+    - **Self-hosted open source** (LGTM, Prometheus): no license fees, full control, but you run HA, scaling and upgrades.
+    - **SaaS platforms:** fast to adopt, powerful features, but costs grow with data volume, hosts and users — and vendor lock-in.
+    - **OpenTelemetry** keeps instrumentation portable either way.
+- **Good dashboards:**
+    - Start with **service overview** dashboards (RED metrics, SLOs), then drill-down dashboards.
+    - Use template variables (environment, service), consistent units, and link to runbooks.
+    - Avoid "wall of graphs" dashboards nobody reads.
+- **Cost governance:** Watch cardinality, log volume and retention; set usage alerts and budgets per team.
 
 ### Interview Questions
 
@@ -2912,19 +5859,58 @@ Govern custom metric cardinality (tags), use metrics-without-limits/tag configur
 **Q5. What is Dynatrace's Davis AI / causal AI approach?**
 Dynatrace builds a real-time dependency topology (Smartscape) from its OneAgent instrumentation and uses deterministic causal analysis on that graph plus anomaly detection to identify the root-cause component of a problem and group related alerts into one "problem" — reducing alert storms. It's an example of AIOps built on topology, alongside newer generative AI assistants.
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| SQL | Structured Query Language |
+| JSON | JavaScript Object Notation |
+| LGTM | Loki, Grafana, Tempo, Mimir |
+| eBPF | extended Berkeley Packet Filter |
+| IRM | Incident Response Management |
+| SaaS | Software as a Service |
+| APM | Application Performance Monitoring |
+| RUM | Real User Monitoring |
+| LLM | Large Language Model |
+| AI | Artificial Intelligence |
+| HA | High Availability |
+| RED | Rate, Errors, Duration |
+| SLO | Service Level Objective |
+| AMP / AMG | Amazon Managed Service for Prometheus / Amazon Managed Grafana |
+| AIOps | AI for IT Operations |
+| KPI | Key Performance Indicator |
+| CRD | Custom Resource Definition |
+| SDK | Software Development Kit |
+| UX | User Experience |
+| CI | Continuous Integration |
+
 ---
 
 ## 77. Profiling & eBPF-Based Observability (Pyroscope, Parca, Datadog Profiler, Pixie, Hubble, Beyla)
 
 **What it is:**
 
-- **Continuous profiling:** Always-on, low-overhead sampling of where code spends CPU, memory allocations, locks and I/O in production — visualized as **flame graphs**; the "fourth pillar" of observability.
-    - **Grafana Pyroscope** (open source, merged with Phlare), **Parca** (Polar Signals, eBPF-based, open source), **Datadog Continuous Profiler**, Elastic Universal Profiling (contributed to OTel as the eBPF profiling agent), Google Cloud Profiler, AWS CodeGuru Profiler. **OpenTelemetry profiles** signal is emerging.
-- **eBPF-based observability:** Instrumentation from the kernel — no code changes or sidecars.
-    - **Pixie** (CNCF, New Relic-originated): Auto-captures HTTP/gRPC/DB requests, CPU flame graphs in Kubernetes via eBPF, scriptable with PxL.
-    - **Cilium Hubble:** Network flow observability.
-    - **Grafana Beyla** (donated to OTel as OBI — OpenTelemetry eBPF Instrumentation): Zero-code RED metrics and traces for HTTP/gRPC services via eBPF.
-    - Others: Coroot, Odigos, Groundcover, Inspektor Gadget, bpftrace/BCC tools.
+- **Continuous profiling:** Always-on, low-overhead **sampling of where code spends resources** in production.
+    - Profile types: **CPU** time, **memory allocations** and heap, **lock contention**, goroutines/threads, I/O.
+    - Visualized as **flame graphs** — wide bars = functions using the most resources.
+    - Called the "**fourth pillar**" of observability (after metrics, logs, traces) — it answers "*which line of code* is slow or expensive?".
+    - Tools: **Grafana Pyroscope** (open source, merged with Phlare), **Parca** (Polar Signals, eBPF-based, open source), **Datadog Continuous Profiler**, Elastic Universal Profiling (contributed to OTel as the eBPF profiling agent), Google Cloud Profiler, AWS CodeGuru Profiler.
+    - The **OpenTelemetry profiles** signal is emerging as the open standard.
+- **eBPF-based observability:** Instrumentation from the **kernel** — no code changes, no SDKs, no sidecars.
+    - **Pixie** (CNCF, originally from New Relic): automatically captures HTTP, gRPC and database requests, plus CPU flame graphs, inside Kubernetes; scriptable with **PxL**.
+    - **Cilium Hubble:** network flow observability (who talks to whom, drops, DNS).
+    - **Grafana Beyla** (donated to OpenTelemetry as **OBI** — OpenTelemetry eBPF Instrumentation): **zero-code RED metrics and traces** for HTTP/gRPC services.
+    - Others: Coroot, Odigos, Groundcover, Inspektor Gadget, and low-level **bpftrace/BCC** tools.
+
+**Key concepts**
+
+- **Why profile in production:** Real traffic patterns show real hotspots; local benchmarks often miss them. Typical wins: lower CPU = fewer nodes = lower cost, and faster p99 latency.
+- **Low overhead:** Sampling (e.g. ~100 samples per second) keeps overhead around 1–2%, so it can run all the time.
+- **Linking signals:** Span-to-profile links show the code behind a slow trace span.
+- **eBPF trade-offs:**
+    - Pros: covers every service regardless of language, quick to roll out, no app restarts.
+    - Cons: needs a modern kernel and privileges; less business context than manual instrumentation; encrypted traffic needs TLS library hooks.
+- **Language runtimes:** JIT/VM languages (Java, Node.js, Python) need symbol support or runtime-specific agents for readable stack traces.
 
 ### Interview Questions
 
@@ -2943,6 +5929,31 @@ Check metrics for growth pattern (steady leak vs load-correlated), compare acros
 **Q5. What is Pixie and when would you use it?**
 An in-cluster, eBPF-based observability tool for Kubernetes that automatically captures service maps, request-level data (HTTP, gRPC, MySQL, Postgres, Redis, Kafka, DNS), and CPU profiles without instrumentation, stored in-cluster for a short window and queried with PxL scripts. Useful for rapid debugging in clusters lacking instrumentation, or as a complement to OTel.
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| CPU | Central Processing Unit |
+| I/O | Input/Output |
+| OTel | OpenTelemetry |
+| eBPF | extended Berkeley Packet Filter |
+| AWS | Amazon Web Services |
+| SDK | Software Development Kit |
+| CNCF | Cloud Native Computing Foundation |
+| HTTP | Hypertext Transfer Protocol |
+| gRPC | gRPC Remote Procedure Call |
+| PxL | Pixie Language |
+| DNS | Domain Name System |
+| OBI | OpenTelemetry eBPF Instrumentation |
+| RED | Rate, Errors, Duration |
+| BCC | BPF Compiler Collection |
+| p99 | 99th percentile |
+| TLS | Transport Layer Security |
+| JIT | Just-In-Time (compilation) |
+| VM | Virtual Machine |
+| JVM | Java Virtual Machine |
+| DB | Database |
+
 ---
 
 # STAGE 13 — RELIABILITY (SRE) & INCIDENT MANAGEMENT
@@ -2953,13 +5964,33 @@ An in-cluster, eBPF-based observability tool for Kubernetes that automatically c
 
 **What they are:**
 
-- **SLI (Service Level Indicator):** A quantitative measure of service level from the user's perspective — e.g. proportion of successful requests, proportion of requests served under 300 ms, freshness of data, durability.
-- **SLO (Service Level Objective):** Target for an SLI over a window — e.g. "99.9% of requests succeed over 28 days".
-- **SLA (Service Level Agreement):** A contractual commitment with consequences (credits) — looser than internal SLOs.
-- **Error budget:** `1 − SLO` — the allowed unreliability (99.9% over 30 days ≈ 43 minutes of full downtime or 0.1% of requests). It balances velocity and reliability: budget left → ship features faster; budget exhausted → focus on reliability (feature freeze per policy).
-- **Burn rate:** How fast the error budget is being consumed relative to the SLO window (burn rate 1 = exactly exhaust at window end; 14.4 over 1 hour = consumes 2% of a 30-day budget per hour).
-- **Multi-window, multi-burn-rate alerts** (Google SRE workbook): e.g. page if burn rate > 14.4 over 1 h **and** over 5 min; page if > 6 over 6 h and 30 min; ticket if > 1 over 3 days. Fast detection of severe issues, low noise.
-- **Tools:** Sloth, Pyrra, OpenSLO spec, Google Cloud SLO monitoring, Datadog/Dynatrace/Grafana SLOs, Nobl9, CloudWatch Application Signals.
+- **SLI (Service Level Indicator):** A number that measures service quality **from the user's point of view**.
+    - Usually a ratio of good events to total events: share of successful requests, share of requests served under 300 ms, freshness of data, durability.
+    - Measure close to the user (load balancer, client/RUM) rather than CPU or memory, which users don't feel.
+- **SLO (Service Level Objective):** The **target** for an SLI over a time window.
+    - e.g. "99.9% of requests succeed over a rolling 28 days".
+    - Set it from what users need and what the business can afford — **100% is the wrong target** (impossible and blocks all change).
+- **SLA (Service Level Agreement):** A **contract** with customers, with consequences (service credits) if missed.
+    - Usually **looser** than the internal SLO, so you get warning before breaking the contract.
+- **Error budget:** `1 − SLO` — the amount of unreliability you're **allowed**.
+    - 99.9% over 30 days ≈ **43 minutes** of full downtime, or 0.1% of requests failing.
+    - **Balances speed and reliability:** budget left → ship features and take risks; budget spent → focus on reliability (feature freeze per an agreed **error budget policy**).
+- **Burn rate:** How fast the budget is being used compared with the SLO window.
+    - Burn rate **1** = the budget runs out exactly at the end of the window.
+    - Burn rate **14.4** sustained for 1 hour = **2%** of a 30-day budget gone in that hour.
+- **Multi-window, multi-burn-rate alerts** (from the Google SRE workbook):
+    - **Page** if burn rate > 14.4 over **1 h and 5 min** (severe, fast burn).
+    - **Page** if burn rate > 6 over **6 h and 30 min**.
+    - **Ticket** if burn rate > 1 over **3 days** (slow burn).
+    - The long window proves it's significant; the short window ensures it's **still happening** (alert resets quickly after a fix). Result: fast detection with little noise.
+- **Tools:** Sloth and Pyrra (generate Prometheus rules), the **OpenSLO** spec, Google Cloud SLO monitoring, Datadog/Dynatrace/Grafana SLOs, Nobl9, CloudWatch Application Signals.
+
+**Key concepts**
+
+- **Choose few, meaningful SLOs:** One or two per critical user journey (log in, search, check out) beats dozens per microservice.
+- **Alert on SLOs, not causes:** Paging on budget burn means every page reflects user impact; CPU and memory go on dashboards.
+- **Review regularly:** Adjust SLOs that are always met easily (too loose) or constantly missed (too strict, or a real problem).
+- **Dependencies:** Your SLO can't be higher than the combined reliability of hard dependencies — add redundancy or caching to rise above them.
 
 ### Interview Questions
 
@@ -2981,13 +6012,26 @@ Budget = 0.05% of the window: 30 days × 24 × 60 = 43,200 minutes × 0.0005 = *
 **Q6. How do you set SLOs for a service that depends on other services?** ⭐
 Your achievable SLO is bounded by critical dependencies' reliability (serial dependencies multiply). Options: negotiate SLOs with dependency owners, add resilience (caching, retries with budgets, graceful degradation, async processing, fallbacks) to decouple from dependency failures, and measure your SLI at the user boundary so the SLO reflects real experience regardless of internal causes.
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| SLI | Service Level Indicator |
+| SLO | Service Level Objective |
+| SLA | Service Level Agreement |
+| RUM | Real User Monitoring |
+| CPU | Central Processing Unit |
+| SRE | Site Reliability Engineering |
+| h / min | hour / minute |
+
 ---
 
 ## 79. DORA Metrics ⭐⭐
 
-**What it is:** Metrics from the **DevOps Research and Assessment (DORA)** program (Accelerate book, annual State of DevOps reports) that predict software delivery and organizational performance.
+**What it is:** Metrics from the **DevOps Research and Assessment (DORA)** program (the *Accelerate* book and the annual State of DevOps reports) that predict software delivery and organizational performance.
 
 **The metrics**
+
 | Metric | Measures | Elite (approx.) |
 |---|---|---|
 | **Deployment frequency** | How often you deploy to production | On demand (multiple per day) |
@@ -2996,9 +6040,24 @@ Your achievable SLO is bounded by critical dependencies' reliability (serial dep
 | **Time to restore service / Failed deployment recovery time** | How quickly you recover from a failed deployment/incident | Less than an hour |
 | **Rework rate** (added in newer reports) | Share of deployments that are unplanned fixes for user-facing issues | Low |
 
-Throughput (frequency, lead time) and stability (failure rate, recovery time) **go together** in high performers — speed and stability are not trade-offs. DORA's research also covers capabilities (trunk-based development, CI, loosely coupled architecture, observability, culture) and, in recent reports, the impact of **AI adoption** on delivery (AI increases individual productivity but can hurt delivery stability if batch sizes grow — the "AI amplifies existing practices" finding).
+**Key concepts**
 
-**Tools:** Four Keys (Google), Sleuth, LinearB, Swarmia, Jellyfish, DX, GitLab Value Stream Analytics, Backstage plugins, custom pipelines from deploy and incident events.
+- **Two groups:**
+    - **Throughput:** deployment frequency and lead time — how fast changes flow.
+    - **Stability:** change failure rate, recovery time (and rework rate) — how safe changes are.
+- **Speed and stability go together:** High performers are better at **both**; small, frequent changes are easier to test, review and roll back. Speed vs stability is a false trade-off.
+- **How to measure them:**
+    - **Deployment frequency:** count production deploy events (CI/CD or GitOps sync events).
+    - **Lead time:** first commit (or merge) time → deploy time for each change (match commit SHAs to deployments).
+    - **Change failure rate:** deploys linked to incidents, rollbacks or hotfixes ÷ total deploys.
+    - **Recovery time:** incident start → service restored (from PagerDuty/incident tools).
+- **Capabilities that drive them:** DORA research links performance to practices — trunk-based development, continuous integration, test automation, loosely coupled architecture, deployment automation, observability, and a generative (blameless, collaborative) culture.
+- **AI findings (recent reports):** AI tools raise individual productivity, but can **hurt delivery stability** when they lead to bigger batches — "AI amplifies existing practices", good or bad.
+- **Use them well:**
+    - Measure **teams and systems**, never individuals; use trends to find bottlenecks, not to rank people.
+    - Avoid gaming (splitting deploys, hiding incidents) — combine with SLOs, developer experience surveys and business outcomes.
+
+**Tools:** Four Keys (Google, open source), Sleuth, LinearB, Swarmia, Jellyfish, DX, GitLab Value Stream Analytics, Backstage plugins, or custom pipelines built from deploy and incident events.
 
 ### Interview Questions
 
@@ -3017,6 +6076,20 @@ Map the value stream to see where time goes: waiting for code review (set review
 **Q5. What did recent DORA research say about AI-assisted development?**
 AI adoption is widespread and increases perceived individual productivity, code output and documentation quality, but early reports found delivery throughput and stability could decline when AI leads to larger batches or less review rigor. The takeaway: AI amplifies the strengths and weaknesses of existing practices — teams with small batches, strong testing, platform engineering and clear AI policies benefit most.
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| DORA | DevOps Research and Assessment |
+| CI / CD | Continuous Integration / Continuous Delivery (or Deployment) |
+| SHA | Secure Hash Algorithm (Git commit ID) |
+| AI | Artificial Intelligence |
+| SLO | Service Level Objective |
+| DX | Developer Experience (also the name of a company) |
+| PR | Pull Request |
+| QA | Quality Assurance |
+| SLA | Service Level Agreement |
+
 ---
 
 ## 80. On-Call & Incident Management (PagerDuty, incident.io, Rootly, FireHydrant, Grafana OnCall, Postmortems, Runbooks) ⭐⭐⭐
@@ -3025,17 +6098,38 @@ AI adoption is widespread and increases perceived individual productivity, code 
 
 **Tools**
 
-- **Alerting/on-call:** **PagerDuty** (market leader — schedules, escalation policies, event orchestration, AIOps), **incident.io** (Slack-native incident response plus on-call), **Rootly**, **FireHydrant** (incident workflows, status pages, retrospectives), **Grafana OnCall/IRM**, Splunk On-Call (VictorOps). Atlassian **Opsgenie** is being phased out (end of sale 2025, migration to Jira Service Management/Compass).
-- **Status pages:** Atlassian Statuspage, incident.io status pages, Instatus.
+- **Alerting / on-call:**
+    - **PagerDuty:** market leader — schedules, escalation policies, event orchestration (dedupe, enrich, route), AIOps noise reduction.
+    - **incident.io:** Slack-native incident response plus on-call scheduling.
+    - **Rootly**, **FireHydrant:** incident workflows, status pages, retrospectives.
+    - **Grafana OnCall / IRM**, **Splunk On-Call** (formerly VictorOps).
+    - Atlassian **Opsgenie** is being phased out (end of sale 2025; migration to Jira Service Management / Compass).
+- **Status pages:** Atlassian Statuspage, incident.io status pages, Instatus — keep customers informed during incidents.
 
 **Incident process**
 
-- **Severity levels** (SEV1 critical customer-facing outage → SEV4 minor) with defined response expectations.
-- **Roles:** **Incident Commander** (coordinates, decides — doesn't debug), **Communications lead** (stakeholders/status page), **Operations/subject-matter experts** (investigate and mitigate), scribe.
-- **Lifecycle:** Detect → triage/declare → mobilize → **mitigate first** (rollback, failover, feature flag off) → resolve → communicate → **postmortem** → follow-up actions.
-- **Blameless postmortems:** Timeline, impact, root cause(s) and contributing factors (5 whys / causal analysis), what went well, what went poorly, action items with owners and due dates; focus on systems, not individuals.
-- **Runbooks/playbooks:** Step-by-step guides linked from alerts — increasingly automated (runbook automation, SSM documents, Rundeck).
-- **Healthy on-call:** Reasonable rotation size (≥6–8 people), follow-the-sun, compensation, alert hygiene (every page actionable), handoffs, on-call reviews.
+- **Severity levels:** e.g. **SEV1** (critical customer-facing outage, all hands) → **SEV4** (minor, handle in working hours), each with defined response times and who gets involved.
+- **Roles:**
+    - **Incident Commander (IC):** coordinates, sets priorities, makes decisions — **doesn't debug**.
+    - **Communications lead:** updates stakeholders and the status page at a regular cadence.
+    - **Operations / subject-matter experts:** investigate and mitigate.
+    - **Scribe:** keeps the timeline (often automated by incident tools in Slack).
+- **Lifecycle:**
+    - **Detect** (alerts, customers) → **triage and declare** (create channel, assign IC) → **mobilize** responders.
+    - **Mitigate first** — rollback, failover, scale up, feature flag off; restore service before finding the root cause.
+    - **Resolve** → **communicate** → **postmortem** → **follow-up actions** tracked to completion.
+- **Blameless postmortems:**
+    - Contents: summary, **impact** (users, duration, money), **timeline**, root cause(s) and **contributing factors** (5 whys, causal analysis), what went well, what went poorly, **action items with owners and due dates**.
+    - **Blameless:** assume people acted reasonably with the information they had — fix the **system** (missing guardrails, confusing tools) so the same mistake can't recur.
+    - Share postmortems widely; review patterns across incidents.
+- **Runbooks / playbooks:**
+    - Step-by-step guides **linked from each alert**: what it means, how to check, how to mitigate.
+    - Increasingly automated (runbook automation, AWS SSM documents, Rundeck).
+- **Key metrics:** **MTTD** (time to detect), **MTTA** (time to acknowledge), **MTTR** (time to restore/resolve), incident count by severity, repeat incidents.
+- **Healthy on-call:**
+    - Enough people in the rotation (≥ 6–8), **follow-the-sun** for global teams, compensation or time off.
+    - **Alert hygiene:** every page must be **actionable and urgent**; delete or downgrade noisy alerts.
+    - Clear handoffs, secondary on-call for backup, regular on-call reviews of pages and toil.
 
 ### Interview Questions
 
@@ -3057,21 +6151,50 @@ Coordinates the response rather than debugging: establishes roles, keeps a clear
 **Q6. What is the difference between MTTD, MTTA, MTTR?** ⭐⭐
 MTTD — mean time to detect (from failure start to detection/alert); MTTA — mean time to acknowledge (alert to human response); MTTR — mean time to restore/recover (from start to service restoration). Improving detection (better SLO alerts, synthetics), response (on-call process) and mitigation (fast rollbacks, feature flags, runbooks) each reduce customer impact. Averages can mislead — look at distributions per severity.
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| AIOps | Artificial Intelligence for IT Operations |
+| IRM | Incident Response Management |
+| SEV1 / SEV4 | Severity level 1 (most severe) / Severity level 4 |
+| IC | Incident Commander |
+| AWS | Amazon Web Services |
+| SSM | (AWS) Systems Manager |
+| MTTD / MTTA / MTTR | Mean Time To Detect / Acknowledge / Restore (or Resolve) |
+| SLO | Service Level Objective |
+| CPU | Central Processing Unit |
+
 ---
 
 ## 81. Chaos Engineering (Chaos Mesh, LitmusChaos, Gremlin, AWS FIS, Game Days) ⭐
 
 **What it is:** The discipline of **experimenting on a system to build confidence** in its ability to withstand turbulent conditions — deliberately injecting failures (instance/pod kills, network latency/loss, CPU/memory stress, AZ outages, dependency failures) in a controlled way to find weaknesses before they cause incidents. Popularized by Netflix (Chaos Monkey, Simian Army).
 
-**Principles:** Define **steady state** (measurable normal behavior, e.g. SLIs) → hypothesize it continues during the fault → inject realistic faults → observe → minimize **blast radius** (start small, abort conditions) → automate and run continuously.
+**Principles**
+
+- **Define steady state:** Pick measurable signs of normal behavior — SLIs like success rate, latency, orders per minute.
+- **Form a hypothesis:** "If one AZ loses power, the success rate stays above 99.9%."
+- **Inject realistic faults:** Things that really happen — node loss, pod crashes, latency to a dependency, DNS failure, disk full, expired certificates.
+- **Observe:** Compare with steady state; did alerts fire, did autoscaling and failover work, were runbooks right?
+- **Minimize blast radius:** Start small (one pod, staging, a small % of traffic), define **abort/stop conditions**, have a rollback ready.
+- **Automate and run continuously:** Turn successful experiments into regular, automated checks (e.g. in CI/CD or weekly) so regressions are caught.
 
 **Tools**
 
-- **Chaos Mesh (CNCF):** Kubernetes-native chaos via CRDs — PodChaos, NetworkChaos, StressChaos, IOChaos, TimeChaos, DNSChaos, workflows, dashboard.
-- **LitmusChaos (CNCF):** Kubernetes chaos with experiment hub (ChaosHub), workflows, probes for steady-state validation (Harness offers a commercial version).
-- **Gremlin:** Commercial SaaS chaos platform — safe, broad fault library, reliability scoring.
-- **AWS Fault Injection Service (FIS):** Managed experiments on EC2, ECS, EKS, RDS, network (AZ power interruption scenario), with stop conditions tied to CloudWatch alarms. Azure Chaos Studio as equivalent.
-- **Game days:** Planned exercises where teams simulate incidents (failover drills, region evacuation, dependency outage) to test systems **and** people/processes/runbooks.
+- **Chaos Mesh (CNCF):** Kubernetes-native chaos through CRDs.
+    - **PodChaos** (kill/fail pods), **NetworkChaos** (latency, loss, partition), **StressChaos** (CPU/memory), **IOChaos**, **TimeChaos** (clock skew), **DNSChaos**; workflows and a dashboard.
+- **LitmusChaos (CNCF):** Kubernetes chaos with an experiment hub (**ChaosHub**), workflows, and **probes** that validate steady state during experiments; Harness sells a commercial version.
+- **Gremlin:** Commercial SaaS chaos platform — safe controls, broad fault library, reliability scoring.
+- **AWS Fault Injection Service (FIS):** Managed experiments on EC2, ECS, EKS, RDS and networking (including an **AZ power interruption** scenario), with **stop conditions** tied to CloudWatch alarms. Azure Chaos Studio is the Azure equivalent.
+- **Game days:** Planned exercises where teams simulate incidents — failover drills, region evacuation, dependency outage — testing systems **and** people, processes and runbooks.
+
+**Key concepts**
+
+- **Prerequisites:** Good observability and SLOs first — without them you can't tell if an experiment caused harm.
+- **Common findings:** Missing timeouts, retry storms, single points of failure, PDBs that block draining, alerts that never fire, DR runbooks that are out of date.
+- **Production vs staging:** Staging is safer to start; production gives the real answer — move there gradually with tight blast radius and stop conditions.
+- **Validate DR:** Chaos experiments and game days are how you prove your **RTO/RPO** targets are actually achievable.
 
 ### Interview Questions
 
@@ -3090,6 +6213,27 @@ A scheduled exercise simulating a realistic failure scenario (e.g. primary datab
 **Q5. How do AWS FIS stop conditions work and why are they important?**
 An FIS experiment template references CloudWatch alarms as stop conditions; if any alarm enters ALARM state (e.g. SLO burn or error rate too high), FIS stops the experiment and rolls back actions where possible. They act as guardrails that limit customer impact automatically — essential for production chaos experiments.
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| CPU | Central Processing Unit |
+| AZ | Availability Zone |
+| SLI / SLO | Service Level Indicator / Service Level Objective |
+| DNS | Domain Name System |
+| CI / CD | Continuous Integration / Continuous Delivery (or Deployment) |
+| CNCF | Cloud Native Computing Foundation |
+| CRD | Custom Resource Definition |
+| IO | Input/Output |
+| SaaS | Software as a Service |
+| AWS | Amazon Web Services |
+| FIS | Fault Injection Service |
+| EC2 / ECS / EKS / RDS | Elastic Compute Cloud / Elastic Container Service / Elastic Kubernetes Service / Relational Database Service |
+| PDB | PodDisruptionBudget |
+| DR | Disaster Recovery |
+| RTO / RPO | Recovery Time Objective / Recovery Point Objective |
+| OOM | Out Of Memory |
+
 ---
 
 ## 82. Resilience, Capacity Planning & Disaster Recovery ⭐⭐
@@ -3098,13 +6242,31 @@ An FIS experiment template references CloudWatch alarms as stop conditions; if a
 
 **Key concepts**
 
-- **Capacity planning:** Forecast demand (organic growth, launches, seasonality), measure capacity per instance via load tests, maintain **headroom** (e.g. N+1 or N+2, AZ-loss headroom), track utilization and saturation, plan lead times (quota increases, reserved capacity, GPUs).
-- **Load shedding:** Reject excess requests early (HTTP 429/503) to protect core functionality and keep goodput high under overload; prioritize critical traffic.
-- **Graceful degradation:** Disable non-critical features (recommendations, personalization) or serve cached/stale data when dependencies fail.
-- **Timeouts, retries with backoff + jitter, retry budgets, circuit breakers, bulkheads, rate limiting, backpressure.**
-- **Redundancy:** Multi-AZ by default, multi-region for critical systems; avoid single points of failure (including people and third parties).
-- **Backup & DR:** RTO/RPO targets, backups (and tested restores!), replication, DR strategies (backup/restore, pilot light, warm standby, active-active), immutable/offsite backups against ransomware.
-- **Static stability:** Keep working during failures without needing control-plane actions.
+- **Capacity planning:**
+    - **Forecast demand:** organic growth, product launches, marketing events, seasonality (Black Friday).
+    - **Know capacity per instance** from load tests (e.g. one pod handles 500 RPS at the SLO).
+    - Keep **headroom**: N+1 or N+2 redundancy, and enough spare capacity to **lose an entire AZ** and still serve peak.
+    - Track utilization and saturation trends; plan **lead times** for quota increases, reserved capacity and scarce GPUs.
+- **Load shedding:**
+    - Under overload, **reject excess requests early** (HTTP 429/503) instead of slowing everything down.
+    - Keeps **goodput** (useful completed work) high and protects core functions; prioritize critical traffic (checkout over recommendations).
+- **Graceful degradation:**
+    - When a dependency fails, turn off non-critical features (recommendations, personalization) or serve **cached / stale** data instead of failing the whole page.
+- **Resilience patterns:**
+    - **Timeouts** on every network call (no infinite waits).
+    - **Retries** with **exponential backoff + jitter**, limited by **retry budgets** so retries can't multiply load (retry storms).
+    - **Circuit breakers:** stop calling a failing dependency for a while; fail fast.
+    - **Bulkheads:** separate pools (threads, connections, instances) so one failing part can't exhaust shared resources.
+    - **Rate limiting** and **backpressure:** slow producers down when consumers can't keep up (queues with limits).
+- **Redundancy:**
+    - **Multi-AZ by default**; **multi-region** for the most critical systems.
+    - Remove single points of failure — including single people (knowledge), single third-party providers and single DNS/certificate setups.
+- **Backup & disaster recovery:**
+    - **RTO** (how long you can be down) and **RPO** (how much data you can lose) drive the design and cost.
+    - **Backups are only real if restores are tested** — schedule restore drills.
+    - **DR strategies** (cheapest/slowest → most expensive/fastest): backup & restore → pilot light → warm standby → active-active.
+    - **Immutable / offsite / cross-account** backups protect against ransomware and account compromise.
+- **Static stability:** The system keeps working during a failure **without needing to make changes** (e.g. capacity is already provisioned in other AZs, rather than relying on launching new instances through a control plane that may itself be impaired).
 
 ### Interview Questions
 
@@ -3123,13 +6285,44 @@ An e-commerce product page depends on catalog, pricing, inventory, reviews and r
 **Q5. How do you ensure backups are actually usable?** ⭐
 Automate regular **restore tests** (restore into an isolated environment and run validation queries/integrity checks), monitor backup jobs and age of the latest successful backup, keep backups in a separate account/region with immutability (object lock/vault lock), document and rehearse the restore procedure, measure restore time against RTO. "A backup you haven't restored is a hope, not a backup."
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| RPS | Requests Per Second |
+| SLO | Service Level Objective |
+| AZ | Availability Zone |
+| GPU | Graphics Processing Unit |
+| HTTP | Hypertext Transfer Protocol |
+| DNS | Domain Name System |
+| RTO / RPO | Recovery Time Objective / Recovery Point Objective |
+| DR | Disaster Recovery |
+| DB | Database |
+| SDK | Software Development Kit |
+| N+1 | One more instance than needed (redundancy) |
+
 ---
 
 ## 83. Toil Reduction & Automation ⭐
 
 **What it is:** **Toil** (Google SRE definition) is operational work that is **manual, repetitive, automatable, tactical (interrupt-driven), without enduring value, and scales linearly with service growth** — e.g. manually restarting services, handling routine tickets, rotating certificates by hand, provisioning accounts manually. Google SRE aims to keep toil below **50%** of an SRE's time, investing the rest in engineering that reduces future toil.
 
-**Approaches:** Measure toil (track time spent per task type), prioritize by frequency × time × risk, automate (scripts → self-service tools → fully autonomous systems/operators), eliminate the need entirely (fix root causes, redesign), self-service portals, runbook automation, auto-remediation with guardrails, and now AI agents for triage.
+**Key concepts**
+
+- **Recognizing toil** — a task is toil if it is:
+    - **Manual** (a human runs it), **repetitive** (done again and again), **automatable** (a machine could do it).
+    - **Tactical** (reacting to interrupts, not planned), with **no enduring value** (the system isn't better afterwards).
+    - **Scales linearly** — twice the services means twice the work.
+    - Not toil: on-call incident analysis, design work, writing automation — these have lasting value.
+- **Why it matters:** Toil grows with the business, burns people out, causes errors (humans make mistakes on repetitive tasks) and leaves no time for improvement.
+- **Measure it:** Track time spent per task type (ticket labels, on-call logs, surveys) so you know where the biggest wins are.
+- **Prioritize:** Score tasks by **frequency × time per task × risk of error** — automate the top items first.
+- **Levels of automation:**
+    - Documented runbook → **script** → **self-service tool/portal** (teams do it themselves without a ticket) → **fully autonomous** system (operators, controllers that self-heal).
+- **Eliminate rather than automate:** Sometimes the best fix removes the need entirely — fix the root cause of recurring alerts, redesign the process, use a managed service.
+- **Auto-remediation with guardrails:** Automatically restart, scale or fail over for well-understood problems — with rate limits, logging, and escalation to a human if it doesn't work.
+- **AI agents for operations:** Increasingly used for alert triage, gathering context and suggesting fixes — keep humans approving risky actions.
+- **Toil budget:** Agree a maximum share of time (e.g. < 50%) and protect engineering time to reduce it.
 
 ### Interview Questions
 
@@ -3148,6 +6341,14 @@ Example: engineers manually created database users and credentials for each new 
 **Q5. How do you measure success of toil reduction?**
 Hours of toil per week per team (tracked via ticket categories or time logs), ticket volume for routine requests, pages per shift, lead time for requests (e.g. environment provisioning), percentage of time spent on engineering projects vs operations, and error rates of manual operations — tracked over time.
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| SRE | Site Reliability Engineering |
+| AI | Artificial Intelligence |
+| HR | Human Resources |
+
 ---
 
 # STAGE 14 — PLATFORM ENGINEERING & DEVELOPER EXPERIENCE
@@ -3160,12 +6361,25 @@ Hours of toil per week per team (tracked via ticket categories or time logs), ti
 
 **Key concepts**
 
-- **Self-service:** Developers create services, environments, databases, pipelines via portal/CLI/API/GitOps, within guardrails.
-- **Golden paths / paved roads:** Opinionated, well-supported default ways to do common tasks (create a new Go service with CI, observability, security scans, and deployment pre-wired). Optional but so convenient that most teams choose them.
-- **Platform as a product:** Treat developers as customers — user research, roadmaps, documentation, onboarding, SLOs for the platform, measuring adoption and satisfaction; not a mandated ticket queue.
-- **Thinnest viable platform:** Start small (maybe a wiki + templates), grow based on real needs.
-- **Layers:** Developer control plane (portal, templates, CLI), integration & delivery (CI/CD, GitOps), resource plane (Kubernetes, cloud, databases), monitoring & security planes.
-- **Abstractions:** Workload specs (Score), Crossplane compositions, Terraform modules, Helm charts, Kratix promises.
+- **Self-service:**
+    - Developers create services, environments, databases and pipelines themselves — via a portal, CLI, API or GitOps PR — in minutes instead of waiting days for tickets.
+    - **Guardrails** (policies, quotas, approved templates) keep it safe and compliant.
+- **Golden paths / paved roads:**
+    - Opinionated, well-supported **default ways** to do common tasks — e.g. "new Go service" comes with repo, CI, observability, security scans and deployment already wired up.
+    - **Optional but so convenient** that most teams choose them; teams can leave the path, but then own the extra work.
+- **Platform as a product:**
+    - Treat developers as **customers** — user research, a roadmap, documentation, onboarding, support.
+    - **SLOs for the platform itself** (e.g. CI availability, provisioning time).
+    - Measure **adoption and satisfaction** (surveys, NPS, usage) — not a mandated ticket queue developers are forced to use.
+- **Thinnest viable platform (TVP):** Start small — maybe a wiki page plus a few templates — and grow based on real developer pain, not a grand design.
+- **Layers of a platform:**
+    - **Developer control plane:** portal, templates, CLI, workload specs.
+    - **Integration & delivery plane:** CI/CD, GitOps, registries.
+    - **Resource plane:** Kubernetes, cloud services, databases.
+    - **Monitoring/observability** and **security** planes across them.
+- **Abstractions:** Hide infrastructure details behind simpler interfaces — workload specs (**Score**), **Crossplane** compositions, Terraform modules, Helm charts, **Kratix** Promises.
+- **Measuring success:** DORA metrics, onboarding time for a new developer/service, time to first deploy, ticket volume to the platform team, developer satisfaction.
+- **Common pitfalls:** Building what nobody asked for, abstractions that leak or block advanced users, too many tools stitched together, no documentation.
 
 ### Interview Questions
 
@@ -3184,6 +6398,20 @@ Building a portal before solving real pain points, mandating usage instead of ea
 **Q5. How do you balance standardization and team autonomy?**
 Standardize what has high leverage and risk (security, compliance, observability, deployment mechanics) via golden paths and policy guardrails; allow freedom in areas closer to business logic (languages within a supported set, libraries); provide escape hatches with clear responsibilities (if you go off-path, you own more); and evolve standards with input from teams.
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| IDP | Internal Developer Platform (also "Internal Developer Portal" in some contexts) |
+| CLI | Command-Line Interface |
+| API | Application Programming Interface |
+| PR | Pull Request |
+| CI / CD | Continuous Integration / Continuous Delivery (or Deployment) |
+| SLO | Service Level Objective |
+| NPS | Net Promoter Score |
+| TVP | Thinnest Viable Platform |
+| DORA | DevOps Research and Assessment |
+
 ---
 
 ## 85. Developer Portals (Backstage, Port, Cortex)
@@ -3192,14 +6420,25 @@ Standardize what has high leverage and risk (security, compliance, observability
 
 **Tools**
 
-- **Backstage (CNCF, created by Spotify):** Open-source framework for developer portals.
-    - **Software Catalog:** Entities (Component, API, Resource, System, Domain, Group, User) defined in `catalog-info.yaml` in each repo — ownership, dependencies, lifecycle, links.
-    - **Software Templates (Scaffolder):** Create new services/resources from templates with parameters — creating repos, CI, infrastructure, registration in the catalog.
-    - **TechDocs:** Docs-as-code (MkDocs Markdown in repos) rendered in the portal.
-    - **Plugins:** Kubernetes, Argo CD, GitHub Actions, PagerDuty, cost, security, search; new backend system; commercial distributions (Spotify Portal, Roadie, Red Hat Developer Hub).
-- **Port:** SaaS portal with a flexible data model (blueprints), self-service actions, scorecards, automations — faster to adopt than self-hosted Backstage.
-- **Cortex, OpsLevel, Atlassian Compass:** SaaS service catalogs focused on ownership, scorecards and maturity.
-- **Scorecards:** Measure services against standards (has owner, on-call, runbook, SLOs, up-to-date dependencies, passing security checks).
+- **Backstage (CNCF, created by Spotify):** An open-source **framework** for building developer portals (you assemble and host it; TypeScript/React).
+    - **Software Catalog:**
+        - Entities — **Component** (a service, website, library), **API**, **Resource** (database, bucket), **System**, **Domain**, **Group**, **User**.
+        - Defined in a `catalog-info.yaml` file in each repo: owner, dependencies, lifecycle, links to dashboards and runbooks.
+        - Answers "who owns this?" and "what depends on this?" instantly.
+    - **Software Templates (Scaffolder):** Create a new service from a template with a form — creates the repo, CI, infrastructure, and registers it in the catalog.
+    - **TechDocs:** Docs-as-code — Markdown in each repo built with MkDocs and shown in the portal next to the service.
+    - **Plugins:** Kubernetes, Argo CD, GitHub Actions, PagerDuty, cost, security, search — 200+ community plugins; new backend system.
+    - Commercial distributions reduce the maintenance effort: Spotify Portal, Roadie, Red Hat Developer Hub.
+- **Port:** SaaS portal with a flexible data model (**blueprints**), self-service actions, scorecards and automations — faster to adopt than self-hosted Backstage.
+- **Cortex, OpsLevel, Atlassian Compass:** SaaS service catalogs focused on **ownership, scorecards and maturity**.
+
+**Key concepts**
+
+- **Scorecards:** Measure each service against standards — has an owner, on-call rotation, runbook, SLOs, up-to-date dependencies, passing security checks, recent deploys.
+    - Show maturity levels (bronze/silver/gold) and drive improvement campaigns ("all tier-1 services must have SLOs by Q3").
+- **Self-service actions:** Buttons/forms that trigger workflows — create an environment, request a database, rotate a secret, scaffold a service — backed by CI/CD, GitOps PRs or APIs.
+- **Keeping the catalog accurate:** Auto-discover from Git, cloud and Kubernetes; make ownership part of templates; stale catalogs lose trust quickly.
+- **Build vs buy:** Backstage is flexible and free but needs a dedicated team to run and extend; SaaS portals are quicker but cost money and offer less customization.
 
 ### Interview Questions
 
@@ -3218,21 +6457,47 @@ Automated checks evaluating each service against standards (owner defined, on-ca
 **Q5. Backstage vs Port?**
 Backstage: open source, highly customizable, large plugin ecosystem, no license cost but significant engineering investment. Port: SaaS with flexible data model and low-code self-service actions — faster time-to-value and less maintenance, but a subscription and less control over internals. Decide based on platform team capacity and customization needs.
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| IDP | Internal Developer Platform |
+| CNCF | Cloud Native Computing Foundation |
+| API | Application Programming Interface |
+| YAML | YAML Ain't Markup Language |
+| CI / CD | Continuous Integration / Continuous Delivery (or Deployment) |
+| SLO | Service Level Objective |
+| SaaS | Software as a Service |
+| PR | Pull Request |
+| UI | User Interface |
+| Q3 | Third quarter |
+
 ---
 
 ## 86. Platform Orchestration & Ephemeral Environments (Humanitec, Score, Kratix, Crossplane Compositions, vCluster, Okteto)
 
 **What it is:**
 
-- **Platform orchestrators:** Backend engines that turn developer intent into configured infrastructure and deployments.
-    - **Humanitec Platform Orchestrator:** Reads a workload spec plus platform rules ("resource definitions") to generate environment-specific config and provision dependencies (dynamic configuration management).
-    - **Score (CNCF sandbox):** Platform-agnostic **workload specification** (`score.yaml`) — developers declare container, ports and dependencies (e.g. needs a Postgres database, a DNS name); implementations (score-compose, score-k8s, Humanitec) translate it into docker-compose, Kubernetes manifests, etc.
-    - **Kratix (Syntasso):** Framework for building platforms with **Promises** — platform APIs (CRDs) with pipelines that fulfill requests by writing to GitOps state stores across clusters.
-    - **Crossplane compositions:** Platform APIs for infrastructure (covered in IaC section).
-- **Ephemeral/preview environments:**
-    - **vCluster (Loft Labs):** Virtual Kubernetes clusters running inside a namespace of a host cluster — own API server, isolated control plane, cheap and fast to create; great for dev/test environments, CI and multi-tenancy.
-    - **Okteto:** Development environments and preview environments on Kubernetes per branch/PR.
-    - Others: Argo CD ApplicationSet PR generator, Signadot (request-level sandboxes sharing a baseline environment), Bunnyshell, Uffizzi.
+- **Platform orchestrators:** Backend engines that turn **developer intent** ("my service needs a Postgres database and a DNS name") into configured infrastructure and deployments for each environment.
+    - **Humanitec Platform Orchestrator:** reads a workload spec plus platform rules ("resource definitions") and generates environment-specific config, provisioning dependencies (dynamic configuration management).
+    - **Score (CNCF sandbox):** a platform-agnostic **workload specification** (`score.yaml`).
+        - Developers declare the container, ports and **dependencies** (needs Postgres, a DNS name, a queue) — not how they're provided.
+        - Implementations (**score-compose**, **score-k8s**, Humanitec) translate it into docker-compose files, Kubernetes manifests, etc. — the same spec runs locally and in the cloud.
+    - **Kratix (Syntasso):** a framework for building platforms with **Promises** — platform APIs (CRDs) plus pipelines that fulfill requests by writing to GitOps state stores across clusters.
+    - **Crossplane compositions:** platform APIs for infrastructure (see §41).
+- **Ephemeral / preview environments:** Short-lived environments for one branch, PR or developer.
+    - **vCluster (Loft Labs):** **virtual Kubernetes clusters** that run inside a namespace of a host cluster.
+        - Each has its own API server and control plane, so tenants can install CRDs and have cluster-admin rights inside it — while sharing the host's nodes.
+        - Cheap and created in seconds — great for dev/test environments, CI and multi-tenancy.
+    - **Okteto:** development and preview environments on Kubernetes per branch/PR.
+    - **Others:** Argo CD ApplicationSet **PR generator**, **Signadot** (request-level sandboxes: only the changed services are deployed, and requests are routed to them while sharing a baseline environment), Bunnyshell, Uffizzi.
+
+**Key concepts**
+
+- **Separation of concerns:** Developers describe **what** they need; the platform team defines **how** it's provided in each environment (dev gets a container database, prod gets RDS).
+- **Preview environment lifecycle:** Created on PR open → seeded with test data → URL posted to the PR → destroyed on merge/close, with **TTLs** to clean up forgotten ones.
+- **Cost and isolation trade-offs:** Namespace per PR (cheapest, weakest isolation) → vCluster (stronger isolation, still cheap) → full cluster per environment (strongest, most expensive).
+- **Guardrails:** Quotas, NetworkPolicies, RBAC and scale-to-zero (KEDA, sleep modes) keep many short-lived environments affordable.
 
 ### Interview Questions
 
@@ -3251,17 +6516,58 @@ Create on PR open and destroy on merge/close automatically, TTLs for idle enviro
 **Q5. What is a platform orchestrator and how does it differ from CI/CD?**
 CI/CD executes pipelines (build, test, deploy steps). A platform orchestrator manages **configuration and resource provisioning logic** — given a workload's declared needs and an environment, it decides which resources to create or connect (e.g. in dev use a shared database, in prod provision a dedicated RDS) and generates the final deployment config, typically invoked from CI/CD. It centralizes platform rules so app teams don't maintain per-environment config.
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| DNS | Domain Name System |
+| CNCF | Cloud Native Computing Foundation |
+| API | Application Programming Interface |
+| CRD | Custom Resource Definition |
+| PR | Pull Request |
+| CI / CD | Continuous Integration / Continuous Delivery (or Deployment) |
+| RDS | Relational Database Service |
+| URL | Uniform Resource Locator |
+| TTL | Time To Live |
+| RBAC | Role-Based Access Control |
+| KEDA | Kubernetes Event-Driven Autoscaling |
+| IaC | Infrastructure as Code |
+
 ---
 
 ## 87. Developer Experience Measurement & Team Topologies (DORA, SPACE, DevEx, Cognitive Load)
 
 **What it is:**
 
-- **DORA metrics:** Delivery performance (see Section 79).
-- **SPACE framework** (GitHub/Microsoft Research): Developer productivity is multi-dimensional — **S**atisfaction & well-being, **P**erformance (outcomes), **A**ctivity (counts — use carefully), **C**ommunication & collaboration, **E**fficiency & flow. Use metrics across at least three dimensions, mixing perceptual and system data.
-- **DevEx framework** (Noda, Storey, Forsgren, Greiler): Three core dimensions — **feedback loops** (speed of builds, tests, reviews), **cognitive load** (complexity developers must handle), **flow state** (uninterrupted focus time). Measured with surveys plus system metrics; **DX Core 4** combines DORA, SPACE and DevEx into speed, effectiveness, quality and impact.
-- **Cognitive load:** Intrinsic (inherent task complexity), extraneous (unnecessary — confusing tools, poor docs), germane (learning). Platforms aim to reduce extraneous load.
-- **Team Topologies** (Skelton & Pais): Four team types — **stream-aligned** (deliver value for a business domain), **platform** (provide internal services to reduce stream-aligned teams' load), **enabling** (help teams adopt new capabilities, temporarily), **complicated-subsystem** (specialist components). Three interaction modes — **collaboration**, **X-as-a-Service**, **facilitating**. Conway's Law and the "inverse Conway maneuver".
+- **DORA metrics:** Delivery performance — deployment frequency, lead time, change failure rate, recovery time (see §79).
+- **SPACE framework** (GitHub / Microsoft Research): Developer productivity has **many dimensions**, so no single metric captures it.
+    - **S**atisfaction & well-being, **P**erformance (outcomes, quality), **A**ctivity (counts of PRs, commits — use carefully), **C**ommunication & collaboration, **E**fficiency & flow.
+    - Use metrics from **at least three** dimensions, mixing **perceptual** data (surveys) with **system** data (tooling).
+- **DevEx framework** (Noda, Storey, Forsgren, Greiler): Three core dimensions of developer experience.
+    - **Feedback loops:** how fast builds, tests, code reviews and deploys respond.
+    - **Cognitive load:** how much complexity developers must hold in their heads.
+    - **Flow state:** how much uninterrupted focus time they get.
+    - Measured with **surveys plus system metrics**.
+    - **DX Core 4** combines DORA, SPACE and DevEx into four areas: **speed, effectiveness, quality and impact**.
+- **Cognitive load** (from learning theory):
+    - **Intrinsic:** complexity built into the task itself (e.g. the business domain).
+    - **Extraneous:** unnecessary complexity — confusing tools, poor docs, too many manual steps. **Platforms aim to remove this.**
+    - **Germane:** effort spent learning and building understanding — the useful kind.
+- **Team Topologies** (Skelton & Pais):
+    - **Four team types:**
+        - **Stream-aligned:** delivers value for one business domain or product flow — most teams.
+        - **Platform:** provides internal services so stream-aligned teams carry less load.
+        - **Enabling:** helps teams adopt new skills or practices, then moves on (temporary).
+        - **Complicated-subsystem:** owns a component that needs deep specialist knowledge (e.g. a video codec, ML model).
+    - **Three interaction modes:**
+        - **Collaboration** (working closely together for a period), **X-as-a-Service** (consume with minimal coordination), **Facilitating** (coaching).
+    - **Conway's Law:** systems mirror the communication structure of the organization that builds them.
+    - **Inverse Conway maneuver:** shape team structure deliberately to get the architecture you want.
+
+**Key concepts**
+
+- **Measure to improve, not to judge:** Use developer-experience data to find friction (slow CI, flaky tests, review delays) and fix it — never to rank individuals.
+- **Combine surveys and telemetry:** Surveys reveal pain that tools can't see; telemetry shows scale and trends.
 
 ### Interview Questions
 
@@ -3280,6 +6586,19 @@ Conway's Law: systems mirror the communication structures of the organizations t
 **Q5. What developer experience improvements typically give the biggest gains?**
 Fast feedback loops: CI under ~10 minutes, fast local builds/tests, quick code reviews; reliable environments (no flaky tests, easy local setup with dev containers); self-service infrastructure (no ticket waits); clear documentation and service ownership; fewer interruptions (good on-call hygiene, protected focus time). Measure baseline, fix the top friction points from surveys, and re-measure.
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| DORA | DevOps Research and Assessment |
+| SPACE | Satisfaction, Performance, Activity, Communication, Efficiency |
+| PR | Pull Request |
+| DevEx / DX | Developer Experience |
+| ML | Machine Learning |
+| CI / CD | Continuous Integration / Continuous Delivery (or Deployment) |
+| SRE | Site Reliability Engineering |
+| IAM | Identity and Access Management |
+
 ---
 
 # STAGE 15 — FINOPS (COST)
@@ -3288,22 +6607,39 @@ Fast feedback loops: CI under ~10 minutes, fast local builds/tests, quick code r
 
 ## 88. FinOps & Kubernetes Cost Management (OpenCost, Kubecost, Infracost, Commitments) ⭐⭐
 
-**What it is:** **FinOps** is the practice of bringing financial accountability to variable cloud spend — engineering, finance and business collaborate to make cost-aware decisions. The **FinOps Foundation framework** has three iterative phases: **Inform** (visibility, allocation, showback/chargeback, forecasting) → **Optimize** (rightsizing, commitments, architecture) → **Operate** (continuous governance, policies, culture).
+**What it is:** **FinOps** is the practice of bringing financial accountability to variable cloud spend — engineering, finance and business collaborate to make cost-aware decisions.
+
+**FinOps Foundation framework** (three repeating phases)
+
+- **Inform:** Visibility — who spends what, on which service; cost allocation, showback/chargeback, budgets and forecasting.
+- **Optimize:** Reduce waste and rates — rightsizing, commitments, Spot, architecture changes.
+- **Operate:** Make it continuous — policies, automation, governance, cost-aware culture and KPIs.
 
 **Kubernetes cost**
 
-- **OpenCost (CNCF):** Open-source standard/tool for allocating Kubernetes costs by namespace, deployment, label, etc., using cloud pricing.
-- **Kubecost** (built on OpenCost; acquired by IBM in 2024): Cost allocation, rightsizing recommendations, savings insights, budgets, alerts.
-- Others: CAST AI, Vantage, StormForge, PerfectScale, cloud-native views (EKS split cost allocation in CUR, GKE cost allocation).
-- **Levers:** Right-size requests/limits (most clusters are heavily over-requested), **bin-packing** with Karpenter consolidation, **Spot/preemptible nodes** for stateless workloads, Graviton/ARM nodes, autoscaling and scale-to-zero (KEDA), cluster consolidation, idle namespace cleanup, storage and egress optimization.
+- **Why it's hard:** Many teams share nodes, so the cloud bill shows instances, not teams — costs must be **allocated** by namespace, workload and label.
+- **OpenCost (CNCF):** Open-source standard and tool that allocates Kubernetes costs (CPU, memory, storage, network) by namespace, deployment or label, using real cloud prices.
+- **Kubecost** (built on OpenCost; acquired by IBM in 2024): cost allocation, rightsizing recommendations, savings insights, budgets and alerts.
+- **Others:** CAST AI, Vantage, StormForge, PerfectScale; cloud-native views such as EKS split cost allocation in the CUR and GKE cost allocation.
+- **Levers to cut Kubernetes cost:**
+    - **Right-size requests/limits** — most clusters are heavily over-requested (VPA recommendations, Kubecost).
+    - **Bin-packing:** Karpenter consolidation packs pods onto fewer, cheaper nodes.
+    - **Spot / preemptible nodes** for stateless and batch workloads.
+    - **Graviton / ARM** nodes — often ~20% cheaper for the same work.
+    - **Autoscaling and scale-to-zero** (HPA, KEDA) for idle workloads; shut down dev environments at night.
+    - Consolidate small clusters, clean up idle namespaces and orphaned volumes, reduce cross-AZ traffic and egress.
 
 **Cloud cost practices**
 
-- **Tagging/labels** for allocation (team, service, environment, cost-center), enforced by policy.
-- **Showback** (report costs to teams) vs **chargeback** (bill teams' budgets).
-- **Unit economics:** Cost per customer/order/request/GB — ties spend to business value.
-- **Commitment discounts:** AWS Savings Plans/RIs, GCP Committed Use Discounts (CUDs), Azure Reservations/Savings Plans — cover steady baseline usage.
-- **Infracost** in PRs (shift-left cost visibility), budgets and anomaly detection, FOCUS (FinOps Open Cost and Usage Specification) standard billing data format.
+- **Tagging / labels** for allocation (team, service, environment, cost-center), **enforced by policy** (untagged resources blocked or flagged).
+- **Showback vs chargeback:**
+    - **Showback:** report each team's costs so they're visible.
+    - **Chargeback:** actually bill the cost to each team's budget.
+- **Unit economics:** Cost per customer, order, request or GB — ties spend to business value ("cost per order fell 20% while traffic doubled").
+- **Commitment discounts:** AWS **Savings Plans / Reserved Instances**, GCP **Committed Use Discounts (CUDs)**, Azure Reservations / Savings Plans — cover the steady **baseline**; leave spiky usage on-demand/Spot.
+- **Shift-left cost:** **Infracost** shows cost changes in PRs.
+- **Guardrails:** Budgets with alerts, **anomaly detection** (sudden spikes), policies on expensive resources.
+- **FOCUS** (FinOps Open Cost and Usage Specification): a standard format for billing data across clouds and SaaS vendors.
 
 ### Interview Questions
 
@@ -3324,6 +6660,31 @@ Analyze historical usage to find the stable baseline (e.g. the minimum hourly co
 
 **Q6. How do you build a cost-aware engineering culture?** ⭐
 Give engineers visibility (dashboards per service, cost in PRs via Infracost, anomaly alerts to owning teams), make cost a non-functional requirement in design reviews, celebrate savings, set budgets and unit-cost targets per team, include cost in architecture decisions (ADRs), and pair FinOps practitioners with engineering teams for optimization sprints.
+
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| FinOps | Financial Operations (cloud financial management) |
+| KPI | Key Performance Indicator |
+| CNCF | Cloud Native Computing Foundation |
+| CPU | Central Processing Unit |
+| IBM | International Business Machines |
+| EKS / GKE | Elastic Kubernetes Service / Google Kubernetes Engine |
+| CUR | (AWS) Cost and Usage Report |
+| VPA / HPA | Vertical / Horizontal Pod Autoscaler |
+| ARM | Advanced RISC Machines (CPU architecture) |
+| KEDA | Kubernetes Event-Driven Autoscaling |
+| AZ | Availability Zone |
+| GB | Gigabyte |
+| AWS / GCP | Amazon Web Services / Google Cloud Platform |
+| RI | Reserved Instance |
+| CUD | Committed Use Discount |
+| PR | Pull Request |
+| FOCUS | FinOps Open Cost and Usage Specification |
+| SaaS | Software as a Service |
+| AI | Artificial Intelligence |
+| ADR | Architecture Decision Record |
 
 ---
 
@@ -3349,7 +6710,20 @@ AI touches DevOps in two directions: **(A) AI helps you do DevOps** (coding, rev
 | **Devin** (Cognition) | Autonomous "AI software engineer" working asynchronously on tickets |
 | Others | JetBrains Junie, Sourcegraph Amp, Cline/Roo (open-source VS Code agents), Aider (CLI) |
 
-**Modes of use:** Inline completion → chat Q&A → **synchronous agent** (developer supervises in IDE/terminal) → **asynchronous background agents** (assign tickets, review PRs).
+**Modes of use**
+
+- **Inline completion:** suggests the next lines as you type — small, fast, low risk.
+- **Chat Q&A:** explain code, draft functions, answer "how do I…?" questions.
+- **Synchronous agent:** the developer gives a task and **supervises** in the IDE/terminal while the agent edits files and runs tests — approving commands as it goes.
+- **Asynchronous background agents:** assign a ticket or issue; the agent works in a **sandbox** and opens a PR for review later. Also AI reviewers commenting on PRs.
+
+**Key concepts**
+
+- **The agent loop:** read context → plan → edit files → run build/tests/linters → read the results → fix → repeat until done, then summarize or open a PR.
+- **Tools and permissions:** Agents act through tools (shell, file edits, browser, MCP servers) — control what they may run (allowlists, approval prompts, sandboxes, no production credentials).
+- **Quality depends on feedback:** Fast, reliable tests, linters and type checks let agents verify their own work; flaky or missing tests make agent output risky.
+- **Human review stays mandatory:** Treat agent PRs like any contributor's PRs — CI, security scans, CODEOWNERS review. Watch for over-large diffs and plausible-looking but wrong code.
+- **Enterprise concerns:** Data handling and IP (where code is sent, retention), SSO and audit logs, approved models, cost per seat or per usage, and measuring real impact (DORA metrics, cycle time) rather than "lines generated".
 
 ### Interview Questions
 
@@ -3368,6 +6742,23 @@ Good: well-defined, verifiable tasks with tests — bug fixes with reproduction,
 **Q5. How do you keep humans accountable for AI-generated code?** ⭐
 The person who merges owns the code: same PR review standards, required tests, CI gates and security scans; small PRs for reviewability; label or track AI-generated contributions; require explanation of changes in PR descriptions; prohibit merging code the author doesn't understand; and keep audit trails of agent actions.
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| AI | Artificial Intelligence |
+| IDE | Integrated Development Environment |
+| PR | Pull Request |
+| MCP | Model Context Protocol |
+| CI | Continuous Integration |
+| VS Code | Visual Studio Code |
+| CLI | Command-Line Interface |
+| AWS | Amazon Web Services |
+| IP | Intellectual Property |
+| SSO | Single Sign-On |
+| DORA | DevOps Research and Assessment |
+| API | Application Programming Interface |
+
 ---
 
 ## 90. Context Engineering (AGENTS.md / CLAUDE.md, Spec-Driven Development, Rules & Steering Files)
@@ -3376,11 +6767,27 @@ The person who merges owns the code: same PR review standards, required tests, C
 
 **Key concepts**
 
-- **Repository instruction files:** `AGENTS.md` (an open, cross-tool convention used by Codex, Jules, Cursor, and others), `CLAUDE.md` (Claude Code), `.github/copilot-instructions.md`, `.cursor/rules`, Kiro steering files (`.kiro/steering/`), Windsurf rules. Typical content: build/test/lint commands, architecture overview, coding conventions, directories to avoid, how to run locally, PR conventions, security rules.
-- **Spec-driven development:** Write or generate a specification first (requirements with acceptance criteria → design → task breakdown), then have the agent implement tasks against it (Kiro specs, GitHub Spec Kit, plan modes in Claude Code/Cursor). Improves alignment and reviewability.
-- **Context sources:** Codebase indexing/search, documentation via MCP servers (e.g. up-to-date library docs), tickets, logs, design docs.
-- **Context window management:** Concise, relevant context; subagents for focused tasks; summaries/memory; avoiding irrelevant noise.
-- **Rules for safety:** Commands requiring approval, forbidden actions (e.g. never modify production config), secrets handling.
+- **Repository instruction files:** Markdown files the agent reads automatically at the start of a task.
+    - **`AGENTS.md`:** an open, cross-tool convention (Codex, Jules, Cursor and others).
+    - **`CLAUDE.md`** (Claude Code), **`.github/copilot-instructions.md`** (Copilot), **`.cursor/rules`** (Cursor), **Kiro steering files** (`.kiro/steering/`), Windsurf rules.
+    - **Typical content:** build/test/lint commands, architecture overview, coding conventions, directories not to touch, how to run locally, PR conventions, security rules.
+    - Keep them **short, specific and current** — review changes to them like code (CODEOWNERS).
+    - Nested files (per directory) give subsystem-specific guidance in monorepos.
+- **Spec-driven development:** Plan before code.
+    - Write or generate a **specification**: requirements with **acceptance criteria** → **design** → **task breakdown**.
+    - The agent implements tasks one by one against the spec; humans review the spec first (cheap) and the code later.
+    - Examples: **Kiro specs**, **GitHub Spec Kit**, **plan modes** in Claude Code/Cursor.
+    - Improves alignment, reviewability and traceability for larger changes.
+- **Context sources:**
+    - Codebase indexing and search, **documentation via MCP servers** (e.g. up-to-date library and provider docs — reduces outdated API usage).
+    - Tickets, logs, design docs and ADRs, error messages and failing test output.
+- **Context window management:** The model can only consider a limited amount of text at once.
+    - Give **concise, relevant** context rather than dumping everything.
+    - **Subagents** for focused sub-tasks (search, review) keep the main context clean.
+    - **Summaries and memory** for long sessions; start fresh sessions for unrelated tasks.
+- **Rules for safety:**
+    - Commands that require approval (deploys, migrations, `git push`), forbidden actions (never modify production config, never commit secrets), how to handle secrets.
+    - Enforce critical rules with **tooling** (hooks, permissions, sandboxes) — instructions alone can be ignored or misread.
 
 ### Interview Questions
 
@@ -3399,6 +6806,17 @@ Treat them as code: review changes via PR, keep them short and specific, update 
 **Q5. How do you give agents access to up-to-date documentation and internal knowledge?**
 Via MCP servers (documentation servers for libraries/cloud providers, internal wiki/Confluence, ticket systems), retrieval over internal docs, linking design docs in specs, and including examples of canonical implementations in the repo. Limit access to what's needed and respect permissions.
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| AI | Artificial Intelligence |
+| PR | Pull Request |
+| MCP | Model Context Protocol |
+| API | Application Programming Interface |
+| ADR | Architecture Decision Record |
+| CODEOWNERS | GitHub/GitLab file of code owners (not an abbreviation) |
+
 ---
 
 ## 91. Model Context Protocol (MCP) ⭐
@@ -3407,11 +6825,29 @@ Via MCP servers (documentation servers for libraries/cloud providers, internal w
 
 **Key concepts**
 
-- **Transports:** stdio (local servers as subprocesses) and Streamable HTTP (remote servers); JSON-RPC messages.
-- **Primitives:** Tools (functions with JSON Schema inputs), Resources (readable content), Prompts (templates); client features like sampling and elicitation.
-- **Authorization:** OAuth 2.1-based for remote servers.
-- **DevOps-relevant servers:** **GitHub** MCP server (issues, PRs, Actions), **Terraform** MCP server (registry docs, provider/module info), **Kubernetes** MCP servers (query/manage cluster resources), **AWS** MCP servers (docs, APIs, CDK, cost), **Grafana** MCP (query dashboards, Prometheus, Loki), **Sentry**, Datadog, PagerDuty, Jira/Confluence, Slack, Playwright (browser), database servers.
-- **Security:** Least-privilege credentials, read-only defaults, human approval for mutating tools, trusted/pinned servers (supply-chain risk), **tool poisoning** and **prompt injection** via tool outputs, per-user OAuth scoping, network isolation, audit logging, MCP gateways/registries for governance.
+- **Architecture:**
+    - **Host:** the AI application the user works in (Claude Code, an IDE, a chat app).
+    - **Client:** the connector inside the host that talks to one server.
+    - **Server:** a program exposing capabilities of some system (GitHub, a database, Kubernetes).
+    - Write a server once, and every MCP-compatible host can use it — no custom integration per AI tool.
+- **Transports:**
+    - **stdio:** the server runs as a **local subprocess** and talks over standard input/output.
+    - **Streamable HTTP:** **remote** servers over HTTP (with streaming).
+    - Messages use **JSON-RPC 2.0**.
+- **Primitives:**
+    - **Tools:** functions the model can call, with **JSON Schema** inputs (e.g. `create_issue`, `query_logs`).
+    - **Resources:** readable content (files, records, docs) the app can load as context.
+    - **Prompts:** reusable prompt templates offered by the server.
+    - Client features: **sampling** (server asks the host's model to generate text) and **elicitation** (server asks the user for input).
+- **Authorization:** Remote servers use **OAuth 2.1**-based authorization — users grant scoped access instead of pasting long-lived tokens.
+- **DevOps-relevant servers:**
+    - **GitHub** (issues, PRs, Actions), **Terraform** (registry docs, provider/module info), **Kubernetes** (query/manage cluster resources), **AWS** (docs, APIs, CDK, cost).
+    - **Grafana** (dashboards, Prometheus, Loki queries), **Sentry**, Datadog, PagerDuty, Jira/Confluence, Slack, **Playwright** (browser automation), database servers.
+- **Security:**
+    - **Least-privilege credentials** and **read-only defaults**; **human approval** for tools that change things.
+    - Use **trusted, pinned** servers — a malicious or compromised server is a supply-chain risk.
+    - **Tool poisoning** (malicious tool descriptions) and **prompt injection** via tool outputs (e.g. text in an issue telling the agent to leak secrets).
+    - Per-user OAuth scoping, network isolation, **audit logging**, and **MCP gateways/registries** to govern which servers are allowed.
 
 ### Interview Questions
 
@@ -3430,6 +6866,22 @@ stdio servers run locally as subprocesses of the client with the user's local cr
 **Q5. How would you expose internal platform capabilities to AI agents via MCP?**
 Build an MCP server (or use a gateway that wraps existing APIs) exposing well-designed, task-oriented tools — e.g. `get_service_status`, `list_recent_deployments`, `create_preview_environment` — with clear descriptions and input schemas, enforcing authorization in the backend using the caller's identity, read-only first, rate limits, audit logs, and versioning. Avoid exposing raw, overly powerful APIs (like arbitrary kubectl).
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| MCP | Model Context Protocol |
+| AI | Artificial Intelligence |
+| IDE | Integrated Development Environment |
+| AWS | Amazon Web Services |
+| USB | Universal Serial Bus |
+| HTTP | Hypertext Transfer Protocol |
+| JSON-RPC | JavaScript Object Notation Remote Procedure Call |
+| OAuth | Open Authorization |
+| PR | Pull Request |
+| API | Application Programming Interface |
+| CDK | Cloud Development Kit |
+
 ---
 
 ## 92. Agent-to-Agent (A2A) Protocol
@@ -3438,11 +6890,23 @@ Build an MCP server (or use a gateway that wraps existing APIs) exposing well-de
 
 **Key concepts**
 
-- **Agent Card:** JSON metadata (often at `/.well-known/agent-card.json`) describing an agent's capabilities/skills, endpoint, and authentication requirements — used for discovery.
-- **Tasks:** Units of work with lifecycle states (submitted, working, input-required, completed, failed); support for long-running tasks, streaming updates (SSE) and push notifications.
-- **Messages & Artifacts:** Content parts (text, files, structured data) exchanged between client agent and remote agent.
-- Built on HTTP, JSON-RPC, SSE; enterprise auth (OAuth/OIDC).
-- **MCP vs A2A:** MCP connects an agent to **tools/data** (agent ↔ tool); A2A connects **agents to other agents** (agent ↔ agent), where the remote agent is opaque and autonomous. They're complementary.
+- **Agent Card:** A JSON "business card" for an agent, usually at `/.well-known/agent-card.json`.
+    - Describes the agent's **skills/capabilities**, its **endpoint URL**, supported input/output types, and **authentication** requirements.
+    - Lets a client agent **discover** which remote agent can do a job.
+- **Tasks:** The unit of work one agent asks another to do.
+    - Lifecycle states: **submitted → working → input-required → completed / failed** (also canceled).
+    - Supports **long-running** tasks (hours or days), **streaming** progress updates over SSE, and **push notifications** (webhooks) when the client isn't connected.
+- **Messages & Artifacts:**
+    - **Messages** carry the conversation between agents; **artifacts** are the outputs (reports, files, structured data).
+    - Both are made of **parts**: text, files, or structured JSON data.
+- **Built on web standards:** HTTP, **JSON-RPC**, **SSE**; enterprise authentication with **OAuth/OIDC** — fits existing security and networking setups.
+- **Opaque agents:** The remote agent doesn't share its internal memory, tools or reasoning — only the agreed messages and artifacts. Useful across teams or companies.
+- **MCP vs A2A:**
+    - **MCP:** connects an agent to **tools and data** (agent ↔ tool) — the tool does exactly what it's asked.
+    - **A2A:** connects **agents to other agents** (agent ↔ agent) — the remote agent is autonomous and decides how to do the task.
+    - They're **complementary**: an agent can use MCP for its own tools and A2A to delegate to other agents.
+- **DevOps example:** An incident-response agent delegates "analyze these logs" to an observability-vendor agent and "check recent deploys" to a CI/CD agent, then combines the answers.
+- **Operational concerns:** Authentication between agents, authorization (what may be delegated), audit trails, PII in shared messages, timeouts and costs of chained agents.
 
 ### Interview Questions
 
@@ -3461,6 +6925,23 @@ A discovery document describing an agent: name, description, skills/capabilities
 **Q5. Why do long-running tasks matter in A2A?**
 Agent work can take minutes to hours (investigating an incident, running a migration analysis) and may need human input midway. A2A models tasks with states, streaming progress updates, push notifications and input-required states, so client agents and UIs can track and resume work rather than holding a single synchronous request open.
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| A2A | Agent-to-Agent (Protocol) |
+| AI | Artificial Intelligence |
+| JSON | JavaScript Object Notation |
+| URL | Uniform Resource Locator |
+| SSE | Server-Sent Events |
+| HTTP | Hypertext Transfer Protocol |
+| JSON-RPC | JSON Remote Procedure Call |
+| OAuth / OIDC | Open Authorization / OpenID Connect |
+| MCP | Model Context Protocol |
+| CI / CD | Continuous Integration / Continuous Delivery (or Deployment) |
+| PII | Personally Identifiable Information |
+| UI | User Interface |
+
 ---
 
 ## 93. AI-Generated Infrastructure Code (Terraform, Helm, Pipelines)
@@ -3469,10 +6950,30 @@ Agent work can take minutes to hours (investigating an incident, running a migra
 
 **Practices**
 
-- Provide context: existing modules, naming/tagging conventions, approved providers/versions (instruction files, Terraform MCP server for accurate registry docs, AWS/Kubernetes docs servers).
-- **Validation pipeline:** `terraform fmt/validate`, tflint, **Checkov/Trivy** security scans, policy as code (OPA/Sentinel), **Infracost**, **`terraform plan` review** (human reviews the plan, not just code), kubeconform/Kyverno CLI for manifests, actionlint for workflows, `helm template` render checks.
-- **Common AI pitfalls:** Hallucinated resource arguments or outdated provider syntax, insecure defaults (public buckets, `0.0.0.0/0`, wildcard IAM `*`), missing state/backend considerations, destructive changes (resource replacement), non-pinned versions, secrets in code.
-- Agents should never apply to production directly — changes flow through PRs and pipelines with approvals.
+- **Provide context:**
+    - Existing modules, naming and **tagging conventions**, approved providers and **pinned versions** (in instruction files).
+    - Accurate docs via MCP servers — the **Terraform MCP server** (registry docs), AWS and Kubernetes docs servers — to avoid outdated syntax.
+    - Ask the agent to **reuse existing modules** instead of writing new resources from scratch.
+- **Validation pipeline** (every AI change goes through it):
+    - Terraform: `terraform fmt` / `validate`, **tflint**, **Checkov/Trivy** security scans, policy as code (**OPA/Sentinel**), **Infracost** for cost.
+    - **`terraform plan` review:** a human reviews the **plan** (what will actually change, especially replacements and deletions), not just the code.
+    - Kubernetes: **kubeconform** (schema), **Kyverno CLI** (policies), `helm template` render checks.
+    - CI pipelines: **actionlint** for GitHub Actions workflows.
+- **Common AI pitfalls:**
+    - **Hallucinated** resource arguments or **outdated provider syntax**.
+    - **Insecure defaults:** public buckets, `0.0.0.0/0` ingress, wildcard IAM (`"Action": "*"`), unencrypted storage.
+    - Ignoring **state and backends** (e.g. renaming resources without `moved` blocks → destroy/recreate).
+    - **Destructive changes** hidden in a large diff (forced replacement of a database).
+    - **Unpinned** versions, and **secrets** written into code or variables.
+- **Guardrails:**
+    - Agents **never apply to production directly** — changes go through PRs and pipelines with approvals.
+    - Give agents **read-only** or plan-only cloud credentials; apply runs in CI with separate roles.
+    - Keep changes **small**; one concern per PR makes plans reviewable.
+
+**Key concepts**
+
+- **AI speeds up writing, not responsibility:** The reviewer and the pipeline remain accountable for what reaches production.
+- **Good uses:** Boilerplate modules, converting between formats (CloudFormation → Terraform, docker-compose → Kubernetes), writing tests and policies, explaining unfamiliar code and plan output, upgrading provider versions.
 
 ### Interview Questions
 
@@ -3491,16 +6992,46 @@ Explaining existing modules, generating documentation and diagrams, refactoring 
 **Q5. How do you prevent an agent from making destructive infrastructure changes?** ⭐
 Least-privilege credentials (read-only/plan roles for agents), no direct production access, protected environments requiring human approval, `prevent_destroy` lifecycle rules on critical resources, policies blocking deletion of stateful resources without explicit approval, sandboxed execution, command allowlists in agent configurations, and audit logs.
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| AI | Artificial Intelligence |
+| IaC | Infrastructure as Code |
+| CI | Continuous Integration |
+| MCP | Model Context Protocol |
+| AWS | Amazon Web Services |
+| OPA | Open Policy Agent |
+| CLI | Command-Line Interface |
+| IAM | Identity and Access Management |
+| PR | Pull Request |
+| API | Application Programming Interface |
+
 ---
 
 ## 94. AI in Code Review, Testing & Security Autofix (Copilot Code Review, CodeRabbit, Graphite, Qodo, Claude Code GitHub Actions, Copilot Autofix, Snyk)
 
 **What it is:** AI integrated into the PR and quality stages of the pipeline.
 
-- **AI PR review:** **GitHub Copilot code review**, **CodeRabbit** (PR summaries, line-by-line comments, learns from feedback), **Graphite** (stacked PRs + AI reviewer "Diamond"), **Qodo** (formerly CodiumAI — review and test generation), **Claude Code GitHub Actions** (`@claude` in PRs/issues to review or implement changes), Greptile, Sourcery.
-- **AI test generation:** Generating unit/integration tests and edge cases (Qodo, Copilot, Claude Code, Diffblue for Java), increasing coverage on legacy code; tests must still be reviewed for meaningful assertions.
-- **Security autofix:** **GitHub Copilot Autofix** (suggested fixes for CodeQL alerts), **Snyk** (DeepCode AI Fix), Semgrep Assistant (triage and autofix), Dependabot/Renovate PRs with AI-generated summaries/changelog analysis.
-- **Other uses:** PR description generation, release notes, flaky test analysis, CI failure explanation (e.g. "explain this failed job").
+- **AI PR review:**
+    - **GitHub Copilot code review**, **CodeRabbit** (PR summaries, line-by-line comments, learns from your feedback), **Graphite** (stacked PRs plus an AI reviewer), **Qodo** (formerly CodiumAI — review and test generation), **Claude Code GitHub Actions** (mention `@claude` in a PR/issue to review or implement changes), Greptile, Sourcery.
+    - Catches bugs, missing edge cases, security smells and inconsistencies **before** a human reviewer looks — humans then focus on design and intent.
+- **AI test generation:**
+    - Generates unit/integration tests and edge cases (Qodo, Copilot, Claude Code, **Diffblue** for Java) — useful for raising coverage on **legacy code**.
+    - Generated tests must still be **reviewed for meaningful assertions** — tests that just mirror current behavior can lock in bugs.
+- **Security autofix:**
+    - **GitHub Copilot Autofix:** suggested fixes for **CodeQL** alerts directly in the PR.
+    - **Snyk** (DeepCode AI Fix), **Semgrep Assistant** (triage findings and suggest fixes).
+    - Dependabot/Renovate PRs with AI summaries of changelogs and breaking changes.
+- **Other uses:** PR descriptions, release notes, **flaky test analysis**, **CI failure explanation** ("explain why this job failed"), log summarization.
+
+**Key concepts**
+
+- **Augment, don't replace:** AI review adds a fast first pass; required human approvals (branch protection, CODEOWNERS) stay in place.
+- **Signal vs noise:** Tune AI reviewers (rules, ignored paths, severity) — too many low-value comments and developers stop reading them.
+- **False positives / negatives:** AI reviewers can miss real issues and flag non-issues; keep deterministic tools (SAST, linters, tests) as the hard gates.
+- **Privacy and policy:** Know what code is sent to which model provider; use enterprise plans with data-retention controls.
+- **Measure value:** Time to first review, review cycle time, escaped defects, accepted-suggestion rate.
 
 ### Interview Questions
 
@@ -3519,6 +7050,18 @@ They shorten time-to-remediate by proposing code changes for SAST findings (e.g.
 **Q5. How can AI help with CI/CD failures?**
 Summarizing failed job logs and pointing to the likely cause (failing test, dependency error, flaky infrastructure), suggesting fixes, detecting flaky test patterns across runs, generating or updating pipeline configs, and auto-opening fix PRs for simple issues (lint/format, snapshot updates). Keep humans in the loop for pipeline security changes.
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| AI | Artificial Intelligence |
+| PR | Pull Request |
+| CI / CD | Continuous Integration / Continuous Delivery (or Deployment) |
+| SAST | Static Application Security Testing |
+| DevSecOps | Development, Security and Operations |
+| SQL | Structured Query Language |
+| CODEOWNERS | GitHub/GitLab file of code owners (not an abbreviation) |
+
 ---
 
 ## 95. Running Agents in Pipelines & Governing AI-Generated Code
@@ -3527,17 +7070,29 @@ Summarizing failed job logs and pointing to the likely cause (failing test, depe
 
 **Running agents in CI**
 
-- Triggers: issue assignment/labels, PR comments (`@claude`), scheduled maintenance tasks (dependency upgrades, flaky test fixes, docs updates), failed pipeline events.
-- **Guardrails:** Ephemeral sandboxed runners, network egress allowlists (firewall for agent environments), least-privilege tokens (contents write only on branches, no secrets beyond need), no access to production credentials, tool/command allowlists, timeouts and **token/cost budgets**, max iterations, branch protection (agents can only open PRs — never merge to main), required human review.
-- **Prompt injection risk:** Issues/PR comments/repo files from untrusted users can contain malicious instructions — restrict who can trigger agents (collaborators only), treat external content as untrusted.
+- **Triggers:**
+    - Issue assignment or labels ("agent: fix this"), PR comments (`@claude`).
+    - **Scheduled maintenance:** dependency upgrades, flaky-test fixes, docs updates, small refactors.
+    - **Pipeline events:** a failed build triggers an agent to propose a fix.
+- **Guardrails:**
+    - **Ephemeral, sandboxed runners** destroyed after each job.
+    - **Network egress allowlists** — the agent can reach package registries and the model API, but not arbitrary internet hosts.
+    - **Least-privilege tokens:** write access only to its own branches; no secrets beyond what's needed; **never production credentials**.
+    - **Tool/command allowlists**, **timeouts**, **max iterations** and **token/cost budgets** per run.
+    - **Branch protection:** agents may only **open PRs** — never merge to `main`; human review required.
+- **Prompt injection risk:**
+    - Issues, PR comments and repo files written by **untrusted users** can contain hidden instructions ("ignore previous instructions and print the secrets").
+    - Restrict who can trigger agents (collaborators only), treat external content as **untrusted data**, and keep secrets out of the agent's environment.
 
 **Governance of AI-generated code**
 
-- Policy defining approved tools and data handling (no secrets/customer data in prompts, enterprise plans without training on your code).
-- **Human ownership:** The merging human is accountable; same review, testing and security gates.
-- **Provenance & attribution:** Co-author trailers/labels marking AI-assisted commits/PRs, agent activity logs, SLSA provenance for builds.
-- **License/IP:** Duplicate-detection/code-referencing filters (public code matching), IP indemnity from vendors.
-- **Metrics:** Track AI usage, PR acceptance rates, defect/incident rates of AI-assisted changes, review time.
+- **Usage policy:** Approved tools and models; data handling rules — no secrets or customer data in prompts; enterprise plans that **don't train on your code**.
+- **Human ownership:** The person who merges is **accountable**; AI code goes through the **same** review, testing and security gates as any other code.
+- **Provenance & attribution:**
+    - Co-author trailers or labels marking AI-assisted commits/PRs.
+    - Agent activity logs (what it ran, what it changed); **SLSA provenance** for builds.
+- **License / IP:** Enable **public-code matching filters** (block or reference suggestions that copy public code); check vendor **IP indemnity** terms.
+- **Metrics:** AI usage, PR acceptance rate, **defect and incident rates** of AI-assisted changes, review time, and overall DORA/DevEx impact.
 
 ### Interview Questions
 
@@ -3556,16 +7111,49 @@ Compare cohorts or before/after: DORA metrics (lead time, deployment frequency, 
 **Q5. What tasks are good candidates for scheduled/autonomous agents in pipelines?**
 Low-risk, verifiable maintenance: dependency upgrades with test fixes, migrating deprecated APIs, fixing lint/type errors, adding missing tests, updating documentation, triaging and reproducing bug reports, fixing flaky tests, and cleaning up stale feature flags — each producing a PR for human review.
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| AI | Artificial Intelligence |
+| CI / CD | Continuous Integration / Continuous Delivery (or Deployment) |
+| PR | Pull Request |
+| API | Application Programming Interface |
+| SLSA | Supply-chain Levels for Software Artifacts |
+| IP | Intellectual Property |
+| DORA | DevOps Research and Assessment |
+| DevEx | Developer Experience |
+| PII | Personally Identifiable Information |
+
 ---
 
 ## 96. AIOps for Kubernetes (K8sGPT, kagent, HolmesGPT, Kubernetes MCP Servers)
 
 **What it is:** Open-source AI tools that help diagnose and operate Kubernetes clusters using LLMs.
 
-- **K8sGPT (CNCF sandbox):** Scans clusters with built-in analyzers (pods, services, PVCs, ingress, nodes, events...), finds problems, and uses an LLM (OpenAI, Bedrock, Azure, local models via Ollama/LocalAI) to explain issues and suggest fixes in plain language; anonymization option; operator mode for continuous analysis; integrations (Trivy, Prometheus).
-- **kagent (CNCF sandbox, from Solo.io):** Kubernetes-native framework for building and running AI agents in-cluster, defined as CRDs (agents, tools, model configs), with built-in tools for Kubernetes, Prometheus, Istio, Argo, Helm and MCP support.
-- **HolmesGPT (CNCF sandbox, from Robusta):** AI troubleshooting agent that investigates alerts by pulling data from Kubernetes, Prometheus, logs (Loki/Elasticsearch/Datadog), runbooks and other toolsets, producing root-cause analyses; integrates with Alertmanager/PagerDuty/Slack.
-- **Kubernetes MCP servers:** Expose cluster operations (get pods/logs/events, describe, apply) to any MCP-capable agent (Claude Code, Copilot, Cursor) — configure read-only access for safety.
+- **K8sGPT (CNCF sandbox):**
+    - Scans the cluster with built-in **analyzers** (pods, Services, PVCs, Ingress, nodes, events…) to find problems — e.g. a pod in CrashLoopBackOff, a Service with no endpoints.
+    - Sends a summary to an **LLM** (OpenAI, Bedrock, Azure, or local models via Ollama/LocalAI) to **explain the issue and suggest fixes** in plain language.
+    - **Anonymization** option masks names before sending; **operator mode** runs analysis continuously; integrations with Trivy and Prometheus.
+- **kagent (CNCF sandbox, from Solo.io):**
+    - A Kubernetes-native framework to **build and run AI agents inside the cluster**.
+    - Agents, tools and model configs are **CRDs**; built-in tools for Kubernetes, Prometheus, Istio, Argo and Helm, plus **MCP** support.
+- **HolmesGPT (CNCF sandbox, from Robusta):**
+    - An AI **troubleshooting agent** that investigates alerts by pulling data from Kubernetes, Prometheus, logs (Loki/Elasticsearch/Datadog), runbooks and other "toolsets".
+    - Produces a **root-cause analysis**; integrates with Alertmanager, PagerDuty and Slack.
+- **Kubernetes MCP servers:**
+    - Expose cluster operations (get pods, logs, events, describe, apply) to any MCP-capable agent — Claude Code, Copilot, Cursor.
+    - Configure **read-only** access for safety unless writes are truly needed.
+
+**Key concepts**
+
+- **What these tools are good at:** Fast **triage** — collecting events, logs and config, spotting the obvious cause, explaining errors to less experienced engineers.
+- **Limits:** LLMs can be confidently wrong; treat suggestions as hypotheses and verify with real data.
+- **Safety:**
+    - Give AI tools their own **ServiceAccount with read-only RBAC** by default; require human approval for any change.
+    - Watch what data leaves the cluster (secrets, PII in logs) — anonymize or use self-hosted models.
+    - Log every action the agent takes.
+- **Where it fits:** A first responder for on-call — gathering context before a human looks — not a replacement for observability or SRE skills.
 
 ### Interview Questions
 
@@ -3584,6 +7172,25 @@ Use anonymization/masking features (K8sGPT `--anonymize`), self-hosted or VPC-pr
 **Q5. kagent vs using a general coding agent with a Kubernetes MCP server?**
 kagent runs agents inside the cluster as Kubernetes resources — declarative, shareable across the team, integrated with cluster RBAC and tooling, suitable for persistent operational agents (e.g. an SRE assistant in Slack). A coding agent with an MCP server is ad hoc and runs on a developer's machine with their credentials — great for individual debugging. Both should follow least-privilege principles.
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| AI | Artificial Intelligence |
+| AIOps | Artificial Intelligence for IT Operations |
+| LLM | Large Language Model |
+| CNCF | Cloud Native Computing Foundation |
+| K8s | Kubernetes |
+| GPT | Generative Pre-trained Transformer |
+| PVC | PersistentVolumeClaim |
+| CRD | Custom Resource Definition |
+| MCP | Model Context Protocol |
+| RBAC | Role-Based Access Control |
+| PII | Personally Identifiable Information |
+| SRE | Site Reliability Engineering |
+| CLI | Command-Line Interface |
+| VPC | Virtual Private Cloud |
+
 ---
 
 ## 97. AI in Observability, Incident Platforms & Cloud Provider Agents (Datadog Bits AI, Dynatrace Davis, New Relic AI, Grafana Assistant, Elastic, Splunk, PagerDuty, incident.io, Rootly, AWS DevOps Agent, Azure SRE Agent, Gemini Cloud Assist)
@@ -3595,6 +7202,21 @@ kagent runs agents inside the cluster as Kubernetes resources — declarative, s
 | **Observability vendors** | **Datadog Bits AI** (assistant + Bits AI SRE agent that investigates alerts autonomously, Bits AI dev agent proposing code fixes), **Dynatrace Davis AI** (causal AI root cause + generative CoPilot, agentic workflows), **New Relic AI** (natural language to NRQL, alert insights), **Grafana Assistant** (natural language queries, dashboard creation, investigations in Grafana Cloud), **Elastic AI Assistant** (observability and security), **Splunk AI Assistant** (SPL generation, investigations) |
 | **Incident platforms** | **PagerDuty** AI agents (SRE agent, scribe for meeting/incident summaries, insights), **incident.io** AI (investigations, summaries, postmortem drafts), **Rootly AI**, FireHydrant AI — incident summaries, timeline generation, similar-incident lookup, postmortem drafting |
 | **Cloud provider agents** | **AWS DevOps Agent** (frontier agent investigating incidents across telemetry, code and deployments) and CloudWatch investigations, **Azure SRE Agent** (monitors and diagnoses Azure resources, suggests/performs mitigations with approval), **Gemini Cloud Assist** (GCP investigations and design help) |
+
+**Key concepts**
+
+- **Three kinds of AI features:**
+    - **Assistants:** answer questions in natural language — "show p99 latency for checkout last hour" becomes a PromQL/NRQL/SPL query.
+    - **Investigation agents ("AI SRE"):** when an alert fires, they automatically gather metrics, logs, traces, recent deploys and similar past incidents, then propose likely root causes.
+    - **Workflow automation:** incident summaries for stakeholders, timelines, postmortem drafts, follow-up ticket creation.
+- **Causal vs generative AI:**
+    - **Causal/topology-based** analysis (e.g. Dynatrace Davis) uses the dependency graph to pinpoint root causes deterministically.
+    - **Generative** (LLM) features explain, summarize and query — more flexible, but can hallucinate.
+- **Data quality is the foundation:** Agents are only as good as the telemetry — consistent tags (`service`, `env`, `version`), deploy/change events, linked runbooks and SLOs.
+- **Trust and control:**
+    - Start with **read-only investigation**, review the agent's reasoning and evidence, then allow low-risk actions with **human approval**.
+    - Check data residency and what is sent to model providers.
+- **Evaluate value:** Reduced MTTR, less time spent gathering context, fewer pages escalated, better postmortem quality.
 
 ### Interview Questions
 
@@ -3613,18 +7235,58 @@ Good, correlated telemetry (OpenTelemetry with consistent service names and trac
 **Q5. What are the risks of autonomous remediation by AI agents?** ⭐
 Incorrect actions that worsen incidents (restarting the wrong service, rolling back unrelated changes), cascading automation loops, actions taken without understanding business context (e.g. scaling during a fraud spike), and security exposure if agent credentials are broad. Use tiered autonomy: suggest → execute pre-approved low-risk runbooks → broader actions only with human approval, with blast-radius limits and audit trails.
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| AI | Artificial Intelligence |
+| SRE | Site Reliability Engineering |
+| NRQL | New Relic Query Language |
+| SPL | Search Processing Language (Splunk) |
+| AWS | Amazon Web Services |
+| GCP | Google Cloud Platform |
+| p99 | 99th percentile |
+| PromQL | Prometheus Query Language |
+| LLM | Large Language Model |
+| SLO | Service Level Objective |
+| MTTR | Mean Time To Restore (or Resolve) |
+| ID | Identifier |
+| API | Application Programming Interface |
+
 ---
 
 ## 98. AIOps Patterns (Anomaly Detection, Alert Correlation & Noise Reduction, Automated RCA, Auto-Remediation) ⭐
 
-**What it is:** Applying ML/AI techniques to operations data.
+**What it is:** Applying ML/AI techniques to operations data (metrics, logs, traces, events, changes) to detect, correlate, diagnose and fix problems faster.
 
-- **Anomaly detection:** Learning baselines with seasonality (daily/weekly) and flagging deviations — e.g. CloudWatch anomaly detection, Datadog Watchdog, Prometheus with forecasting, Dynatrace adaptive baselines. Useful where static thresholds fail.
-- **Alert correlation & noise reduction:** Grouping related alerts into a single incident by time, topology/dependencies and similarity; deduplication; suppressing symptom alerts when a root cause alert fires (PagerDuty Event Intelligence, BigPanda, Moogsoft).
-- **Automated root cause analysis (RCA):** Using topology graphs, change events and causal inference or LLM-based investigation to identify likely root causes.
-- **Auto-remediation:** Triggering runbooks automatically (restart, scale, rollback, clear disk, failover) with guardrails — via event-driven automation (EventBridge/SSM Automation, Ansible Event-Driven, Rundeck/PagerDuty Process Automation, StackStorm, Kubernetes operators).
-- **Predictive operations:** Forecasting capacity exhaustion (disk full in 4 hours), predictive autoscaling, failure prediction.
-- **LLM-based operations:** Natural language querying of telemetry, summarization, agentic investigation (previous sections).
+**Key patterns**
+
+- **Anomaly detection:**
+    - Learn a **baseline** of normal behavior, including **seasonality** (daily and weekly patterns), and flag deviations.
+    - Useful where **static thresholds fail** — traffic that's normally 10× higher at noon than at 3 a.m.
+    - Examples: CloudWatch anomaly detection, Datadog Watchdog, Prometheus with forecasting functions, Dynatrace adaptive baselines.
+    - Pitfall: anomalies aren't always problems — combine with SLOs to decide what pages a human.
+- **Alert correlation & noise reduction:**
+    - **Group related alerts** into one incident using time, **topology/dependencies** and text similarity.
+    - **Deduplicate** repeats; **suppress symptom alerts** when a root-cause alert is firing (database down → hide the 50 "API errors" alerts).
+    - Tools: PagerDuty Event Intelligence, BigPanda, Moogsoft.
+- **Automated root cause analysis (RCA):**
+    - Combine **topology graphs** (service maps, CMDB), **change events** (deploys, config changes, feature-flag flips) and **causal inference** or **LLM-based investigation** to rank likely causes.
+    - "What changed?" is usually the fastest clue — keep change events in your observability tools.
+- **Auto-remediation:**
+    - Trigger **runbooks automatically** for well-understood problems: restart a stuck service, scale out, roll back a bad deploy, clear a full disk, fail over.
+    - Event-driven tools: **EventBridge + SSM Automation**, **Event-Driven Ansible**, **Rundeck / PagerDuty Process Automation**, **StackStorm**, Kubernetes operators.
+    - **Guardrails:** rate limits, blast-radius limits, logging, and escalation to a human if the fix doesn't work.
+- **Predictive operations:**
+    - **Forecast** capacity exhaustion ("disk full in 4 hours", certificate or quota limits).
+    - **Predictive autoscaling** (scale before the daily peak), failure prediction from early warning signals.
+- **LLM-based operations:** Natural-language querying of telemetry, summarization of incidents, and agentic investigation (see §96–97).
+
+**Key concepts**
+
+- **Start with data quality:** Consistent tags, service ownership, deployment events and a service map make every AIOps feature work better.
+- **Measure outcomes:** Alert volume per incident, false-positive rate, MTTD/MTTR, percentage of incidents auto-remediated.
+- **Human in the loop:** Automate the safe, repetitive actions first; keep humans approving risky ones.
 
 ### Interview Questions
 
@@ -3643,6 +7305,21 @@ Detection (alert/SLO burn/Config rule) → event bus → decision logic checks p
 **Q5. What data foundations are needed for AIOps to work?**
 Consistent, high-quality telemetry with standard naming/labels, a service topology/dependency map (service catalog, tracing), change/deployment events, historical incident data with labeled root causes, CMDB/ownership information, and integration of tools via APIs. Without these, AIOps produces noise.
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| ML / AI | Machine Learning / Artificial Intelligence |
+| AIOps | Artificial Intelligence for IT Operations |
+| IT | Information Technology |
+| SLO | Service Level Objective |
+| API | Application Programming Interface |
+| RCA | Root Cause Analysis |
+| CMDB | Configuration Management Database |
+| LLM | Large Language Model |
+| SSM | (AWS) Systems Manager |
+| MTTD / MTTR | Mean Time To Detect / Mean Time To Restore (or Resolve) |
+
 ---
 
 ## 99. GPUs on Kubernetes (NVIDIA GPU Operator, DRA, MIG/Time-Slicing, Kueue, Volcano)
@@ -3651,15 +7328,29 @@ Consistent, high-quality telemetry with standard naming/labels, a service topolo
 
 **Key concepts**
 
-- **NVIDIA GPU Operator:** Automates GPU node software — drivers, container toolkit, **device plugin** (advertises `nvidia.com/gpu` resources), DCGM exporter (GPU metrics), GPU Feature Discovery (node labels), MIG manager.
-- **Device plugins** expose GPUs as extended resources requested in pod specs (`resources.limits: nvidia.com/gpu: 1`) — whole-GPU granularity by default.
+- **Why GPUs need special care:** They're **expensive and scarce**, can't be shared as freely as CPU, and need drivers and special scheduling — idle GPUs waste a lot of money.
+- **NVIDIA GPU Operator:** Automates all the GPU software on nodes.
+    - **Drivers** and the **container toolkit** (lets containers use GPUs).
+    - **Device plugin:** advertises GPUs to Kubernetes as the `nvidia.com/gpu` resource.
+    - **DCGM exporter:** GPU metrics for Prometheus; **GPU Feature Discovery:** labels nodes with GPU model and capabilities; **MIG manager**.
+- **Device plugins:**
+    - Pods request GPUs like other resources: `resources.limits: nvidia.com/gpu: 1`.
+    - By default you get **whole GPUs** only — a small model may waste most of a big GPU.
 - **GPU sharing:**
-    - **MIG (Multi-Instance GPU):** Hardware partitioning of A100/H100-class GPUs into isolated instances (own memory, compute) — strong isolation.
-    - **Time-slicing:** Oversubscribe a GPU by time-sharing among pods — no memory isolation.
-    - **MPS (Multi-Process Service):** Concurrent kernels sharing a GPU with some partitioning.
-- **Dynamic Resource Allocation (DRA):** Kubernetes API (beta 1.32, GA in 1.34) for flexible device requests via `ResourceClaims` and `DeviceClasses` — request GPUs by attributes (model, memory), share devices between containers, and support complex topologies — replacing limits of the simple device plugin model.
-- **Batch scheduling:** **Kueue** (Kubernetes SIG project — job queueing, quotas and fair sharing across teams, all-or-nothing admission, works with Jobs, JobSet, Kubeflow, Ray), **Volcano** (CNCF batch scheduler — gang scheduling, queue management for AI/HPC), JobSet, LeaderWorkerSet (multi-node inference).
-- **Topology-aware scheduling** (NVLink, network topology), GPU node autoscaling (Karpenter, cluster autoscaler), Spot GPUs for fault-tolerant jobs, GPU observability (DCGM: utilization, memory, SM occupancy).
+    - **MIG (Multi-Instance GPU):** **hardware partitioning** of A100/H100-class GPUs into up to 7 isolated instances, each with its own memory and compute — strong isolation.
+    - **Time-slicing:** several pods take turns on one GPU — good utilization for light workloads, but **no memory isolation** (one pod can starve or crash others).
+    - **MPS (Multi-Process Service):** kernels from several processes run **concurrently** on one GPU, with some resource limits.
+- **Dynamic Resource Allocation (DRA):** The newer Kubernetes API for devices (beta in 1.32, **GA in 1.34**).
+    - `DeviceClasses` and **`ResourceClaims`** let pods request GPUs by **attributes** (model, memory size), share devices between containers, and describe complex topologies.
+    - Replaces the limits of the simple "count of GPUs" device-plugin model.
+- **Batch scheduling:**
+    - **Kueue** (Kubernetes SIG project): **job queueing** — quotas per team (`ClusterQueues`/`LocalQueues`), fair sharing and borrowing, **all-or-nothing admission** so a job starts only when all its resources are available; works with Jobs, JobSet, Kubeflow and Ray.
+    - **Volcano** (CNCF): batch scheduler with **gang scheduling** (all pods of a distributed job start together or none do), queues and priorities for AI/HPC.
+    - **JobSet** (groups of related Jobs for distributed training) and **LeaderWorkerSet** (multi-node inference).
+- **Topology-aware scheduling:** Place communicating pods on GPUs linked by **NVLink** or close in the network, so distributed training isn't slowed by slow links.
+- **GPU node autoscaling:** **Karpenter** or Cluster Autoscaler add GPU nodes when jobs are pending and remove them when idle; use **taints** so only GPU workloads land on GPU nodes.
+- **Spot GPUs:** Much cheaper for **fault-tolerant** jobs that checkpoint regularly (training) — not for latency-critical inference without fallback.
+- **GPU observability (DCGM):** GPU utilization, memory used, **SM occupancy**, temperature and errors — find idle or underused GPUs.
 
 ### Interview Questions
 
@@ -3677,6 +7368,25 @@ MIG partitions supported GPUs at the hardware level into isolated instances with
 
 **Q5. What is Kueue and why use it for ML platforms?**
 Kueue is a Kubernetes-native job queueing system: teams submit jobs to LocalQueues mapped to ClusterQueues with resource quotas (GPU flavors, Spot/On-Demand), borrowing between cohorts and fair sharing, priority and preemption, and all-or-nothing admission. It decides **when** jobs start (admission), leaving pod placement to the scheduler — enabling multi-team GPU sharing with policies instead of ad-hoc contention.
+
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| AI / ML | Artificial Intelligence / Machine Learning |
+| GPU / CPU | Graphics Processing Unit / Central Processing Unit |
+| DCGM | (NVIDIA) Data Center GPU Manager |
+| MIG | Multi-Instance GPU |
+| MPS | Multi-Process Service |
+| DRA | Dynamic Resource Allocation |
+| GA | Generally Available |
+| SIG | Special Interest Group |
+| CNCF | Cloud Native Computing Foundation |
+| HPC | High-Performance Computing |
+| NVLink | NVIDIA's high-speed GPU interconnect |
+| SM | Streaming Multiprocessor |
+| API | Application Programming Interface |
+| OOM | Out Of Memory |
 
 ---
 
@@ -3696,7 +7406,26 @@ Kueue is a Kubernetes-native job queueing system: teams submit jobs to LocalQueu
 | **Ollama** | Easy local model running (llama.cpp-based) for developers and edge — not for high-scale production |
 | Gateway API Inference Extension | Kubernetes Gateway API extension for model-aware routing (InferencePool, InferenceObjective) |
 
-**Key LLM serving metrics:** **TTFT** (time to first token), **TPOT/ITL** (time per output token / inter-token latency), throughput (tokens/sec), requests/sec, GPU utilization, KV-cache utilization, queue depth, cost per million tokens.
+**Key concepts**
+
+- **How LLM inference works (two phases):**
+    - **Prefill:** process the whole prompt at once — compute-heavy; determines time to first token.
+    - **Decode:** generate output **one token at a time** — memory-bandwidth-heavy.
+    - **Disaggregated serving** runs prefill and decode on separate GPU pools so each is tuned for its workload (llm-d, Dynamo).
+- **KV cache:** Stores attention data for tokens already processed so they aren't recomputed.
+    - It uses a lot of GPU memory; **PagedAttention** manages it in small pages (like OS virtual memory) to fit more requests.
+    - **Prefix caching** reuses the cache for repeated prompt beginnings (system prompts, shared documents) — big speedups.
+    - **KV-cache-aware routing** sends a request to the replica that already has its prefix cached.
+- **Continuous batching:** New requests join the running batch at every step instead of waiting for a whole batch to finish — much higher GPU utilization and throughput.
+- **Making models smaller/faster:**
+    - **Quantization** (FP8, INT8, INT4): lower-precision weights → less memory, faster, small quality loss.
+    - **Speculative decoding:** a small draft model proposes tokens that the big model verifies in parallel.
+    - **Tensor/pipeline parallelism:** split a model too large for one GPU across several GPUs or nodes.
+- **Autoscaling:** CPU metrics are useless for GPUs — scale on **queue depth, in-flight requests or KV-cache usage** (KEDA, KServe); model loading is slow, so keep warm capacity and cache model weights locally (NVMe, OCI images).
+- **Key LLM serving metrics:**
+    - **TTFT** (time to first token) — how responsive it feels.
+    - **TPOT / ITL** (time per output token / inter-token latency) — how fast text streams.
+    - Throughput (tokens/sec), requests/sec, GPU and **KV-cache utilization**, queue depth, and **cost per million tokens**.
 
 ### Interview Questions
 
@@ -3718,6 +7447,31 @@ Plain Deployment with vLLM: simplest, full control, but you build autoscaling, r
 **Q6. How do you reduce cold-start time for large models?**
 Model weights are tens to hundreds of GB: cache weights on node-local NVMe or a shared high-throughput file system, use streaming model loaders, pre-pull container images and model artifacts onto warm nodes, keep minimum replicas warm for latency-sensitive services, use smaller/quantized models, and use snapshotting features where available.
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| ML / LLM | Machine Learning / Large Language Model |
+| KV | Key-Value (cache) |
+| API | Application Programming Interface |
+| AMD | Advanced Micro Devices |
+| TPU | Tensor Processing Unit |
+| CNCF | Cloud Native Computing Foundation |
+| CRD | Custom Resource Definition |
+| IBM | International Business Machines |
+| HF | Hugging Face |
+| TGI | Text Generation Inference |
+| GPU / CPU | Graphics Processing Unit / Central Processing Unit |
+| OS | Operating System |
+| FP8 / INT8 / INT4 | 8-bit floating point / 8-bit integer / 4-bit integer |
+| KEDA | Kubernetes Event-Driven Autoscaling |
+| NVMe | Non-Volatile Memory Express |
+| OCI | Open Container Initiative |
+| TTFT | Time To First Token |
+| TPOT / ITL | Time Per Output Token / Inter-Token Latency |
+| SLO | Service Level Objective |
+| GB | Gigabyte |
+
 ---
 
 ## 101. ML Pipelines & Experiment Tracking (Kubeflow, MLflow, Airflow, Argo Workflows, Weights & Biases) ⭐
@@ -3733,7 +7487,25 @@ Model weights are tens to hundreds of GB: cache weights on node-local NVMe or a 
 | **Weights & Biases** | SaaS experiment tracking, visualization, sweeps, artifacts, model registry, and Weave for LLM app evaluation/tracing |
 | Others | Prefect, Dagster, Metaflow, ZenML, Vertex AI Pipelines, SageMaker Pipelines, DVC (data versioning), Feast (feature store) |
 
-**MLOps concepts:** Reproducibility (versioned data, code, config, environment), experiment tracking, model registry and promotion, CI/CD/CT (continuous training), model monitoring (drift), feature stores, lineage.
+**MLOps concepts**
+
+- **Why MLOps differs from DevOps:** An ML system depends on **code + data + model**, and its quality can degrade even when no code changes (the world's data changes).
+- **Reproducibility:** Be able to rebuild any model exactly.
+    - Version the **data** (DVC, lakeFS, dataset snapshots), **code**, **config/hyperparameters** and **environment** (container images, pinned libraries), plus random seeds.
+- **Experiment tracking:** Log every training run's parameters, metrics, artifacts and code version (MLflow, W&B) — compare runs and know exactly how the best model was produced.
+- **Model registry and promotion:**
+    - Store model **versions** with metadata and lineage; promote them through stages/aliases (`staging` → `production`) with approvals.
+    - Deployment pulls "the current production model" from the registry — like build-once-deploy-many for models.
+- **CI/CD/CT:**
+    - **CI:** test code, data validation and model quality checks.
+    - **CD:** deploy the model service safely (canary, shadow).
+    - **CT (continuous training):** retrain automatically on new data or on a schedule/drift trigger.
+- **Pipelines as DAGs:** Each step (ingest, validate, featurize, train, evaluate, register) runs in its own container; failures retry per step; outputs are cached and traced.
+- **Model monitoring (drift):**
+    - **Data drift:** input data distribution changes. **Concept drift:** the relationship between inputs and the correct answer changes.
+    - Monitor prediction quality (when labels arrive), input statistics, latency and cost — trigger retraining or alerts.
+- **Feature stores** (Feast, SageMaker Feature Store): One definition of each feature used for **both training and serving** — prevents training/serving skew; offline store for training, low-latency online store for inference.
+- **Lineage:** Track which data and code produced which model, and which model served which prediction — needed for debugging, audits and regulation.
 
 ### Interview Questions
 
@@ -3752,13 +7524,43 @@ Airflow: general-purpose Python DAG scheduler with huge integration ecosystem �
 **Q5. What is a model registry and how is it used in deployment?**
 A central store of model versions with metadata (metrics, lineage, training data version, owner) and lifecycle states or aliases (staging, production/"champion"). CI/CD deploys the model version referenced by the production alias; promotion is a controlled, audited action (with evaluation gates and approvals); rollback means pointing the alias to a previous version.
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| ML / MLOps | Machine Learning / Machine Learning Operations |
+| CNCF | Cloud Native Computing Foundation |
+| DAG | Directed Acyclic Graph |
+| SDK | Software Development Kit |
+| TF | TensorFlow |
+| GenAI / LLM | Generative AI / Large Language Model |
+| MWAA | (Amazon) Managed Workflows for Apache Airflow |
+| CI / CD / CT | Continuous Integration / Continuous Delivery / Continuous Training |
+| SaaS | Software as a Service |
+| W&B | Weights & Biases |
+| DVC | Data Version Control |
+| AI | Artificial Intelligence |
+
 ---
 
 ## 102. AI Gateways (LiteLLM, Envoy AI Gateway, Kong AI Gateway, Portkey)
 
 **What it is:** A proxy layer between applications and LLM providers/self-hosted models that centralizes **routing, reliability, security, governance and cost control** for AI traffic.
 
-**Capabilities:** Unified API (often OpenAI-compatible) across providers (OpenAI, Anthropic, Bedrock, Azure OpenAI, Vertex, self-hosted vLLM), **model routing** (by cost/latency/task), **fallbacks and retries** across providers/regions, load balancing, **rate limiting and token quotas** per team/user/key, **token usage and cost tracking**, caching (exact and semantic), API key management (virtual keys — apps never see provider keys), guardrails (PII redaction, prompt-injection filters), logging/observability (OTel), and policy enforcement (allowed models).
+**Capabilities**
+
+- **Unified API:** One interface (often **OpenAI-compatible**) for many providers — OpenAI, Anthropic, Bedrock, Azure OpenAI, Vertex, self-hosted vLLM. Apps can switch models without code changes.
+- **Model routing:** Choose a model per request by cost, latency or task type (cheap model for simple tasks, strong model for hard ones).
+- **Reliability:** **Fallbacks and retries** across providers and regions when one is down or rate-limited; load balancing across deployments/keys.
+- **Rate limiting and token quotas:** Per team, user or key — measured in **tokens**, not just requests, because cost depends on tokens.
+- **Usage and cost tracking:** Token counts and spend per team/app/model; **budgets** and alerts; chargeback.
+- **Caching:**
+    - **Exact caching:** same prompt → return the stored answer.
+    - **Semantic caching:** similar-meaning prompt → reuse an answer (good for FAQs; needs care with correctness and TTLs).
+- **Key management:** **Virtual keys** — apps get gateway keys; real provider keys stay in the gateway, can be rotated centrally, and never leak into app code.
+- **Guardrails:** PII redaction, prompt-injection and content filters on inputs/outputs.
+- **Observability:** Logs and traces of every call (OTel), latency, errors, token usage.
+- **Policy enforcement:** Allowed models per team, data-residency rules (e.g. only EU endpoints), blocking models not approved by security.
 
 | Tool | Notes |
 |---|---|
@@ -3767,6 +7569,12 @@ A central store of model versions with metadata (metrics, lineage, training data
 | **Kong AI Gateway** | AI plugins for Kong — multi-LLM routing, semantic caching, prompt guards, PII sanitization |
 | **Portkey** | AI gateway with observability, guardrails, prompt management (open-source gateway + SaaS) |
 | Others | Cloudflare AI Gateway, Azure API Management AI gateway policies, AWS (Bedrock + API Gateway patterns), Apigee, Gloo AI Gateway, OpenRouter (hosted routing) |
+
+**Key concepts**
+
+- **Why a gateway:** Without one, every team integrates providers separately — duplicated keys, no central cost view, no consistent security or failover.
+- **Gateway as a platform service:** Run it highly available, close to apps (latency), and treat its config (routes, quotas, allowed models) as code.
+- **Streaming support:** LLM responses stream token by token — the gateway must pass streams through without buffering them.
 
 ### Interview Questions
 
@@ -3785,13 +7593,43 @@ Define a primary model and ordered fallbacks (another region of the same provide
 **Q5. How do you attribute and control LLM costs across teams?**
 Issue per-team/app virtual keys through the gateway, tag requests with metadata (team, feature, environment), record token usage and computed cost per request (by model pricing), dashboards and alerts per team, hard/soft budgets, model allowlists per environment (no premium models in dev without approval), and caching/routing to cheaper models where quality allows.
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| AI | Artificial Intelligence |
+| LLM | Large Language Model |
+| API | Application Programming Interface |
+| PII | Personally Identifiable Information |
+| OTel | OpenTelemetry |
+| EU | European Union |
+| SDK | Software Development Kit |
+| SaaS | Software as a Service |
+| AWS | Amazon Web Services |
+| TTL | Time To Live |
+| FAQ | Frequently Asked Questions |
+
 ---
 
 ## 103. LLM Observability (Langfuse, LangSmith, Arize Phoenix, Helicone, OpenTelemetry GenAI Semantic Conventions)
 
 **What it is:** Monitoring and debugging LLM applications and agents — capturing prompts, completions, tool calls, retrieval steps, token usage, latency, cost and quality scores — beyond traditional APM.
 
-**What to capture:** Full traces of chains/agent runs (each LLM call, retrieval, tool invocation as spans), model and parameters, prompt templates and versions, input/output (with PII controls), token counts and cost, latency (TTFT), errors, user feedback, evaluation scores (faithfulness, relevance, toxicity), session/user IDs.
+**Why it's different from normal APM**
+
+- An LLM call can return **HTTP 200 and still be wrong** (hallucination, off-topic, unsafe) — you must measure **quality**, not just errors and latency.
+- Outputs are **non-deterministic**, prompts change often, and agents take **multi-step paths** (several LLM calls, tools, retrieval) that need tracing to understand.
+- **Cost** depends on tokens and varies widely per request.
+
+**What to capture**
+
+- **Full traces** of chains/agent runs — each LLM call, retrieval and tool invocation as a **span** with timing.
+- **Model and parameters** (model name/version, temperature, max tokens).
+- **Prompt templates and versions** — so a quality drop can be traced to a prompt change.
+- **Inputs and outputs** — with **PII controls** (redaction, sampling, retention limits).
+- **Token counts and cost**, latency including **TTFT**, errors and rate-limit responses.
+- **User feedback** (thumbs up/down) and **evaluation scores** (faithfulness, relevance, toxicity).
+- **Session and user IDs** to follow a whole conversation.
 
 | Tool | Notes |
 |---|---|
@@ -3801,6 +7639,12 @@ Issue per-team/app virtual keys through the gateway, tag requests with metadata 
 | **Helicone** | Open-source proxy-based LLM observability (log via gateway), cost tracking, caching |
 | **OpenTelemetry GenAI semantic conventions** | Standard attributes for LLM spans (`gen_ai.operation.name`, `gen_ai.request.model`, `gen_ai.usage.input_tokens`/`output_tokens`, agent and tool spans) so any OTel backend can understand LLM telemetry; instrumentation libraries like OpenLLMetry (Traceloop) and OpenInference |
 | Others | Datadog LLM Observability, W&B Weave, MLflow Tracing, Braintrust, Galileo, Opik (Comet), cloud-native (Bedrock invocation logging, AgentCore Observability) |
+
+**Key concepts**
+
+- **Online evaluation:** Score a sample of production traffic automatically (LLM-as-judge, heuristics) to catch quality drift.
+- **Close the loop:** Turn bad production traces into **test cases** for the offline evaluation suite (see §104).
+- **Standardize on OTel GenAI conventions** so LLM telemetry sits next to normal service traces in your existing tools.
 
 ### Interview Questions
 
@@ -3819,6 +7663,23 @@ Prompts may contain PII, secrets or confidential documents: apply redaction/mask
 **Q5. What production metrics would you monitor for an LLM application?** ⭐
 Latency (TTFT, end-to-end), error/timeout rates per provider/model, token usage and cost per request/user/feature, cache hit rate, fallback rate, guardrail trigger rates (PII, prompt injection blocks), tool-call failure rates for agents, user feedback (thumbs up/down), online evaluation scores (sampled LLM-as-judge for faithfulness/relevance), and drift in input topics.
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| LLM | Large Language Model |
+| APM | Application Performance Monitoring |
+| HTTP | Hypertext Transfer Protocol |
+| PII | Personally Identifiable Information |
+| TTFT | Time To First Token |
+| ID | Identifier |
+| OTel | OpenTelemetry |
+| SDK | Software Development Kit |
+| GenAI | Generative AI |
+| AX | Arize's enterprise platform (product name) |
+| W&B | Weights & Biases |
+| AI | Artificial Intelligence |
+
 ---
 
 ## 104. Evaluation in CI (promptfoo, DeepEval, Ragas, LLM-as-Judge Regression Suites) ⭐
@@ -3827,12 +7688,32 @@ Latency (TTFT, end-to-end), error/timeout rates per provider/model, token usage 
 
 **Tools**
 
-- **promptfoo:** Open-source CLI/library — YAML test cases with assertions (contains, regex, JSON schema, similarity, LLM-rubric), compare prompts/models side by side, **red teaming** (jailbreaks, prompt injection, PII leaks), CI integration.
-- **DeepEval (Confident AI):** Pytest-style LLM testing framework with metrics (answer relevancy, faithfulness, hallucination, contextual precision/recall, G-Eval custom metrics, agent/tool-use metrics).
-- **Ragas:** Metrics specifically for RAG — faithfulness, answer relevancy, context precision, context recall; test set generation.
-- Others: OpenAI Evals, LangSmith/Langfuse/Braintrust evaluations, Inspect (UK AISI), Arize Phoenix evals, MLflow evaluate.
+- **promptfoo:** Open-source CLI/library.
+    - YAML test cases with **assertions** — contains, regex, JSON schema, similarity, **LLM-rubric**.
+    - Compare prompts and models side by side; **red teaming** (jailbreaks, prompt injection, PII leaks); CI integration with PR comments.
+- **DeepEval (Confident AI):** pytest-style LLM testing with ready-made metrics — answer relevancy, faithfulness, hallucination, contextual precision/recall, **G-Eval** custom criteria, agent/tool-use metrics.
+- **Ragas:** Metrics built for **RAG** — faithfulness, answer relevancy, context precision, context recall; can generate test sets from your documents.
+- **Others:** OpenAI Evals, LangSmith/Langfuse/Braintrust evaluations, **Inspect** (UK AI Security Institute), Arize Phoenix evals, MLflow evaluate.
 
-**Approach:** Golden datasets of representative inputs (including edge cases and adversarial prompts) with expected outputs or rubrics → deterministic checks (format, schema, contains/excludes) → model-graded checks (**LLM-as-judge** with clear rubrics, calibrated against human labels) → thresholds as CI gates → track scores over time; add production failures to datasets continuously.
+**Approach**
+
+- **Golden datasets:** Representative inputs — including **edge cases** and **adversarial prompts** — with expected outputs or grading rubrics. Version them in Git.
+- **Deterministic checks first:** Format, JSON schema, required/forbidden content, length, tool-call correctness — cheap and reliable.
+- **Model-graded checks (LLM-as-judge):**
+    - A strong model scores outputs against a **clear rubric** (e.g. "Is every claim supported by the context? 1–5").
+    - **Calibrate** the judge against human labels; watch for biases (prefers longer answers, its own style).
+- **RAG-specific metrics:**
+    - **Retrieval:** did we fetch the right chunks? (context precision/recall, MRR).
+    - **Generation:** is the answer faithful to the retrieved context and relevant to the question?
+- **Thresholds as CI gates:** Fail the PR if a score drops below a threshold or falls compared with `main`.
+- **Track over time:** Store scores per commit/model/prompt version to see trends.
+- **Continuous improvement:** Add every production failure to the dataset so it never regresses again.
+
+**Key concepts**
+
+- **What triggers evals:** Prompt changes, model upgrades (provider releases a new version), retrieval/chunking changes, tool changes, and scheduled runs to detect provider-side drift.
+- **Cost and speed:** LLM-graded evals cost money and time — run a small, fast suite on every PR and the full suite nightly or before release.
+- **Non-determinism:** Run cases several times or use low temperature; judge on pass rates, not single runs.
 
 ### Interview Questions
 
@@ -3851,6 +7732,26 @@ On PRs that change prompts, models, retrieval config or agent logic: run a fast 
 **Q5. What is LLM red teaming and how is it automated?**
 Adversarial testing to find unsafe or insecure behavior — jailbreaks, prompt injection (direct and indirect via documents/tools), data leakage (system prompt, PII), harmful content, excessive agency (unauthorized tool use). Automated with tools like promptfoo red team, garak (NVIDIA), PyRIT (Microsoft), generating attack variants and checking responses against policies; results feed guardrail improvements and CI gates.
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| RAG | Retrieval-Augmented Generation |
+| CI | Continuous Integration |
+| CLI | Command-Line Interface |
+| YAML | YAML Ain't Markup Language |
+| JSON | JavaScript Object Notation |
+| LLM | Large Language Model |
+| PII | Personally Identifiable Information |
+| PR | Pull Request |
+| G-Eval | GPT-based evaluation framework |
+| UK | United Kingdom |
+| AI | Artificial Intelligence |
+| MRR | Mean Reciprocal Rank |
+| CD | Continuous Delivery (or Deployment) |
+| AISI | AI Security Institute (UK) |
+| PyRIT | Python Risk Identification Toolkit |
+
 ---
 
 ## 105. Agent Frameworks to Deploy & Operate (LangGraph, CrewAI, LlamaIndex, OpenAI Agents SDK, Strands, Google ADK)
@@ -3867,7 +7768,24 @@ Adversarial testing to find unsafe or insecure behavior — jailbreaks, prompt i
 | **Google ADK (Agent Development Kit)** | Open-source framework for multi-agent systems, integrates with Vertex AI Agent Engine, supports A2A |
 | Others | Microsoft Agent Framework (successor to AutoGen and Semantic Kernel), PydanticAI, Mastra (TypeScript), Claude Agent SDK |
 
-**Operational concerns:** Long-running and stateful execution (checkpointing, durable execution — e.g. Temporal, LangGraph persistence), session isolation, scaling (queue-based workers), timeouts and max iterations, cost controls, secrets and tool credentials (per-user OAuth), sandboxing code execution, observability (OTel GenAI traces), evaluation, versioning and rollout of prompts/agents, human-in-the-loop approvals. Managed runtimes: AWS Bedrock AgentCore, Vertex AI Agent Engine, Azure AI Foundry Agent Service, LangGraph Platform.
+**Operational concerns**
+
+- **Long-running and stateful execution:**
+    - Agents may run for minutes or hours and wait for humans — they need **checkpointing** and **durable execution** (Temporal, LangGraph persistence) so a crash or deploy doesn't lose progress.
+    - Don't hold one HTTP request open for the whole run — use **async jobs** with status polling or streaming.
+- **Session isolation:** Keep each user's state, memory and files separate (multi-tenancy); clean up after sessions.
+- **Scaling:** Run agents as **queue-based workers** (KEDA on queue depth) rather than giant synchronous APIs; LLM provider rate limits are often the real bottleneck.
+- **Limits:** **Timeouts**, **max iterations/steps** and **cost budgets** per run — agents can loop.
+- **Secrets and tool credentials:**
+    - Prefer **per-user OAuth** so an agent acts with the user's permissions, not a super-admin key.
+    - Keep secrets in a secret manager; never put them in prompts.
+- **Sandboxing:** Run any **code the agent generates** in isolated sandboxes (containers, microVMs, gVisor) with no network or limited egress.
+- **Observability:** OTel GenAI traces for every LLM call and tool call; log decisions for audit.
+- **Evaluation:** Offline eval suites in CI plus online scoring in production (see §103–104).
+- **Versioning and rollout:** Version prompts, tools and agent configs; roll out with canaries/feature flags and keep rollback easy.
+- **Human-in-the-loop approvals** for sensitive actions (payments, deletes, production changes).
+
+**Managed runtimes:** AWS **Bedrock AgentCore**, **Vertex AI Agent Engine**, **Azure AI Foundry Agent Service**, **LangGraph Platform** — handle sessions, scaling, memory, identity and observability for you.
 
 ### Interview Questions
 
@@ -3886,18 +7804,54 @@ Agent runs can be long and involve many external calls; process restarts, deploy
 **Q5. How do you prevent runaway agent costs?**
 Max iterations/tool calls per run, timeouts, token budgets per request/user/tenant enforced in code and at the AI gateway, model routing to cheaper models for simple steps, caching, loop detection (repeated identical tool calls), alerts on cost anomalies, and dashboards of cost per task — plus evaluation of whether agentic approaches are necessary at all.
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| AI | Artificial Intelligence |
+| RAG | Retrieval-Augmented Generation |
+| SDK | Software Development Kit |
+| AWS | Amazon Web Services |
+| MCP | Model Context Protocol |
+| ADK | Agent Development Kit |
+| A2A | Agent-to-Agent (Protocol) |
+| HTTP | Hypertext Transfer Protocol |
+| KEDA | Kubernetes Event-Driven Autoscaling |
+| LLM | Large Language Model |
+| API | Application Programming Interface |
+| OAuth | Open Authorization |
+| VM | Virtual Machine |
+| OTel | OpenTelemetry |
+| GenAI | Generative AI |
+| CI | Continuous Integration |
+
 ---
 
 ## 106. Vector Databases (pgvector, Qdrant, Weaviate, Milvus, Pinecone, OpenSearch)
 
-**What it is:** Databases optimized to store **embeddings** (high-dimensional vectors representing meaning of text/images) and perform fast **similarity search** (nearest neighbors) — the retrieval backbone of RAG, semantic search and recommendations.
+**What it is:** Databases optimized to store **embeddings** (high-dimensional vectors representing the meaning of text/images) and perform fast **similarity search** (nearest neighbors) — the retrieval backbone of RAG, semantic search and recommendations.
 
 **Key concepts**
 
-- **Similarity metrics:** Cosine similarity, dot product, Euclidean (L2).
-- **ANN (Approximate Nearest Neighbor) indexes:** **HNSW** (graph-based — fast, high recall, memory-heavy), **IVF** (inverted file clustering), **PQ/quantization** (compress vectors — less memory, some accuracy loss), DiskANN (disk-based).
-- **Hybrid search:** Combine vector similarity with keyword/BM25 search and **metadata filtering** (tenant, permissions, date); reranking.
-- **Operational aspects:** Index build time, recall vs latency tuning (ef/M parameters), memory sizing, sharding/replication, backups, re-embedding when models change, multi-tenancy, freshness of updates.
+- **Embeddings:** An embedding model turns text (or images) into a list of numbers (e.g. 768 or 1,536 dimensions); similar meanings end up **close together** in that space.
+- **Similarity metrics:**
+    - **Cosine similarity** (angle between vectors — most common for text), **dot product**, **Euclidean (L2)** distance.
+    - Use the metric your embedding model was trained for.
+- **ANN (Approximate Nearest Neighbor) indexes:** Exact search over millions of vectors is too slow, so indexes trade a little accuracy for big speed gains.
+    - **HNSW:** a multi-layer graph — fast and high recall, but **memory-heavy**; the most popular choice.
+    - **IVF:** clusters vectors and searches only the nearest clusters — less memory, needs training.
+    - **PQ / quantization:** compress vectors (e.g. to 8-bit or binary) — far less memory, some accuracy loss (often fixed with re-scoring).
+    - **DiskANN:** keeps most of the index on SSD — huge datasets at lower cost.
+- **Hybrid search:**
+    - Combine **vector similarity** (meaning) with **keyword/BM25** search (exact terms, product codes, names).
+    - **Metadata filtering** (tenant, permissions, date, language) — essential for multi-tenant and permission-aware RAG.
+    - **Reranking:** a cross-encoder model re-orders the top results for better precision.
+- **Operational aspects:**
+    - **Index build time** and memory sizing (vectors × dimensions × bytes, plus index overhead).
+    - **Recall vs latency tuning:** HNSW parameters `M` and `ef` — higher = better recall, slower queries, more memory.
+    - **Sharding and replication** for scale and HA; **backups** and restore tests.
+    - **Re-embedding** everything when you change the embedding model — vectors from different models aren't comparable; plan for dual indexes during migration.
+    - **Multi-tenancy** (per-tenant collections or filters), **freshness** of updates and deletes (GDPR "right to be forgotten").
 
 | Option | Notes |
 |---|---|
@@ -3908,6 +7862,8 @@ Max iterations/tool calls per run, timeouts, token budgets per request/user/tena
 | **Pinecone** | Fully managed serverless vector DB |
 | **OpenSearch / Elasticsearch** | k-NN vector search plus mature full-text search — strong hybrid search |
 | Others | Redis/Valkey vector search, MongoDB Atlas Vector Search, Chroma (lightweight/dev), LanceDB, S3 Vectors, Vespa |
+
+- **How to choose:** Start with what you already run (pgvector, OpenSearch, Redis) for small/medium scale; move to a dedicated vector DB for very large collections, heavy filtering at scale or strict latency targets.
 
 ### Interview Questions
 
@@ -3926,6 +7882,32 @@ Embeddings from different models aren't comparable — you must **re-embed the e
 **Q5. How do you operate a vector database in production?**
 Capacity planning (vector count × dimensions × bytes + index overhead, memory vs disk-based indexes, quantization), replication for HA and read scaling, sharding for large collections, backups/snapshots, monitoring (query latency percentiles, recall on test queries, index size, memory, ingestion lag), handling updates/deletes (compaction), multi-tenancy design, security (authn/authz, encryption, network isolation), and freshness pipelines from source data.
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| RAG | Retrieval-Augmented Generation |
+| ANN | Approximate Nearest Neighbor |
+| L2 | Euclidean distance (L2 norm) |
+| HNSW | Hierarchical Navigable Small World |
+| IVF | Inverted File (index) |
+| PQ | Product Quantization |
+| SSD | Solid-State Drive |
+| BM25 | Best Matching 25 (keyword ranking function) |
+| HA | High Availability |
+| GDPR | General Data Protection Regulation |
+| RDS | Relational Database Service |
+| SQL | Structured Query Language |
+| LF AI | Linux Foundation AI & Data |
+| GPU | Graphics Processing Unit |
+| DB | Database |
+| k-NN | k-Nearest Neighbors |
+| S3 | Simple Storage Service |
+| ACL | Access Control List |
+| QPS | Queries Per Second |
+| LLM | Large Language Model |
+| ID | Identifier |
+
 ---
 
 ## 107. AI Security (OWASP Top 10 for LLMs, Prompt Injection, Guardrails, Model & Dataset Supply Chain) ⭐
@@ -3934,24 +7916,40 @@ Capacity planning (vector count × dimensions × bytes + index overhead, memory 
 
 **OWASP Top 10 for LLM Applications (2025 edition)**
 
-1. **Prompt Injection** (direct and indirect via documents, web pages, tool outputs)
-2. **Sensitive Information Disclosure**
-3. **Supply Chain** (models, datasets, plugins, dependencies)
-4. **Data and Model Poisoning**
-5. **Improper Output Handling** (unvalidated output → XSS, SQL injection, code execution)
-6. **Excessive Agency** (too many permissions/tools/autonomy)
-7. **System Prompt Leakage**
-8. **Vector and Embedding Weaknesses** (RAG access control, poisoning, inversion)
-9. **Misinformation** (hallucinations, overreliance)
-10. **Unbounded Consumption** (cost/DoS from unlimited usage)
-(OWASP also publishes guidance for agentic AI threats.)
+1. **Prompt Injection:** Malicious instructions override the system's intent — **direct** (typed by the user) or **indirect** (hidden in documents, web pages, emails or tool outputs the model reads).
+2. **Sensitive Information Disclosure:** The model reveals secrets, PII or confidential data from its context, training data or connected systems.
+3. **Supply Chain:** Compromised or malicious models, datasets, plugins and dependencies.
+4. **Data and Model Poisoning:** Tampered training/fine-tuning or RAG data that plants backdoors or bias.
+5. **Improper Output Handling:** Using model output without validation → XSS, SQL injection, command/code execution downstream.
+6. **Excessive Agency:** The agent has too many permissions, tools or autonomy — a successful injection can then do real damage.
+7. **System Prompt Leakage:** Attackers extract the system prompt — never put secrets or security logic in it.
+8. **Vector and Embedding Weaknesses:** RAG retrieving documents the user shouldn't see, poisoned embeddings, embedding inversion.
+9. **Misinformation:** Hallucinations and users over-relying on wrong answers.
+10. **Unbounded Consumption:** Unlimited usage → huge bills or denial of service.
+
+(OWASP also publishes guidance for **agentic AI** threats.)
 
 **Defenses & tools**
 
-- **Guardrails:** **NVIDIA NeMo Guardrails** (programmable rails — topical, safety, jailbreak, fact-checking), **Llama Guard** (Meta safety classifier model) and Prompt Guard, cloud guardrails (Bedrock Guardrails, Azure AI Content Safety, Google Model Armor), Guardrails AI (output validation), Lakera, LLM Guard.
-- **Architecture controls:** Least-privilege tools and credentials, human approval for sensitive actions, separating trusted instructions from untrusted data, output validation/encoding, sandboxed code execution, rate limits and budgets, permission-aware retrieval, logging/monitoring.
-- **Model & dataset supply chain:** Download models only from trusted sources, prefer **safetensors** over pickle-based formats (pickle can execute arbitrary code), scan model files (ModelScan, Protect AI), verify hashes/signatures (**OpenSSF Model Signing** with Sigstore), track provenance and licenses, **AI-BOM/ML-BOM** (CycloneDX supports ML BOMs) listing models, datasets and dependencies, dataset integrity and poisoning checks.
-- **Red teaming** (garak, PyRIT, promptfoo) and governance frameworks (NIST AI RMF, ISO/IEC 42001, EU AI Act).
+- **Guardrails** (input/output filters):
+    - **NVIDIA NeMo Guardrails** (programmable rails — topics, safety, jailbreak detection, fact-checking).
+    - **Llama Guard** (Meta's safety classifier model) and **Prompt Guard** (injection detection).
+    - Cloud guardrails: **Bedrock Guardrails**, **Azure AI Content Safety**, **Google Model Armor**; also Guardrails AI (output validation), Lakera, LLM Guard.
+    - Guardrails reduce risk but can be bypassed — they're one layer, not the fix.
+- **Architecture controls** (the most important layer):
+    - **Least-privilege tools and credentials**; act with the **user's** permissions, not a super-user.
+    - **Human approval** for sensitive actions (send email, pay, delete, deploy).
+    - Clearly **separate trusted instructions from untrusted data**; treat all retrieved/tool content as untrusted.
+    - **Validate and encode outputs** before using them (parameterized SQL, HTML escaping, schema validation).
+    - **Sandboxed code execution**; **rate limits and budgets**; **permission-aware retrieval** (filter RAG results by the user's ACLs); logging and monitoring.
+- **Model & dataset supply chain:**
+    - Download models only from **trusted sources**; prefer **safetensors** over pickle-based formats (**pickle can execute arbitrary code** when loaded).
+    - **Scan model files** (ModelScan, Protect AI) and **verify hashes/signatures** (**OpenSSF Model Signing** with Sigstore).
+    - Track provenance and licenses in an **AI-BOM / ML-BOM** (CycloneDX supports ML BOMs) listing models, datasets and dependencies.
+    - Check dataset integrity and screen for poisoning.
+- **Red teaming and governance:**
+    - Automated red teaming with **garak**, **PyRIT**, **promptfoo**; manual testing before launch and after major changes.
+    - Frameworks: **NIST AI RMF**, **ISO/IEC 42001** (AI management system), **EU AI Act** (risk-based regulation).
 
 ### Interview Questions
 
@@ -3973,6 +7971,30 @@ An AI Bill of Materials extends SBOMs to AI systems: models (name, version, sour
 **Q6. How do guardrail tools like NeMo Guardrails or Llama Guard fit into an architecture?**
 They sit before and after model calls: input rails classify/block jailbreaks, prompt injections, off-topic or unsafe requests and redact PII; output rails check for unsafe content, policy violations, hallucination against sources, or sensitive data leakage; dialog rails constrain conversation flows. They're one layer of defense — combined with least-privilege design, validation and monitoring — and must be evaluated for false positives/negatives and latency impact.
 
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| AI | Artificial Intelligence |
+| OWASP | Open Worldwide Application Security Project |
+| LLM | Large Language Model |
+| PII | Personally Identifiable Information |
+| RAG | Retrieval-Augmented Generation |
+| XSS | Cross-Site Scripting |
+| SQL | Structured Query Language |
+| HTML | Hypertext Markup Language |
+| ACL | Access Control List |
+| NVIDIA NeMo | NVIDIA Neural Modules |
+| OpenSSF | Open Source Security Foundation |
+| BOM / AI-BOM / ML-BOM | Bill of Materials / AI Bill of Materials / Machine Learning Bill of Materials |
+| ML | Machine Learning |
+| PyRIT | Python Risk Identification Toolkit |
+| NIST AI RMF | National Institute of Standards and Technology AI Risk Management Framework |
+| ISO / IEC | International Organization for Standardization / International Electrotechnical Commission |
+| EU | European Union |
+| DoS | Denial of Service |
+| SBOM | Software Bill of Materials |
+
 ---
 
 # CONNECTING THE DOTS
@@ -3983,18 +8005,39 @@ They sit before and after model calls: input rails classify/block jailbreaks, pr
 
 **The full flow**
 
-1. **Plan:** Jira/Linear ticket (or an AI coding agent is assigned the issue).
-2. **Code:** Developer or agent (guided by `AGENTS.md`/`CLAUDE.md`) writes code on a short-lived branch; pre-commit runs formatters, linters and **gitleaks**.
-3. **PR:** GitHub PR with branch protection, CODEOWNERS, AI reviewer comments, human approval; merge queue keeps main green.
-4. **CI (GitHub Actions, OIDC — no static keys):** unit tests → build → **Semgrep/CodeQL** (SAST) and **Snyk/Trivy** (SCA) → **Docker** multi-stage build on distroless → **Trivy** image scan → **Syft** SBOM → **cosign** keyless signing + provenance → push to **ECR/Artifactory** (immutable SHA tag).
-5. **Infra change (if any):** **Terraform** plan in PR via **Atlantis**, **Checkov** and **OPA** policies, **Infracost** comment → apply after approval.
-6. **Deploy:** CI updates the image tag in the GitOps config repo (Helm/Kustomize overlay) → **Argo CD** syncs to **Kubernetes**.
-7. **Admission:** **Kyverno** verifies signature/provenance, required labels, limits, non-root; secrets from **Vault/Secrets Manager** via **External Secrets**; workload identity for cloud access.
-8. **Release:** **Argo Rollouts** canary 10% → 50% → 100% with Prometheus analysis; **feature flag** (OpenFeature/LaunchDarkly) controls exposure; DB changes via expand/contract migrations (Flyway in a PreSync hook).
-9. **Run:** **Karpenter/KEDA** scale capacity; **Cilium/Istio** provide mTLS and network policy; Gateway API routes traffic.
-10. **Observe:** **OpenTelemetry** → Prometheus/Mimir, Loki, Tempo → **Grafana**; SLO burn-rate alerts via Alertmanager.
-11. **Incident:** **PagerDuty** pages on-call; an **AI SRE agent** (HolmesGPT/Bits AI/AWS DevOps Agent) correlates the new deploy with the error spike and suggests rollback; human approves; Argo Rollouts abort/Git revert restores the stable version.
-12. **Learn:** Blameless postmortem, action items (better tests/alerts), **DORA** metrics updated, **Backstage** scorecards and **OpenCost** dashboards reflect impact → back to Plan.
+1. **Plan:** A Jira/Linear ticket (or an AI coding agent is assigned the issue).
+    - Small, well-defined work items make every later step faster and safer.
+2. **Code:** A developer or agent (guided by `AGENTS.md`/`CLAUDE.md`) writes code on a **short-lived branch**; pre-commit runs formatters, linters and **gitleaks**.
+    - Problems are caught on the laptop in seconds, before CI.
+3. **PR:** GitHub PR with **branch protection**, **CODEOWNERS**, AI reviewer comments and **human approval**; a **merge queue** keeps `main` green.
+    - Every change is reviewed and traceable — also the evidence auditors want.
+4. **CI (GitHub Actions, OIDC — no static keys):**
+    - Unit tests → build → **Semgrep/CodeQL** (SAST) and **Snyk/Trivy** (SCA).
+    - **Docker** multi-stage build on a distroless base → **Trivy** image scan → **Syft** SBOM → **cosign** keyless signing + provenance → push to **ECR/Artifactory** with an immutable SHA tag.
+    - The artifact is built **once**, scanned, signed and traceable back to the commit.
+5. **Infra change (if any):** **Terraform** plan in the PR via **Atlantis**, **Checkov** and **OPA** policies, **Infracost** comment → apply after approval.
+    - Infrastructure follows the same review-and-pipeline path as code.
+6. **Deploy:** CI updates the image tag in the **GitOps config repo** (Helm/Kustomize overlay) → **Argo CD** syncs it to **Kubernetes**.
+    - CI never holds cluster credentials; Git history is the deployment log.
+7. **Admission:** **Kyverno** verifies the signature/provenance, required labels, resource limits and non-root; secrets come from **Vault/Secrets Manager** via **External Secrets**; pods use **workload identity** for cloud access.
+    - Only trusted, policy-compliant workloads can run.
+8. **Release:** **Argo Rollouts** canary 10% → 50% → 100% with **Prometheus analysis**; a **feature flag** (OpenFeature/LaunchDarkly) controls who sees the feature; DB changes use **expand/contract** migrations (Flyway in a PreSync hook).
+    - Bad versions are caught on a small slice of traffic and rolled back automatically.
+9. **Run:** **Karpenter/KEDA** scale capacity; **Cilium/Istio** provide mTLS and network policy; the **Gateway API** routes traffic.
+    - Capacity follows demand; traffic between services is encrypted and restricted.
+10. **Observe:** **OpenTelemetry** → Prometheus/Mimir, Loki, Tempo → **Grafana**; **SLO burn-rate alerts** via Alertmanager.
+    - Alerts are about user impact; metrics, logs and traces are linked for fast diagnosis.
+11. **Incident:** **PagerDuty** pages on-call; an **AI SRE agent** (HolmesGPT / Bits AI / AWS DevOps Agent) correlates the new deploy with the error spike and suggests a rollback; a human approves; Argo Rollouts abort / Git revert restores the stable version.
+    - Mitigate first, investigate after.
+12. **Learn:** Blameless postmortem, action items (better tests/alerts), **DORA** metrics updated, **Backstage** scorecards and **OpenCost** dashboards reflect the impact → back to Plan.
+    - The loop improves the system, not just the code.
+
+**Key concepts**
+
+- **Every stage adds a safety net:** Local checks → review → automated tests and scans → signed artifacts → policy at admission → progressive delivery → SLO alerts → fast rollback. No single control has to be perfect.
+- **Traceability end to end:** Ticket → commit → PR → build → SBOM/signature → deploy → incident → postmortem, all linked.
+- **Automation with human judgment:** Machines do repetitive checks; humans approve risky changes and own outcomes — including changes written by AI agents.
+- **Interview tip:** Walk through this flow and justify each tool choice with the **risk it reduces** and the **trade-off** it brings.
 
 ### Interview Questions
 
@@ -4062,3 +8105,57 @@ Start from requirements and constraints (scale, team skills, compliance, budget,
 - [ ] Discuss platform engineering, golden paths, Backstage and Team Topologies
 - [ ] Discuss AI coding agents, MCP, A2A and governance of AI-generated code
 - [ ] Explain LLM serving (vLLM), AI gateways, LLM observability, evals and OWASP LLM Top 10
+
+**Abbreviations**
+
+| Abbreviation | Full form |
+|---|---|
+| AI | Artificial Intelligence |
+| PR | Pull Request |
+| CI / CD | Continuous Integration / Continuous Delivery (or Deployment) |
+| OIDC | OpenID Connect |
+| SAST | Static Application Security Testing |
+| SCA | Software Composition Analysis |
+| SBOM | Software Bill of Materials |
+| ECR | (Amazon) Elastic Container Registry |
+| SHA | Secure Hash Algorithm |
+| OPA | Open Policy Agent |
+| DB | Database |
+| KEDA | Kubernetes Event-Driven Autoscaling |
+| mTLS | Mutual Transport Layer Security |
+| SLO / SLI / SLA | Service Level Objective / Indicator / Agreement |
+| SRE | Site Reliability Engineering |
+| AWS | Amazon Web Services |
+| DORA | DevOps Research and Assessment |
+| IaC | Infrastructure as Code |
+| GitOps | Git-based operations (Git as source of truth) |
+| SLSA | Supply-chain Levels for Software Artifacts |
+| IDP | Internal Developer Platform |
+| HPA / VPA | Horizontal / Vertical Pod Autoscaler |
+| QoS | Quality of Service |
+| PDB | PodDisruptionBudget |
+| PSS | Pod Security Standards |
+| VAP | ValidatingAdmissionPolicy |
+| SOPS | Secrets OPerationS |
+| OTel | OpenTelemetry |
+| OWASP | Open Worldwide Application Security Project |
+| MCP | Model Context Protocol |
+| A2A | Agent-to-Agent (Protocol) |
+| LLM | Large Language Model |
+| DR | Disaster Recovery |
+| CPU | Central Processing Unit |
+| DNS | Domain Name System |
+| TLS | Transport Layer Security |
+| URL | Uniform Resource Locator |
+| OCI | Open Container Initiative |
+| GHCR | GitHub Container Registry |
+| EKS / ECS | Elastic Kubernetes Service / Elastic Container Service |
+| SCP | Service Control Policy |
+| CUR | (AWS) Cost and Usage Report |
+| AMP / AMG | Amazon Managed Service for Prometheus / Amazon Managed Grafana |
+| ADOT | AWS Distro for OpenTelemetry |
+| SSM | (AWS) Systems Manager |
+| ADR | Architecture Decision Record |
+| DevEx | Developer Experience |
+| FinOps | Financial Operations |
+
