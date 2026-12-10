@@ -54,7 +54,15 @@
 - Agentic AI
 - GenAI + Agentic AI
 
+
+## How do i master Any Subject
+- First remember the important Problems/topics/concepts
+- then follow top down approach to remember their details and Solutions.
+
 ## For this I need to first become confident enough for Node.js and python and React , then System Design and DSA and DB these comes, so my daily study loooks like these
+
+- Articulation
+
 - Code everyday/ Build Projects / Line up 3 projects and give time everyday to build them.
     - OmniYoga
         - 

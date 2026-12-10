@@ -48,7 +48,7 @@ Each concept section explains **what it is, why it matters, key concepts, and a 
 **Part 7 — Data Layer**
 [50. Caching Strategies ⭐⭐⭐](#50-caching-strategies-) · [51. Cache Invalidation, TTLs & Eviction Policies ⭐⭐⭐](#51-cache-invalidation-ttls--eviction-policies-) · [52. Cache Stampede, Thundering Herd, Penetration & Avalanche ⭐⭐⭐](#52-cache-stampede-thundering-herd-penetration--avalanche-) · [53. Hot Keys, Hotspots & the Celebrity Problem ⭐⭐⭐](#53-hot-keys-hotspots--the-celebrity-problem-) · [54. Distributed Caching: Redis vs Memcached ⭐⭐](#54-distributed-caching-redis-vs-memcached-) · [55. Multi-Level Caching ⭐](#55-multi-level-caching-) · [56. SQL vs NoSQL & Choosing a Database ⭐⭐⭐](#56-sql-vs-nosql--choosing-a-database-) · [57. NoSQL Database Types ⭐⭐](#57-nosql-database-types-) · [58. Database Indexing ⭐⭐⭐](#58-database-indexing-) · [59. Storage Engines: B-Tree vs LSM-Tree, WAL, MVCC ⭐⭐](#59-storage-engines-b-tree-vs-lsm-tree-wal-mvcc-) · [60. Data Modeling & Normalization vs Denormalization ⭐⭐](#60-data-modeling--normalization-vs-denormalization-) · [61. Replication ⭐⭐⭐](#61-replication-) · [62. Quorums, Sloppy Quorums & Hinted Handoff ⭐⭐](#62-quorums-sloppy-quorums--hinted-handoff-) · [63. Sharding / Partitioning ⭐⭐⭐](#63-sharding--partitioning-) · [64. Connection Pooling ⭐](#64-connection-pooling-) · [65. OLTP vs OLAP: Data Warehouse, Data Lake, Lakehouse ⭐](#65-oltp-vs-olap-data-warehouse-data-lake-lakehouse-) · [66. Hot/Warm/Cold Storage Tiers & Data Lifecycle](#66-hotwarmcold-storage-tiers--data-lifecycle) · [67. Object / Blob Storage ⭐⭐](#67-object--blob-storage-) · [68. Vector Databases ⭐](#68-vector-databases-) · [69. Unique ID Generation ⭐⭐⭐](#69-unique-id-generation-) · [70. Probabilistic Data Structures: Bloom Filter, HyperLogLog, Count-Min Sketch ⭐⭐](#70-probabilistic-data-structures-bloom-filter-hyperloglog-count-min-sketch-) · [71. Distributed Counters ⭐⭐](#71-distributed-counters-)
 
-**Part 8 — Async Layer**
+**Part 8 — Messaging & Asynchronous Processing**
 [72. Message Queues ⭐⭐⭐](#72-message-queues-) · [73. Event Streaming with Kafka ⭐⭐⭐](#73-event-streaming-with-kafka-) · [74. Pub/Sub ⭐⭐](#74-pubsub-) · [75. Fan-out on Write vs Fan-out on Read ⭐⭐⭐](#75-fan-out-on-write-vs-fan-out-on-read-) · [76. Webhooks ⭐](#76-webhooks-) · [77. Background Jobs & Workflow Orchestration ⭐](#77-background-jobs--workflow-orchestration-) · [78. Batch vs Stream Processing; Lambda vs Kappa Architecture ⭐](#78-batch-vs-stream-processing-lambda-vs-kappa-architecture-) · [79. Change Data Capture (CDC) & Data Pipelines ⭐](#79-change-data-capture-cdc--data-pipelines-) · [80. Backpressure & Load Leveling ⭐⭐](#80-backpressure--load-leveling-)
 
 **Part 9 — Distributed-Systems Rules**
@@ -85,7 +85,7 @@ System design follows **one user request on its journey through a system**. Ever
  ┌─────────┐   ┌─────────┐   ┌──────────┐   ┌─── 5. ARCHITECTURE STYLE ────────────────────────┐
  │2.CLIENT │──►│ 3. EDGE │──►│ 4. ENTRY │──►│ 6. SERVICES ──► 7. DATA (cache → DB → storage) │
  │         │◄──│ DNS,CDN │   │ LB, GW,  │   │      │                                           │
- └─────────┘   └─────────┘   │ rate lim │   │      └──► 8. ASYNC (queues · streams · jobs)    │
+ └─────────┘   └─────────┘   │ rate lim │   │      └──► 8. MESSAGING & ASYNC (queues·streams) │
      ▲ real-time             └──────────┘   └───────────────────────────────────────────────────┘
      └──────────────── WebSocket / SSE / push ──────────────────────┘
  ══════════════════════════ CROSS-CUTTING LAYERS ══════════════════════════════════════════════
@@ -3712,7 +3712,7 @@ Count locally per region (local sub-counters) and merge: CRDT G-Counters/PN-Coun
 
 ---
 
-# PART 8 — ASYNC LAYER
+# PART 8 — MESSAGING & ASYNCHRONOUS PROCESSING
 
 ---
 

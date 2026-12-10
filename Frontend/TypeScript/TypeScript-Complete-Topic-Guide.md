@@ -439,33 +439,190 @@ const empty = [];                      // any[] (evolving array) → annotate: c
 **Interview priority:** ⭐⭐⭐
 
 **Explanation**
-A **literal type** is a type with exactly one value: `'GET'`, `42`, `true`. TypeScript **widens** literals depending on how they're declared:
 
-- `const x = 'GET'` → type `'GET'` (can't change).
-- `let x = 'GET'` → type `string` (might change).
-- Object properties and array elements are widened, because they're mutable.
+**1. What is a literal type?**
+A **literal type** is a type with exactly **one** value. `string` allows any string; the type `'GET'` allows only the string `'GET'`.
 
-**`as const`** stops widening: everything becomes `readonly` with literal types.
+- String literals: `'GET'`, `'success'`
+- Number literals: `200`, `404`
+- Boolean literals: `true`, `false` (`boolean` is really just `true | false`)
+- BigInt literals: `10n`
 
 ```ts
-const method = 'GET';           // 'GET'
-let method2 = 'GET';            // string
+let status: 'success' = 'success';
+status = 'success';   // ✅
+status = 'error';     // ❌ Type '"error"' is not assignable to type '"success"'
+```
 
+**2. Literal types become useful in unions**
+On its own a single literal isn't very useful. A **union of literals** models a fixed set of options, a lighter alternative to `enum`.
+
+```ts
+type HttpMethod = 'GET' | 'POST' | 'PUT' | 'DELETE';
+type StatusCode = 200 | 201 | 400 | 404 | 500;
+type Size = 'sm' | 'md' | 'lg';
+
+function request(url: string, method: HttpMethod) {}
+request('/users', 'GET');    // ✅
+request('/users', 'FETCH');  // ❌ caught at compile time (typos too: 'get', 'Post')
+
+function Button(props: { size: Size }) {}
+Button({ size: 'xl' });      // ❌ editor autocompletes only 'sm' | 'md' | 'lg'
+```
+
+**3. What is widening?**
+**Widening** is when TS infers a **broader** type (`string`) instead of the literal (`'GET'`). The rule of thumb: *if the value can change, TS widens it.*
+
+| Declaration | Inferred type | Why |
+|---|---|---|
+| `const x = 'GET'` | `'GET'` | `const` can never be reassigned |
+| `let x = 'GET'` | `string` | `let` might be reassigned to another string |
+| `var x = 42` | `number` | same as `let` |
+| `let x = true` | `boolean` | same rule for booleans |
+| `const obj = { m: 'GET' }` | `{ m: string }` | properties are mutable (`obj.m = 'POST'` is allowed) |
+| `const arr = ['a', 'b']` | `string[]` | elements are mutable (`arr.push('c')`) |
+| `let x = 'GET' as const` | `'GET'` | `as const` blocks widening |
+| `let x: 'GET' = 'GET'` | `'GET'` | explicit annotation wins |
+
+```ts
+const a = 'GET';      // 'GET'
+let b = a;            // string  ← widened again when copied into a mutable `let`
+
+const c: 'GET' = 'GET';
+let d = c;            // 'GET'   ← an annotated literal does NOT widen on copy
+```
+
+**4. Widening in objects: the most common bug**
+`const` only protects the **variable binding**, not what's inside the object. So object properties are widened.
+
+```ts
 const config = { method: 'GET', retries: 3 };
 // { method: string; retries: number }
 
-function request(url: string, method: 'GET' | 'POST') {}
-request('/api', config.method); // ❌ string is not assignable to 'GET' | 'POST'
-
-const config2 = { method: 'GET', retries: 3 } as const;
-// { readonly method: 'GET'; readonly retries: 3 }
-request('/api', config2.method); // ✅
-
-const ROLES = ['admin', 'editor', 'viewer'] as const;
-type Role = typeof ROLES[number];   // 'admin' | 'editor' | 'viewer'
+request('/api', config.method);
+// ❌ Argument of type 'string' is not assignable to parameter of type 'HttpMethod'
 ```
 
+Five ways to fix it:
+
+```ts
+// Fix 1: as const on the whole object (everything readonly + literal)
+const c1 = { method: 'GET', retries: 3 } as const;
+// { readonly method: 'GET'; readonly retries: 3 }
+
+// Fix 2: as const on just one property (rest stays mutable/wide)
+const c2 = { method: 'GET' as const, retries: 3 };
+// { method: 'GET'; retries: number }
+
+// Fix 3: annotate the object with a type
+type Config = { method: HttpMethod; retries: number };
+const c3: Config = { method: 'GET', retries: 3 };
+// c3.method is HttpMethod (the wider union, not 'GET')
+
+// Fix 4: satisfies (TS 4.9) — checks against the type but keeps the literal
+const c4 = { method: 'GET', retries: 3 } satisfies Config;
+// c4.method is 'GET'; a typo like 'GTE' is still an error
+
+// Fix 5: pass the literal inline — contextual typing, no widening
+request('/api', 'GET');
+```
+
+**5. Widening in arrays and tuples**
+
+```ts
+const arr = ['admin', 'editor'];           // string[]
+const tup = ['admin', 'editor'] as const;  // readonly ['admin', 'editor']
+
+const point = [10, 20];                    // number[]   (not a tuple!)
+const point2 = [10, 20] as const;          // readonly [10, 20]
+
+// Common in custom React hooks: return a tuple, not an array
+function useToggle(initial: boolean) {
+  const [on, setOn] = useState(initial);
+  const toggle = () => setOn(v => !v);
+  return [on, toggle] as const;            // readonly [boolean, () => void]
+  // without as const: (boolean | (() => void))[]  → destructuring loses types
+}
+const [isOpen, toggleOpen] = useToggle(false);
+```
+
+**6. Widening of function return types**
+A function returning a **single** literal has its return type widened; a **union** of literals is kept.
+
+```ts
+function getMethod() { return 'GET'; }              // returns string
+function pick(flag: boolean) { return flag ? 'a' : 'b'; } // returns 'a' | 'b'
+
+function getMethod2(): HttpMethod { return 'GET'; } // annotate to control it
+function getMethod3() { return 'GET' as const; }    // returns 'GET'
+```
+
+**7. `as const` in detail**
+`as const` asks TS for the **narrowest** possible type:
+
+- strings/numbers/booleans → literal types
+- object properties → `readonly`, recursively (deep)
+- arrays → `readonly` tuples
+
+```ts
+const theme = {
+  colors: { primary: '#007bff', danger: '#dc3545' },
+  sizes: [8, 16, 24],
+} as const;
+// {
+//   readonly colors: { readonly primary: '#007bff'; readonly danger: '#dc3545' };
+//   readonly sizes: readonly [8, 16, 24];
+// }
+
+theme.colors.primary = 'red';  // ❌ readonly (compile time only!)
+```
+
+⚠️ `as const` is **compile-time only**. Nothing is frozen at runtime; use `Object.freeze` for that (which is shallow).
+
+**8. Deriving types from `as const` values (single source of truth)**
+
+```ts
+// Union from an array
+const ROLES = ['admin', 'editor', 'viewer'] as const;
+type Role = typeof ROLES[number];       // 'admin' | 'editor' | 'viewer'
+
+// Runtime check + type guard from the same list
+function isRole(x: string): x is Role {
+  return (ROLES as readonly string[]).includes(x);
+}
+
+// Enum alternative: object + as const
+const Status = { Active: 'active', Inactive: 'inactive' } as const;
+type Status = typeof Status[keyof typeof Status]; // 'active' | 'inactive'
+Status.Active;                                    // usable like an enum value
+```
+
+Add `'owner'` to `ROLES` and both the runtime list and the `Role` type update together.
+
+**9. `const` type parameters (TS 5.0)**
+Generics widen too. A `const` type parameter makes the function infer literals as if the caller had written `as const`.
+
+```ts
+function routes<T>(r: T) { return r; }
+const r1 = routes(['home', 'about']);        // string[]
+
+function routes2<const T>(r: T) { return r; }
+const r2 = routes2(['home', 'about']);       // readonly ['home', 'about']
+
+function routes3<const T extends readonly string[]>(r: T): T[number] { return r[0]; }
+const first = routes3(['home', 'about']);    // 'home' | 'about'
+```
+
+**Common pitfalls**
+
+- **Readonly arrays don't fit mutable parameters:** a function taking `string[]` rejects a `readonly ['a', 'b']`. Type parameters as `readonly string[]` if you don't mutate them.
+- **`let` with literals:** `let dir = 'left'; move(dir)` fails if `move` expects `'left' | 'right'`. Use `const`, or annotate: `let dir: Direction = 'left'`.
+- **Annotation vs `satisfies`:** annotating (`const c: Config`) widens properties to the declared type; `satisfies` validates but keeps the literals.
+- **`as const` ≠ `Object.freeze`:** one is type-level and deep, the other is runtime and shallow.
+
 **Scenario:** *"You want a list of allowed values at runtime and a matching type, without writing them twice."* Declare the array `as const`, then derive the union with `typeof ARR[number]`.
+
+**Scenario:** *"A config object is passed to a function expecting `'GET' | 'POST'` and fails with 'string is not assignable'."* The property was widened. Use `as const`, `satisfies`, or annotate the object with a type.
 
 **Tip:** `const` **type parameters** (TS 5.0) let a generic function infer literal types as if the caller wrote `as const`: `function f<const T>(x: T)`.
 
@@ -550,6 +707,77 @@ const s = scores['zed'];   // number (default) — but it's actually undefined a
                            // number | undefined with noUncheckedIndexedAccess ✅
 ```
 
+**Is `Record` a TypeScript term?**
+Yes. `Record` is a **built-in TypeScript utility type** (like `Partial` and `Pick`, see section 11). It's available everywhere without an import. `Record<K, V>` means *"an object whose keys are of type `K` and whose values are of type `V`"*.
+
+TypeScript defines it in `lib.es5.d.ts` as a **mapped type** (section 12):
+
+```ts
+type Record<K extends keyof any, T> = {
+  [P in K]: T;   // for every key P in K, the value is T
+};
+// keyof any = string | number | symbol (everything allowed as an object key)
+```
+
+**Two ways to use `Record`**
+
+**1. Open keys (a dictionary).** Any string key is allowed:
+
+```ts
+const scores2: Record<string, number> = { ana: 10, bo: 7 };
+scores2.zed = 5;        // ✅ any string key
+scores2.ana = 'ten';    // ❌ value must be a number
+
+// Same as the index signature: { [key: string]: number }
+```
+
+**2. Fixed keys (a union of literals).** Every key is **required** and no extra keys are allowed. This is where `Record` is more useful than an index signature:
+
+```ts
+type Role = 'admin' | 'editor' | 'viewer';
+
+const permissions: Record<Role, string[]> = {
+  admin: ['read', 'write', 'delete'],
+  editor: ['read', 'write'],
+  viewer: ['read'],
+};
+// ❌ Leave out 'viewer' → error: property 'viewer' is missing
+// ❌ Add 'guest'       → error: unknown property
+```
+
+That's a handy way to make sure every case is handled. Add `'owner'` to `Role` and TypeScript flags every `Record<Role, …>` that's missing it.
+
+More examples:
+
+```ts
+type Status = 'idle' | 'loading' | 'success' | 'error';
+const statusColor: Record<Status, string> = {
+  idle: 'gray', loading: 'blue', success: 'green', error: 'red',
+};
+
+// Look up users by id
+const usersById: Record<string, User> = {};
+
+// Make the keys optional with Partial
+const overrides: Partial<Record<Role, boolean>> = { admin: true };
+```
+
+**Record vs index signature**
+
+| | `Record<K, V>` | `{ [key: string]: V }` |
+|---|---|---|
+| Open string keys | ✅ `Record<string, V>` | ✅ |
+| Fixed keys from a union | ✅ `Record<'a' \| 'b', V>` | ❌ index signatures can't use literal unions |
+| Can be an `interface` | ❌ (it's a type alias) | ✅ |
+| Can be combined with named properties | via `&` | ✅ `{ [k: string]: V; id: string }` |
+
+**Don't confuse it with**
+
+- **JavaScript:** there's no `Record` in JS. It's TypeScript-only and is removed when the code compiles to plain objects. (A separate JS proposal, "Records & Tuples" for immutable `#{}` objects, was unrelated and was withdrawn.)
+- **Java or C# `record`:** those are a kind of class for immutable data. TypeScript's `Record` is only a type that describes an object's shape.
+
+**Interview one-liner:** *"`Record<K, V>` is a built-in TypeScript utility type for an object with keys of type `K` and values of type `V`. With `string` keys it's a dictionary. With a union of literals it forces every key to be present, which is great for lookup tables like status → color."*
+
 **Tip:** Turning on `noUncheckedIndexedAccess` is a senior-level recommendation: it makes array and dictionary lookups honest.
 
 ---
@@ -617,18 +845,171 @@ function speak(pet: Cat | Dog) {
 **Explanation**
 An **intersection** `A & B` means the value is **both** types at once: it has all properties of each. Used for combining object types and mixins.
 
+**In simple words**
+Read `&` as **"AND"**. `A & B` means *"this value must satisfy `A` **and** also satisfy `B`"*. For object types, that means the value must have **every property from `A` plus every property from `B`**.
+
+A real-life comparison: a job ad asks for someone who *"knows React **and** knows Node"*. A candidate who knows only React doesn't qualify, and neither does one who knows only Node. You need someone with **both** skills. That's an intersection.
+
+Compare with a union (6.1): `A | B` is **"OR"**. The value only needs to be one of them.
+
+| | Union `A \| B` | Intersection `A & B` |
+|---|---|---|
+| Read as | A **or** B | A **and** B |
+| Value must have | the properties of one of them | the properties of both |
+| What you can safely use | only what's common to both (until you narrow) | everything from both |
+| Typical use | "this can be one of several things" | "combine several pieces into one type" |
+
+**1. Basic example: combining object types**
+
 ```ts
 type Timestamps = { createdAt: Date; updatedAt: Date };
 type Post = { id: number; title: string } & Timestamps;
 
 const post: Post = { id: 1, title: 'TS', createdAt: new Date(), updatedAt: new Date() };
 
-// Conflicts produce never
-type Weird = { id: string } & { id: number };   // id: never → impossible to create
-
-// Primitive intersections are empty
-type Impossible = string & number;              // never
+// ❌ Missing createdAt/updatedAt → error: the value must satisfy BOTH parts
+const bad: Post = { id: 1, title: 'TS' };
 ```
+
+`Post` behaves like one combined type: `{ id: number; title: string; createdAt: Date; updatedAt: Date }`.
+
+**2. Why use it? Reusable building blocks**
+Write small types once and combine them, instead of copying the same properties into many types:
+
+```ts
+type WithId = { id: string };
+type WithTimestamps = { createdAt: Date; updatedAt: Date };
+type WithAuthor = { authorId: string };
+
+type User    = WithId & WithTimestamps & { name: string; email: string };
+type Comment = WithId & WithTimestamps & WithAuthor & { text: string };
+type Article = WithId & WithTimestamps & WithAuthor & { title: string; body: string };
+```
+
+Change `WithTimestamps` once (say, add `deletedAt?: Date`) and every type that uses it updates.
+
+**3. Common real-world uses**
+
+```ts
+// a) React: your own props + all native <button> props
+type ButtonProps = { variant: 'primary' | 'secondary' } &
+  React.ButtonHTMLAttributes<HTMLButtonElement>;
+// <Button variant="primary" onClick={...} disabled type="submit" />
+
+// b) API responses: a generic wrapper + the actual data
+type ApiMeta = { status: number; requestId: string };
+type UserResponse = ApiMeta & { data: User };
+
+// c) Merging two objects: the result has the properties of both
+function merge<A extends object, B extends object>(a: A, b: B): A & B {
+  return { ...a, ...b };
+}
+const merged = merge({ name: 'Ana' }, { age: 30 });
+merged.name;  // string
+merged.age;   // number
+
+// d) Adding something to an existing type for one use case
+type AuthedRequest = Request & { user: { id: string; role: string } };
+```
+
+**4. What happens when both sides have the same property?**
+TypeScript intersects the property types too:
+
+```ts
+// Same property, compatible types → fine
+type A = { id: string; name: string };
+type B = { id: string; age: number };
+type AB = A & B;            // { id: string; name: string; age: number }
+
+// Same property, one narrower → you get the narrower one
+type C = { status: string } & { status: 'active' | 'inactive' };
+// status: 'active' | 'inactive'
+
+// Optional on one side, required on the other → required wins
+type D = { email?: string } & { email: string };
+// email: string (required)
+
+// Same property, conflicting types → that property becomes never
+type Weird = { id: string } & { id: number };   // id: never → impossible to create
+// No value can be a string AND a number, so you can never build a Weird object.
+```
+
+⚠️ The conflict case does **not** give an error where you declare the type. You only find out later, when you try to create a value. `interface ... extends` reports the conflict immediately:
+
+```ts
+interface X { id: string }
+interface Y extends X { id: number }  // ❌ error right here: incompatible property 'id'
+```
+
+That's one reason many teams prefer `interface extends` for building object hierarchies (see 5.1).
+
+**5. Intersections of primitives are usually `never`**
+
+```ts
+type Impossible = string & number;   // never — nothing is both a string and a number
+type AlsoNever = 'a' & 'b';          // never
+```
+
+But a primitive intersected with an object type is useful. This is called a **branded type**:
+
+```ts
+type UserId  = string & { __brand: 'UserId' };
+type OrderId = string & { __brand: 'OrderId' };
+
+function getUser(id: UserId) {}
+
+const uid = 'u_123' as UserId;
+const oid = 'o_999' as OrderId;
+
+getUser(uid);       // ✅
+getUser(oid);       // ❌ OrderId is not a UserId, even though both are strings
+getUser('u_123');   // ❌ a plain string isn't branded
+```
+
+At runtime they're still plain strings. The brand only exists at compile time, to stop you from mixing up IDs.
+
+**6. "AND gives more properties but fewer values": the sets view**
+This often confuses people. Think of a type as the **set of values** it allows:
+
+- `{ name: string }` allows **every** object with a `name`. That's a huge set.
+- `{ name: string } & { age: number }` allows only objects that have a `name` **and** an `age`. That's a **smaller** set of values.
+
+So an intersection **adds properties** (more requirements) but **allows fewer values**. A union is the opposite: fewer guaranteed properties, more values allowed.
+
+**7. Intersections of functions = overloads**
+
+```ts
+type F = ((x: string) => string) & ((x: number) => number);
+declare const f: F;
+f('hi');   // string
+f(42);     // number
+```
+
+The function must handle both call signatures, so it behaves like an overloaded function (see 8.2).
+
+**8. Mixing unions and intersections**
+`&` distributes over `|`, the way multiplication distributes over addition:
+
+```ts
+type Shape = ({ kind: 'circle'; radius: number } | { kind: 'square'; side: number })
+  & { color: string };
+// = { kind: 'circle'; radius: number; color: string }
+// | { kind: 'square'; side: number; color: string }
+```
+
+Every shape gets a `color`, and each variant keeps its own properties.
+
+**Common pitfalls**
+
+- **Expecting an error on conflicts:** `{ id: string } & { id: number }` compiles fine and silently makes `id: never`. Use `interface extends` if you want the error up front.
+- **Confusing `&` with `|`:** `string & number` is not "string or number" (that's `|`). It's `never`.
+- **Too many `&`s in hover tooltips:** an intersection can show as `A & B & C` instead of the combined shape. A small helper flattens it for readability:
+  ```ts
+  type Prettify<T> = { [K in keyof T]: T[K] } & {};
+  type Flat = Prettify<User>;  // shows every property in one object
+  ```
+
+**Interview one-liner:** *"An intersection `A & B` is a type that's A **and** B at the same time, so it has all the properties of both. I use it to compose small reusable types, extend props like `React.ButtonHTMLAttributes`, and make branded types. If both sides have the same property with incompatible types, that property becomes `never`, and unlike `interface extends` you don't get an error where the type is declared."*
 
 ---
 
