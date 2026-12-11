@@ -55,9 +55,23 @@
 - GenAI + Agentic AI
 
 
-## How do i master Any Subject
-- First remember the important Problems/topics/concepts
-- then follow top down approach to remember their details and Solutions.
+## How do i master Any Subject(Example DevOps)
+For interview prep, this is the most efficient approach. The research behind it is strong: testing yourself beats re-reading, and spaced review beats cramming.
+
+- Skeleton (1–2 hours, not days). Learn the stage story once, like plan → code → build → test → secure → pipeline → infra → run → deploy → configure → govern → observe → reliability → platform → cost. Don't try to perfect it, because it'll stick as you study each stage.
+
+- Learn through the interview questions. For each section:
+
+- Read the question first and try to answer it out loud, even if badly.
+Then read the guide's answer. Your brain now has a gap to fill, so what you read sticks much better.
+Close the guide and answer again in your own words.
+This combines your levels 2 and 3 into one pass and trains the exact skill you need in the interview: explaining out loud.
+
+- Spaced review. Return to each stage after about 1, 3 and 7 days and answer 2–3 of its questions from memory. Re-study only what you get wrong.
+
+- Mix stages on review days. Ask yourself questions from different stages in random order, the way a real interview jumps around. It's harder, but it's what makes the connections between stages stick.
+
+- Flashcards only for pure facts like acronyms, DORA metrics and SLI/SLO/SLA. Everything else gets learned by explaining it.
 
 ## For this I need to first become confident enough for Node.js and python and React , then System Design and DSA and DB these comes, so my daily study loooks like these
 

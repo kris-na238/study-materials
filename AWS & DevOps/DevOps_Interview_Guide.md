@@ -708,6 +708,8 @@ Spare capacity at up to ~60–90% discount that can be reclaimed with short noti
 
 # STAGE 1 — PLAN & COLLABORATE
 
+> **Plan it** — agree on what to build and how the team works together.
+
 ---
 
 ## 7. DevOps Culture, Agile & Planning Tools ⭐⭐
@@ -875,6 +877,8 @@ They diverge from main, causing large painful merges, late discovery of integrat
 ---
 
 # STAGE 2 — CODE & VERSION CONTROL
+
+> **Code it** — write, review and merge code safely in Git.
 
 ---
 
@@ -1117,6 +1121,8 @@ They often hold source code and credentials: use SSO, short-lived credentials (O
 ---
 
 # STAGE 3 — BUILD & PACKAGE
+
+> **Build it** — turn source code into a versioned, runnable artifact (e.g., a Docker image).
 
 ---
 
@@ -1499,6 +1505,8 @@ Lifecycle/retention rules (keep last N images per repo, delete untagged images a
 
 # STAGE 4 — TEST & QUALITY
 
+> **Test it** — prove the code works before users ever see it.
+
 ---
 
 ## 19. Test Pyramid & Testing Tools (Testcontainers, Pact, Playwright, Cypress) ⭐⭐
@@ -1769,6 +1777,8 @@ Cheapest and most likely to fail first: formatting/lint/static checks (seconds) 
 ---
 
 # STAGE 5 — SECURITY (DevSecOps, "Shift Left")
+
+> **Secure it** — catch vulnerabilities and leaked secrets early, inside the pipeline.
 
 ---
 
@@ -2310,6 +2320,8 @@ Best: the workload fetches secrets at runtime from a secret manager using its ow
 ---
 
 # STAGE 6 — CI/CD PIPELINES
+
+> **Pipeline it** — automate build → test → deploy on every change.
 
 ---
 
@@ -2960,6 +2972,8 @@ Spin up the target DB version with Testcontainers, apply all migrations from scr
 
 # STAGE 7 — INFRASTRUCTURE AS CODE (IaC) & CONFIGURATION
 
+> **Provision infra (IaC)** — create servers, networks and clusters from code instead of clicking in a console.
+
 ---
 
 ## 39. Terraform / OpenTofu ⭐⭐⭐
@@ -3472,6 +3486,8 @@ Many fast static checks (format, lint, security, policy) → unit-ish tests on p
 ---
 
 # STAGE 8 — RUNTIME PLATFORM: KUBERNETES & ECOSYSTEM
+
+> **Run it (Kubernetes)** — run, heal and scale the containers in production.
 
 ---
 
@@ -4650,6 +4666,8 @@ It applies Kubernetes' declarative model to cluster lifecycle: define a cluster 
 
 # STAGE 9 — GITOPS & PROGRESSIVE DELIVERY
 
+> **Deploy safely (GitOps)** — Git is the source of truth; roll out gradually (canary) and roll back fast.
+
 ---
 
 ## 61. GitOps Principles (and Push vs Pull Deployments) ⭐⭐⭐
@@ -4952,6 +4970,8 @@ Both versions run simultaneously and share the database, so schema changes must 
 ---
 
 # STAGE 10 — CONFIGURATION & SECRETS MANAGEMENT
+
+> **Configure it** — give the app its config, secrets and certificates safely.
 
 ---
 
@@ -5263,6 +5283,8 @@ Both give pods IAM roles. IRSA uses each cluster's OIDC provider in IAM trust po
 
 # STAGE 11 — POLICY AS CODE & GOVERNANCE
 
+> **Govern it** — enforce rules and compliance automatically with code.
+
 ---
 
 ## 69. Policy as Code (OPA/Gatekeeper, Kyverno, Conftest, ValidatingAdmissionPolicy) ⭐
@@ -5436,6 +5458,8 @@ Expressing compliance controls as automated, version-controlled checks — Chef 
 ---
 
 # STAGE 12 — OBSERVABILITY
+
+> **Observe it** — see what is happening in production through metrics, logs and traces.
 
 ---
 
@@ -5958,6 +5982,8 @@ An in-cluster, eBPF-based observability tool for Kubernetes that automatically c
 
 # STAGE 13 — RELIABILITY (SRE) & INCIDENT MANAGEMENT
 
+> **Keep it reliable (SRE)** — set SLOs, handle incidents and learn from failures.
+
 ---
 
 ## 78. SLI, SLO, SLA, Error Budgets & Burn-Rate Alerting ⭐⭐⭐
@@ -6353,6 +6379,8 @@ Hours of toil per week per team (tracked via ticket categories or time logs), ti
 
 # STAGE 14 — PLATFORM ENGINEERING & DEVELOPER EXPERIENCE
 
+> **Make it easy for devs (platform)** — give developers self-service golden paths so they ship without friction.
+
 ---
 
 ## 84. Internal Developer Platforms (IDP), Golden Paths & Platform-as-a-Product ⭐
@@ -6602,6 +6630,8 @@ Fast feedback loops: CI under ~10 minutes, fast local builds/tests, quick code r
 ---
 
 # STAGE 15 — FINOPS (COST)
+
+> **Pay for it (FinOps)** — see, control and optimize what the cloud costs.
 
 ---
 
