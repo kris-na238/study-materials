@@ -12,7 +12,7 @@ A personal, self-contained knowledge base for senior software engineering interv
 | Frontend | JavaScript, TypeScript and React interview guides (topics build on each other, rated by interview frequency) | [JavaScript Complete Guide](Frontend/Javascript/JavaScript-Complete-Topic-Guide.md) · [TypeScript Complete Guide](Frontend/TypeScript/TypeScript-Complete-Topic-Guide.md) · [React Complete Guide](Frontend/ReactJS/React-Complete-Topic-Guide.md) · [Links](Frontend/links.md) |
 | DB | DB fundamentals, SQL (MySQL/PostgreSQL), MongoDB, Redis, query practice, scenarios | [Cheatsheet](DB/00_Revision_Cheatsheet.md) · [Fundamentals](DB/01_DB_Fundamentals.md) · [SQL](DB/02_SQL_Databases.md) · [MongoDB](DB/03_NoSQL_MongoDB.md) · [Redis](DB/04_Redis.md) · [Query Practice](DB/05_Query_Practice.md) · [Scenarios](DB/06_Scenario_Questions.md) · [Links](DB/links.md) |
 | AWS & DevOps | AWS, AI on AWS, and DevOps interview prep | [AWS & AI on AWS](AWS%20%26%20DevOps/AWS_and_AI_on_AWS_Interview_Guide.md) · [DevOps](AWS%20%26%20DevOps/DevOps_Interview_Guide.md) |
-| AI | AI/LLM-related notes | [Links](AI/links.md) |
+| AI | GenAI & Agentic AI interview guide: 47 topics in 7 parts (LLM foundations, prompting, RAG, fine-tuning, agents/MCP, LLMOps & security, system design) with 235 questions | [GenAI & Agentic AI Guide](AI/GenAI_and_Agentic_AI_Interview_Guide.md) · [Links](AI/links.md) |
 | Spritual | Personal notes, unrelated to interview prep | [Realization](Spritual/realization.md) · [Links](Spritual/links.md) |
 
 ## Other files

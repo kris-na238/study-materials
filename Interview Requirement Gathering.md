@@ -73,24 +73,34 @@ This combines your levels 2 and 3 into one pass and trains the exact skill you n
 
 - Flashcards only for pure facts like acronyms, DORA metrics and SLI/SLO/SLA. Everything else gets learned by explaining it.
 
-## For this I need to first become confident enough for Node.js and python and React , then System Design and DSA and DB these comes, so my daily study loooks like these
-
-- Articulation
-
-- Code everyday/ Build Projects / Line up 3 projects and give time everyday to build them.
-    - OmniYoga
-        - 
-- Node.js -       Done 
-- React.js -      Done
-- DB Systems -    Done
-
-- System Design - Done
-- AWS & DevOps -  Done
-- DSA :           Done
-- Python -        Done
-    
+## For this I need to first become confident enough for facing the interview and i should target clearing 50% of the interview, for that i should prepare in this order
+so my daily routine goes like this, spend some time on each subject one by one. min 30-45 mins (12 hour of tight schedule is needed to go through this)
+- Introduction
+- Resume(Three project stories)
+- Node.js
+- System Design        
+- React.js      
+- DB Systems    
+- Python        
+- AWS & DevOps  
+- DSA            
 - Gen AI & Agentic AI
 - Software Fundamentals
+- Code everyday/ Build Projects / Line up 3 projects and give time everyday to build them.
+    - OmniYoga
+    - FocusTube
+
+## following are the platforms where i will be targeting jobs
+- Naukri
+- Linkedin
+- Codefeast | micro1 | Mercor  | alignerr | turing | DataAnnotation | Handshake AI | Outlier | Deccan AI | Braintrust
+- Contract Based Opportunities in linkedin/naukri or other means
+
+
+
+    
+
+
 
 
     
