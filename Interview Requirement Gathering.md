@@ -74,21 +74,32 @@ This combines your levels 2 and 3 into one pass and trains the exact skill you n
 - Flashcards only for pure facts like acronyms, DORA metrics and SLI/SLO/SLA. Everything else gets learned by explaining it.
 
 ## For this I need to first become confident enough for facing the interview and i should target clearing 50% of the interview, for that i should prepare in this order
-so my daily routine goes like this, spend some time on each subject one by one. min 30-45 mins (12 hour of tight schedule is needed to go through this)
-- Introduction
-- Resume(Three project stories)
-- Node.js
-- System Design        
-- React.js      
-- DB Systems    
-- Python        
-- AWS & DevOps  
-- DSA            
-- Gen AI & Agentic AI
-- Software Fundamentals
-- Code everyday/ Build Projects / Line up 3 projects and give time everyday to build them.
-    - OmniYoga
-    - FocusTube
+
+
+
+so my daily routine goes like this,
+- Job Apply Automation AMAP
+- Automate emails/Attending calls/schedule interviews 
+- spend some time on each subject one by one. min 30-45 mins (12 hour of tight schedule is needed to go through this)
+    - Introduction
+    - Resume(Three project stories)(WH)
+        - AI powered Yoga Chatbot
+        - Willow
+        - Navel
+        - ICE
+        - Optimiser
+    - Node.js
+    - System Design        
+    - React.js      
+    - DB Systems    
+    - Python        
+    - AWS & DevOps  
+    - DSA            
+    - Gen AI & Agentic AI
+    - Software Fundamentals
+    - Code everyday/ Build Projects / Line up 3 projects and give time everyday to build them.
+        - OmniYoga
+        - FocusTube
 
 ## following are the platforms where i will be targeting jobs
 - Naukri
@@ -97,8 +108,28 @@ so my daily routine goes like this, spend some time on each subject one by one. 
 - Contract Based Opportunities in linkedin/naukri or other means
 
 
-
+## My Introduction in Interview
     
+Hi, I'm a backend focused full stack engineer, about 7 years of experience in Node.js, MongoDB, MySQL, and PostgreSQL. And along the way, I have led small teams and performed code reviews. And I have worked across multiple domains such as CRMs, CMS, insurance, legal tech, and most recently education domain for a client Pearson. In my recent roles, I have been building GenAI features such as RAG chatbots using OpenAI and vector databases. And one result I am proud of is reducing bulk prediction API latency by 93% by implementing multiprocessing, so that one single API call can handle thousands of records. And I'm happy to dig deeper into any of that.
+
+## General Questions I need to be prepared
+1. How do you design a rest API end to end.
+2. Have you worked on a event driven architecture? explain it.
+3. Have you worked on a Microservices and explain it from plan to code to deploy and major challanges you faced during it?
+4. Have you worked with lamda services? where? process? any major challange you faced during it?
+
+## Projects I need to be confident enough to explain them
+1. Yoga Chat Bot
+Context: 
+Most recently i worked on an AI powered Yoga Expert Rag based chatbot, the bot was supposed to answer questions related to Yoga like a Guru, and I worked on this project as a showcase to comaponny internal AI innovation showcase. 
+OwnerShip: I owned this project from end-2-end.
+Tech Stack: 
+Python, Flask, Langchain, Pinecone, Postgresql, OpenAI apis
+Architecture/Process:
+Web Crawler to gather content related to Yoga
+
+2. Willow
+Context: 
 
 
 
