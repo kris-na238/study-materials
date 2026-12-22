@@ -1,6 +1,7 @@
 # OmniYogi — Interview Revision Guide
 
-> **Last updated:** 2026-12-18 · **Project state:** local prototype, not deployed, no real users yet
+> **Last updated:** 2026-12-20 · **Project state:** local prototype, not deployed, no real users yet
+> **On my resume as:** "Yoga Expert" chatbot (same project)
 > Re-read Part 7 (Revision Log) first to see what changed since your last revision.
 
 **How to use this doc**
@@ -26,7 +27,7 @@ Legend: 💬 **Say this** = a line to speak in the interview · ⚠️ = honest 
 # Part 1 — Pitch, role & key numbers
 
 ## 1.1 The 30-second pitch
-> 💬 "OmniYogi is a yoga assistant I built solo as a GenAI showcase project at Magic AdTech: a 'Virtual SadhGuru' you can chat with about yoga philosophy and practice. It's a **RAG** system. I collected and cleaned around 60 yoga books plus about 200 web pages, chunked and embedded them into **ChromaDB**, and a **Flask** backend retrieves the most relevant passages and sends them to **GPT** to generate a grounded answer. The thing I'm most proud of is that yoga has many traditions, so I tagged sources by **authority level**, built a **source-diversity retriever**, and prompted the model to present different perspectives instead of picking one."
+> 💬 "OmniYogi, listed on my resume as the Yoga Expert chatbot, is a yoga assistant I built solo at Magic edtech and presented at our internal AI innovation showcase. It's a 'Virtual SadhGuru' you can chat with about yoga philosophy and practice. It's a **RAG** system. I collected and cleaned around 60 yoga books plus about 200 web pages, chunked and embedded them into **ChromaDB**, and a **Flask** backend retrieves the most relevant passages and sends them to **GPT** to generate a grounded answer. The thing I'm most proud of is that yoga has many traditions, so I tagged sources by **authority level**, built a **source-diversity retriever**, and prompted the model to present different perspectives instead of picking one."
 
 ## 1.2 The 2-minute version (problem → solution → architecture → challenge → result)
 1. **Problem:** Generic chatbots give shallow, sometimes made-up answers about yoga, and they don't say which tradition or text an answer comes from.
@@ -40,16 +41,16 @@ Legend: 💬 **Say this** = a line to speak in the interview · ⚠️ = honest 
 ## 1.3 My role & ownership
 - **Solo project**, built over **about 3 months**, covering backend, frontend, data pipeline and prompt design.
 - **Hardest parts:** data cleaning (messy PDFs), deciding how to handle conflicting traditions, and making follow-up questions work.
-- **Why I built it: a showcase project at Magic AdTech.** The company ran an internal initiative where engineers build projects with technologies they've newly learned. It had three goals:
+- **Why I built it: a showcase project at Magic edtech.** The company ran an internal initiative where engineers built projects with technologies they had newly learned. I **presented OmniYogi at the internal AI innovation showcase**. The initiative had three goals:
   1. **For engineers:** prove new skills on a real, end-to-end build, not just a course certificate.
-  2. **For the company:** know for certain who can deliver on these technologies, so when a client brings GenAI work, they **already have proven people** to staff it instead of hiring or training after the deal.
-  3. **For the business:** collect genuinely useful projects that the company **might integrate into its offerings and fund** further.
+  2. **For the company:** know for certain who can deliver on these technologies, so when a client brought GenAI work, it **already had proven people** to staff it instead of hiring or training after the deal.
+  3. **For the business:** collect genuinely useful projects that the company **could integrate into its offerings and fund** further. OmniYogi stayed a prototype.
 - **Why yoga as the domain:** a personal interest in yoga philosophy, which made it a good domain to learn RAG end to end. It's also a hard one: many traditions that conflict, messy source texts, and health-safety risks.
 - The vision (from `Roadmap.rst`) is a long-term "digital mentor" that personalizes guidance. The current version is the knowledge-grounded chat core.
 
-> 💬 "I built it as a showcase project at Magic AdTech. The company had an initiative where engineers build real projects on newly learned technologies. That way the company knows it already has people who can deliver when a client asks for that kind of work, and if a project is strong enough, the company may integrate and fund it. I chose RAG because I wanted to go deep on GenAI, and yoga because I care about it and it's a hard domain, with conflicting traditions and messy texts. I built it solo over about three months and owned everything: scraping and cleaning the data, the ingestion pipeline, retrieval, prompt design, the Flask API, PostgreSQL chat history and the React UI."
+> 💬 "I built it as a showcase project at Magic edtech and presented it at our internal AI innovation showcase. The company had an initiative where engineers built real projects on newly learned technologies. That way it knew it already had people who could deliver when a client asked for that kind of work, and the idea was that strong projects could be integrated and funded. Mine stayed a prototype. I chose RAG because I wanted to go deep on GenAI, and yoga because I care about it and it's a hard domain, with conflicting traditions and messy texts. I built it solo over about three months and owned everything: scraping and cleaning the data, the ingestion pipeline, retrieval, prompt design, the Flask API, PostgreSQL chat history and the React UI."
 
-> ⚠️ Be precise about status: it's a **local prototype, not deployed and not yet integrated or funded**. Say the company "may integrate and fund it if it's strong enough." Don't imply that already happened.
+> ⚠️ Be precise about status: it's a **local prototype that was never deployed, integrated or funded**, and I left the company in April 2026. Use the past tense: "the idea was that strong projects could be integrated and funded." Don't imply that it happened.
 
 ## 1.4 Key numbers — know these by heart
 | What | Value |
@@ -211,7 +212,7 @@ Legend: 💬 **Say this** = a line to speak in the interview · ⚠️ = honest 
 - **Why:** the classical texts give authority, the anatomy books give practical safety context, and the research papers give modern evidence.
 - ⚠️ **Weaknesses:**
   - **Curation:** some files are off-topic (general self-help and history books, an excerpt from a stats book), which adds noise to retrieval.
-  - **Copyright:** several PDFs came from free download sites and may be copyrighted. Acceptable for an internal showcase prototype, **not for a public product**. This becomes a blocker if the company decides to integrate and fund OmniYogi.
+  - **Copyright:** several PDFs came from free download sites and may be copyrighted. Acceptable for an internal showcase prototype, **not for a public product**. It would have to be fixed before any real launch.
   - **Scraping ethics:** check **robots.txt** and terms of use, and add rate limits.
   - **No deduplication**, though the corpus has several copies of the Yoga Sutras and duplicate Light on Yoga PDFs.
   - Scanned and Hindi PDFs (Osho Hindi, OCR scans) aren't handled.
@@ -524,7 +525,7 @@ Yoga questions touch injuries, pregnancy, chronic illness and mental health.
 > 💬 "About 60 PDFs and about 200 commentary pages. I cleaned the PDFs with PyMuPDF: repeated headers and footers, page numbers, short noise lines, whitespace. I tagged sources by authority. I didn't deduplicate formally, which I'd add with hashing, and I'd curate more tightly because some files were off-topic."
 
 **Q7. Were you allowed to use those books and sites?**
-> 💬 "It was an internal showcase prototype at Magic AdTech, not a public product, so I used what I could access, but some PDFs are likely copyrighted. If the company takes it forward, or before any public launch, I'd rebuild the corpus from public-domain texts, like Vivekananda and older Sutra translations, plus licensed content, and respect robots.txt and site terms when scraping."
+> 💬 "It was an internal showcase prototype at Magic edtech, not a public product, so I used what I could access, but some PDFs are likely copyrighted. Before any public launch, I'd rebuild the corpus from public-domain texts, like Vivekananda and older Sutra translations, plus licensed content, and respect robots.txt and site terms when scraping."
 
 **Q8. How did you chunk, and why that size?** → Part 3.4. 400 / 50; too big dilutes, too small loses context.
 
@@ -590,15 +591,15 @@ Yoga questions touch injuries, pregnancy, chronic illness and mental health.
 
 **Q35. How would you support Hindi users?** → Multilingual embeddings / query translation; answer in the user's language.
 
-**Q36. What's next for OmniYogi?** → Gap table top 4, then personalization (user profile: level, injuries, goals), routine-builder agent, pose images. For the company to integrate and fund it, the must-haves are a licensed corpus, health guardrails, an evaluation set with numbers, and deployment.
+**Q36. What's next for OmniYogi?** → Gap table top 4, then personalization (user profile: level, injuries, goals), routine-builder agent, pose images. To turn it from a prototype into a real product, the must-haves are a licensed corpus, health guardrails, an evaluation set with numbers, and deployment.
 
 ## H. Behavioral
 **Q37. Did you build it alone? What was hardest?** → Part 1.3.
 
 **Q37a. Why did you build this? Was it a company project or a side project?** → Part 1.3.
-> 💬 "It was a showcase project at Magic AdTech. The company encourages engineers to build real projects on technologies they've learned, for three reasons: we prove the skills hands-on, the company knows it already has people ready when clients ask for GenAI work, and strong projects may be integrated and funded. I picked a RAG assistant for yoga because I wanted end-to-end GenAI experience in a domain I care about, and one with real difficulties: conflicting traditions, messy texts and health safety."
+> 💬 "It was a showcase project at Magic edtech, and I presented it at our internal AI innovation showcase. The company encouraged engineers to build real projects on technologies they'd learned, for three reasons: we proved the skills hands-on, the company knew it already had people ready when clients asked for GenAI work, and strong projects could be integrated and funded. Mine stayed a prototype. I picked a RAG assistant for yoga because I wanted end-to-end GenAI experience in a domain I care about, and one with real difficulties: conflicting traditions, messy texts and health safety."
 
-*Follow-up: "So it isn't in production?"* → "Right, it's a working local prototype with no real users yet. Part 5 is my list of what it needs before the company could take it forward."
+*Follow-up: "So it isn't in production?"* → "Right, it's a working local prototype with no real users yet. I have a clear list of what it would need before going live: health guardrails, an evaluation set, a licensed corpus and deployment."
 
 **Q38. Hardest bug or surprise?** → STAR story 1 below.
 
@@ -639,9 +640,9 @@ Yoga questions touch injuries, pregnancy, chronic illness and mental health.
 ## 7.1 One-page cheat sheet
 **Pipeline in one breath:** PDFs/web → PyMuPDF clean → 400/50 word chunks → ada-002 embeddings → ChromaDB → Flask retrieves top-5 → system prompt (persona + authority + perspectives) + history → GPT-3.5 → Postgres + React.
 
-**Numbers:** ~60 PDFs · ~2M words · 218 web pages / 390 chunks · 400/50 · k = 5 (fetch 10, cap 2/source) · 1536-dim · temp 0.7 · auto-name after 5 msgs · ~$0.002–0.003/query · solo, ~3 months · Magic AdTech showcase project.
+**Numbers:** ~60 PDFs · ~2M words · 218 web pages / 390 chunks · 400/50 · k = 5 (fetch 10, cap 2/source) · 1536-dim · temp 0.7 · auto-name after 5 msgs · ~$0.002–0.003/query · solo, ~3 months · Magic edtech showcase project · "Yoga Expert" on my resume.
 
-**Why it exists:** Magic AdTech showcase initiative → engineers prove new skills · company has ready, proven people for client GenAI work · strong projects may be integrated and funded. Status: prototype, not deployed, not yet funded.
+**Why it exists:** Magic edtech showcase initiative → engineers proved new skills · company had ready, proven people for client GenAI work · strong projects could be integrated and funded. Presented at the internal AI innovation showcase. Status: stayed a prototype, never deployed or funded.
 
 **Strengths to highlight:** source authority tagging · diversity retriever · multi-perspective prompt · PDF cleaner · full stack with sessions.
 
@@ -681,5 +682,6 @@ Yoga questions touch injuries, pregnancy, chronic illness and mental health.
 | Date | Project change | Doc update |
 |---|---|---|
 | 2026-12-18 | — (current state documented) | First version created |
-| 2026-12-18 | — | Added project motivation (Magic AdTech showcase initiative) to 1.1, 1.3, Q7, Q36, new Q37a and the cheat sheet |
+| 2026-12-18 | — | Added project motivation (Magic edtech showcase initiative) to 1.1, 1.3, Q7, Q36, new Q37a and the cheat sheet |
+| 2026-12-20 | — | Matched to resume: "Yoga Expert" name, showcase presentation, past tense (left the company April 2026; never integrated or funded) |
 | | | |
